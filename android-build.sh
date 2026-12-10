@@ -11,8 +11,9 @@ P=src/main
 VERSION_CODE=${VERSION_CODE:-1}; VERSION_NAME=${VERSION_NAME:-1.1}
 APP_URL=${APP_URL:-https://itzelysium.github.io/yunta/}; APP_HOST=${APP_HOST:-itzelysium.github.io}
 
-if [ "$APP" = yunta ]; then PKG=pe.yunta.app; LABEL=Yunta; BG='#4B2170'; A='#F2B705'; B='#FF7A59'
-else PKG=pe.yunta.cobros; LABEL='Yunta Cobros'; BG='#1E6B4F'; A='#F2B705'; B='#FFFFFF'; fi
+# El paquete se mantiene (pe.yunta.*) para que las instalaciones de prueba se actualicen; la marca visible es SaveDay.
+if [ "$APP" = yunta ]; then PKG=pe.yunta.app; LABEL=SaveDay; BG='#FFDE59'; FG='#141310'; A='#FFDE59'
+else PKG=pe.yunta.cobros; LABEL='SaveDay Cobros'; BG='#141310'; FG='#FFDE59'; A='#FFDE59'; fi
 PDIR=$P/java/${PKG//.//}
 mkdir -p "$PDIR" $P/res/values $P/res/drawable $P/res/mipmap-anydpi
 
@@ -67,7 +68,7 @@ else
   cp "$ROOT/android-cobros-MainActivity.java" "$PDIR/MainActivity.java"
   cp "$ROOT/android-cobros-AvisoService.java" "$PDIR/AvisoService.java"
   EXTRA_PERM=''
-  SERVICE='<service android:name=".AvisoService" android:exported="true" android:label="Yunta Cobros"
+  SERVICE='<service android:name=".AvisoService" android:exported="true" android:label="SaveDay Cobros"
       android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
       <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
     </service>'
@@ -107,7 +108,7 @@ cat > $P/res/values/styles.xml <<EOF
 </resources>
 EOF
 
-# Ícono A "Yunta": dos personas (puntos) que forman una Y. Lienzo 512 escalado al área segura de 108dp.
+# Ícono SaveDay: la "S" de la marca (League Spartan) sobre el color de fondo.
 cat > $P/res/drawable/ic_bg.xml <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="$BG"/></shape>
@@ -115,11 +116,8 @@ EOF
 cat > $P/res/drawable/ic_fg.xml <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <group android:scaleX="0.2" android:scaleY="0.2" android:translateX="2.8" android:translateY="1">
-    <path android:pathData="M178,214 L256,300 L334,214" android:strokeColor="#FFFFFF" android:strokeWidth="44" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-    <path android:pathData="M256,300 L256,392" android:strokeColor="#FFFFFF" android:strokeWidth="44" android:strokeLineCap="round" android:fillColor="#00000000"/>
-    <path android:pathData="M122,158 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0" android:fillColor="$A"/>
-    <path android:pathData="M306,158 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0" android:fillColor="$B"/>
+  <group android:scaleX="0.038012" android:scaleY="0.038012" android:translateX="33.664" android:translateY="79.088">
+    <path android:fillColor="$FG" android:pathData="M581 -1344Q706 -1344 802.5 -1316.5Q899 -1289 958.0 -1258.5Q1017 -1228 1030 -1218L864 -938Q848 -951 809.0 -973.0Q770 -995 719.5 -1012.5Q669 -1030 619 -1030Q555 -1030 514.5 -1009.5Q474 -989 474 -946Q474 -916 496.0 -892.0Q518 -868 566.5 -844.0Q615 -820 695 -792Q770 -766 834.5 -729.0Q899 -692 947.0 -641.0Q995 -590 1022.5 -524.0Q1050 -458 1050 -375Q1050 -269 1006.5 -193.5Q963 -118 889.5 -70.0Q816 -22 724.0 1.0Q632 24 536 24Q394 24 282.5 -7.5Q171 -39 102.5 -76.0Q34 -113 20 -127L191 -418Q202 -409 238.0 -389.0Q274 -369 324.5 -347.0Q375 -325 431.0 -310.0Q487 -295 537 -295Q613 -295 650.0 -320.5Q687 -346 687 -391Q687 -424 664.0 -450.5Q641 -477 589.0 -503.5Q537 -530 450 -563Q364 -596 288.5 -645.5Q213 -695 165.5 -773.0Q118 -851 118 -967Q118 -1084 183.5 -1168.5Q249 -1253 355.0 -1298.5Q461 -1344 581 -1344Z"/>
   </group>
 </vector>
 EOF

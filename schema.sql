@@ -241,6 +241,7 @@ begin
      or auth.role() = 'service_role' or public.is_admin() then return new; end if;
   if new.role = 'admin' and old.role <> 'admin' then new.role := old.role; end if;
   new.is_verified := old.is_verified; new.oro_aprobado := old.oro_aprobado;
+  new.formacion_verificada := old.formacion_verificada;
   return new;
 end $$;
 drop trigger if exists profiles_guard on public.profiles;
@@ -530,3 +531,14 @@ alter table public.verifications add column if not exists auto_decision text
 alter table public.verifications add column if not exists ocr_dni text;
 alter table public.verifications add column if not exists antispoof_score numeric(4,3);
 alter table public.verifications add column if not exists checked_by text;  -- 'deepface', 'navegador', 'humano'
+
+-- =====================================================================
+-- v4 · SaveDay: formación del proveedor (color de sus estrellas)
+--   independiente = amarillo · egresado = verde · estudiante = azul
+-- El proveedor la declara; el equipo la marca como verificada al ver
+-- su carné o constancia de estudios (estudiante) o su grado en SUNEDU (egresado).
+-- =====================================================================
+alter table public.profiles add column if not exists formacion text not null default 'independiente'
+  check (formacion in ('independiente','egresado','estudiante'));
+alter table public.profiles add column if not exists formacion_detalle text check (char_length(formacion_detalle) <= 120);
+alter table public.profiles add column if not exists formacion_verificada boolean not null default false;

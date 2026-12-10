@@ -20,7 +20,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-// App Yunta: abre el sitio en un WebView, con cámara para el escaneo de rostro,
+// App SaveDay (antes Yunta): abre el sitio en un WebView, con cámara para el escaneo de rostro,
 // subida de fotos para la verificación y enlaces externos (WhatsApp) fuera de la app.
 public class MainActivity extends Activity {
   private static final int FILE_REQ = 41, CAM_REQ = 42;
@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
   protected void onCreate(Bundle saved) {
     super.onCreate(saved);
     web = new WebView(this);
-    web.setBackgroundColor(Color.parseColor("#FAF7F3"));
+    web.setBackgroundColor(Color.parseColor("#FFFDF4"));
     setContentView(web);
     // Android 15+ dibuja de borde a borde: dejamos espacio para la barra de estado y la de navegación
     if (Build.VERSION.SDK_INT >= 30) {
@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setDatabaseEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
-    s.setUserAgentString(s.getUserAgentString() + " YuntaApp/" + BuildConfig.VERSION_NAME);
+    s.setUserAgentString(s.getUserAgentString() + " SaveDayApp/" + BuildConfig.VERSION_NAME);
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
     web.setWebViewClient(new WebViewClient() {
@@ -64,9 +64,9 @@ public class MainActivity extends Activity {
       @Override
       public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
         if (!req.isForMainFrame()) return;
-        String html = "<html><body style='font-family:sans-serif;background:#4B2170;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;text-align:center;padding:24px'>"
+        String html = "<html><body style='font-family:sans-serif;background:#FFDE59;color:#141310;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;text-align:center;padding:24px'>"
           + "<h1 style='font-size:28px'>Sin conexión</h1><p>Revisa tu internet y vuelve a intentar.</p>"
-          + "<a href='" + BuildConfig.APP_URL + "' style='background:#F2B705;color:#3E2D00;padding:14px 22px;border-radius:14px;font-weight:bold;text-decoration:none'>Reintentar</a></body></html>";
+          + "<a href='" + BuildConfig.APP_URL + "' style='background:#141310;color:#FFDE59;padding:14px 22px;border-radius:14px;font-weight:bold;text-decoration:none'>Reintentar</a></body></html>";
         v.loadDataWithBaseURL(BuildConfig.APP_URL, html, "text/html", "utf-8", null);
       }
     });

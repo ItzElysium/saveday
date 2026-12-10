@@ -46,7 +46,7 @@
 
     async listServices() {
       const [rows, stats] = await Promise.all([
-        sb.from('services').select('*, p:profiles!services_provider_id_fkey(full_name,gender,birth_year,avatar_seed,is_verified,last_seen)').then(ok),
+        sb.from('services').select('*, p:profiles!services_provider_id_fkey(full_name,gender,birth_year,avatar_seed,is_verified,last_seen,formacion,formacion_detalle,formacion_verificada)').then(ok),
         sb.from('provider_stats').select('*').then(ok)
       ]);
       const st = Object.fromEntries(stats.map(s => [s.provider_id, s]));
@@ -58,7 +58,7 @@
           price: +s.price, unit: s.unit, dist: s.district, langs: s.languages, extras: s.extras || [], limits: s.limits, days: s.days || [], hours: s.hours,
           video: s.video_path ? sb.storage.from('videos').getPublicUrl(s.video_path).data.publicUrl : null,
           views: s.views, active: s.is_active, featured: s.featured_until && new Date(s.featured_until) > now, boosted: s.boosted_until && new Date(s.boosted_until) > now,
-          name: s.p.full_name, g: s.p.gender, age: age(s.p.birth_year), seed: s.p.avatar_seed, verified: s.p.is_verified,
+          name: s.p.full_name, formacion: s.p.formacion || 'independiente', formacionDet: s.p.formacion_detalle || '', formacionOk: !!s.p.formacion_verificada, g: s.p.gender, age: age(s.p.birth_year), seed: s.p.avatar_seed, verified: s.p.is_verified,
           online: now - new Date(s.p.last_seen) < 10 * 60e3, respMin: null,
           n: x.n || 0, rating: +x.rating || 0, tags: { rapido: x.rapido || 0, puntual: x.puntual || 0, amable: x.amable || 0, igual: x.igual || 0 },
           reportes: x.reportes || 0, culVence: x.cul_vence, oro: x.oro_aprobado, created: s.created_at.slice(0, 10)
@@ -129,6 +129,7 @@
       const u = await me();
       const [dni, selfie, cul] = await Promise.all([upload('verificaciones', u.id, 'dni.jpg', d.dniFrontUrl), upload('verificaciones', u.id, 'selfie.jpg', d.selfieUrl), upload('verificaciones', u.id, 'cul.pdf', d.culFileUrl)]);
       ok(await sb.from('provider_private').upsert({ user_id: u.id, dni: d.dni, whatsapp: d.whatsapp, email: u.email }));
+      ok(await sb.from('profiles').update({ formacion: d.formacion || 'independiente', formacion_detalle: d.formacionDet || null }).eq('id', u.id));
       const a = d.auto || {};
       const autoCols = { auto_decision: a.decision || 'revision', checked_by: 'navegador' };
       const rows = [{ user_id: u.id, kind: 'dni', file_path: dni, ocr_dni: a.ocrDni || null, ...autoCols },

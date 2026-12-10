@@ -1,4 +1,4 @@
-// Yunta · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.YUNTA_CONFIG.
+// SaveDay (antes Yunta) · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.YUNTA_CONFIG.
 (function () {
 const C = window.YUNTA_CONFIG;
 
@@ -53,9 +53,18 @@ const DISTRITOS = ['Miraflores','San Isidro','Barranco','Santiago de Surco','San
 const DIAS = ['D','L','M','M','J','V','S'];
 const ROT = ['salir el viernes','la boda de tu prima','el examen de la UNI','la terma que gotea','acompañar a tu mamá','practicar inglés'];
 const TAGS = { rapido:['bolt','Responde rápido'], puntual:['clock','Puntual'], amable:['smile','Amable'], igual:['eye','Igual que en el perfil'] };
+// Formación del proveedor: el color de sus estrellas lo identifica rápido
+const FORM = { independiente:'Independiente', egresado:'Egresado', estudiante:'Estudiante' };
+const formOf = s => FORM[s && s.formacion] ? s.formacion : 'independiente';
+function fstars(s, big){
+  const f = formOf(s), r = s.n ? s.rating : 0, full = Math.round(r);
+  return `<span class="fstars f-${f}${big?' big':''}" title="${FORM[f]}" aria-label="${FORM[f]}${s.n?', nota '+r.toFixed(1):''}">${[1,2,3,4,5].map(i=>`<i class="${i<=full?'on':''}">★</i>`).join('')}${s.n?`<b>${r.toFixed(1)}</b><small>(${s.n})</small>`:'<small>Nuevo</small>'}</span>`;
+}
+const formChip = s => { const f = formOf(s); return `<span class="fchip f-${f}"><i></i>${FORM[f]}${s.formacionDet?` · ${esc(s.formacionDet)}`:''}${s.formacionOk&&f!=='independiente'?' '+I('check'):''}</span>`; };
+const formLegend = (sel) => `<div class="flegend" role="group" aria-label="Formación">${['independiente','egresado','estudiante'].map(f=>`<button class="fchip f-${f}" data-form="${f}" aria-pressed="${sel===f}"><i></i>${FORM[f]}${f==='independiente'?'s':'s'}</button>`).join('')}</div>`;
 const CTAGS = { puntual:'Puntual', respetuoso:'Respetuoso', pago:'Pagó lo acordado' };
 
-const S = { view:'inicio', cat:null, sub:null, q:'', dist:'', filter:null, user:null, wallet:{credits:0}, services:[], favs:[], seen:new Set(), after:null, safety:null };
+const S = { view:'inicio', cat:null, sub:null, q:'', dist:'', filter:null, form:null, user:null, wallet:{credits:0}, services:[], favs:[], seen:new Set(), after:null, safety:null };
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -130,10 +139,11 @@ function card(s){
       <div class="body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="nm">${esc(s.name)}${s.verified?I('verified'):''}</span>${lvlBadge(lv)}</div>
         <span class="sub">${esc(s.sub)} · ${esc(s.dist)}</span>
+        ${formChip(s)}
         <h3>${esc(s.title)}</h3>
         <div class="badges">${badgesOf(s).slice(0,2).map(bdg).join('')}</div>
         <div class="foot"><span class="price">S/ ${s.price}<small> /${esc(s.unit)}</small></span>
-          <span class="stars">${s.n ? `${I('star')}<b>${s.rating.toFixed(1)}</b> (${s.n})` : 'Nuevo'}</span></div>
+          ${fstars(s)}</div>
       </div>
     </button>
   </article>`;
@@ -152,19 +162,20 @@ function drawInicio(){
   const all = S.services.filter(s => s.active);
   let list = all.filter(s => (!S.cat||s.cat===S.cat) && (!S.sub||s.sub===S.sub) && (!S.dist||s.dist===S.dist) &&
     (!S.q || (s.title+' '+s.desc+' '+s.sub+' '+s.name).toLowerCase().includes(S.q.toLowerCase())));
+  if (S.form) list = list.filter(s => formOf(s) === S.form);
   const f = S.filter;
   if (f === 'online') list = list.filter(s => s.online);
   if (f === 'oro') list = list.filter(s => nivel(s) === 'oro');
   if (f === 'rapido') list = list.filter(s => badgesOf(s).some(b => b[0] === 'bolt'));
   if (f === 'video') list = list.filter(s => s.video);
   list.sort(f === 'top' ? (a,b) => b.rating - a.rating || b.n - a.n : f === 'barato' ? (a,b) => a.price - b.price : (a,b) => score(b) - score(a));
-  const filtering = S.cat || S.q || S.dist || f;
+  const filtering = S.cat || S.q || S.dist || f || S.form;
   const online = all.filter(s => s.online).sort((a,b) => score(b) - score(a));
   const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 8);
   const c = S.cat && catOf(S.cat);
   $('#app').innerHTML = `
   <section class="hero">
-    <h1>Tu yunta para <span class="rot" id="rot"><span>${ROT[0]}</span></span></h1>
+    <h1>Salva tu día: alguien para <span class="rot" id="rot"><span>${ROT[0]}</span></span></h1>
     <p>Personas reales y verificadas para acompañarte, enseñarte o ayudarte en casa. Elige, desbloquea su WhatsApp y coordinan directo.</p>
     <div class="search" role="search">
       <label class="q">${I('search')}<input id="q" placeholder="Padrino, inglés, terma, psicóloga…" value="${esc(S.q)}" aria-label="Buscar"></label>
@@ -176,9 +187,11 @@ function drawInicio(){
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
   <div class="cats">${CATS.map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span>${all.filter(s=>s.cat===k.id).length} personas · ${k.desc}</span></button>`).join('')}</div>
   ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
+  <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
+  ${formLegend(S.form)}
   <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}</div>
   ${!filtering ? `<div class="section-h"><h2>Top de la semana</h2><small>Por nota y número de reseñas</small></div>
-    <div class="rank">${top.map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+1}</span>${av(s)}<span><b>${esc(s.name)}</b><small>${esc(s.sub)} · ${I('star')} ${s.rating.toFixed(1)}</small><br>${lvlBadge(nivel(s))}</span></button>`).join('')}</div>` : ''}
+    <div class="rank">${top.map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+1}</span>${av(s)}<span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<br>${lvlBadge(nivel(s))}</span></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}`;
@@ -188,10 +201,11 @@ function drawInicio(){
   $$('.cat').forEach(b => b.onclick = () => { S.cat = S.cat===b.dataset.c ? null : b.dataset.c; S.sub = null; drawInicio(); });
   $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawInicio(); });
   $$('[data-f]').forEach(b => b.onclick = () => { S.filter = S.filter===b.dataset.f ? null : b.dataset.f; drawInicio(); });
+  $$('[data-form]').forEach(b => b.onclick = () => { S.form = S.form===b.dataset.form ? null : b.dataset.form; drawInicio(); });
   const cl = $('#clear'); if (cl) cl.onclick = () => { S.cat=S.sub=S.filter=null; S.q=S.dist=''; drawInicio(); };
   bindCards();
 }
-function legal(){ return `<footer class="legal"><span>Yunta · Lima, Perú</span><button class="link" data-act="reclamo">Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button></footer>`; }
+function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button></footer>`; }
 document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (!a) return;
   if (a.dataset.act === 'reclamo') reclamo(); if (a.dataset.act === 'seguridad') go('seguridad'); });
 
@@ -216,7 +230,8 @@ async function perfil(s){
         <div style="flex:1 1 220px;min-width:0;padding-bottom:6px">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${lvlBadge(lv)}${s.online?'<span class="pill ok">En línea</span>':''}</div>
           <h2>${esc(s.name)}${s.verified?I('verified'):''}</h2>
-          <span class="note">${esc(c.name)} · ${esc(s.sub)} · ${I('pin')} ${esc(s.dist)} · ${s.age} años</span></div>
+          <span class="note">${esc(c.name)} · ${esc(s.sub)} · ${I('pin')} ${esc(s.dist)} · ${s.age} años</span>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px">${fstars(s,true)}${formChip(s)}</div></div>
       </div>
       <div class="stat-row">
         <div><b>${s.n?s.rating.toFixed(1):'—'}</b><span>Nota (${s.n} reseñas)</span></div>
@@ -234,7 +249,7 @@ async function perfil(s){
         <span class="note">Lo pagas directamente a ${esc(s.name.split(' ')[0])} cuando coordinen.</span></div>
       <div class="block"><h4>Disponibilidad</h4><div class="week">${DIAS.map((d,i)=>`<span class="${(s.days||[]).includes(i)?'on':''}">${d}</span>`).join('')}</div>${s.hours?`<span class="note">${I('clock')} ${esc(s.hours)}</span>`:''}</div>
       ${s.limits || s.cat==='compania' ? `<div class="block"><h4>Lo que no hago</h4><div class="limits">${s.cat==='compania'?'Solo compañía social, sin contacto íntimo. Primer encuentro en un lugar público. ':''}${esc(s.limits||'')}</div></div>` : ''}
-      <div class="block"><h4>Verificado por Yunta</h4><div class="trustlist">
+      <div class="block"><h4>Verificado por SaveDay</h4><div class="trustlist">
         <div>${I('idcard')} DNI validado</div><div>${I('face')} Rostro y prueba de vida</div>
         ${s.sub==='Niñera'?`<div class="alert" style="margin:6px 0"><b>Cuidado de niños:</b> exigimos CUL sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
         <div>${I('doc')} CUL sin antecedentes${s.culVence?` · vence en ${Math.max(0,daysTo(s.culVence))} días`:''}</div>
@@ -247,7 +262,7 @@ async function perfil(s){
   $('#pfav').onclick = run(async () => { if (!requireLogin(() => perfil(s))) return; await API.toggleFavorite(s.id); S.favs = await API.favorites(); renderNav(); perfil(s); });
   $('#prep').onclick = () => { if (requireLogin(() => perfil(s))) reportar(s); };
 }
-const waLink = (num, s) => `https://wa.me/51${String(num).replace(/\D/g,'').slice(-9)}?text=${encodeURIComponent(`Hola ${s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0]}, te vi en Yunta (${s.sub}). ¿Tienes disponibilidad?`)}`;
+const waLink = (num, s) => `https://wa.me/51${String(num).replace(/\D/g,'').slice(-9)}?text=${encodeURIComponent(`Hola ${s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0]}, te vi en SaveDay (${s.sub}). ¿Tienes disponibilidad?`)}`;
 function drawCta(s, ct){
   const box = $('#cta'); if (!box) return;
   if (ct.unlocked) {
@@ -283,7 +298,7 @@ function bindTags(id){ $('#'+id).querySelectorAll('button').forEach(b => b.oncli
 const pickedTags = id => [...$('#'+id).querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.t);
 function calificar(s){
   openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">¿Cómo te fue con ${esc(s.name.split(' ')[0])}?</h2>
-    <p class="note">Tu reseña ayuda a otros y suma a su nivel en Yunta.</p>
+    <p class="note">Tu reseña ayuda a otros y suma a su nivel en SaveDay.</p>
     ${starPicker('st')}
     <div class="field" style="margin-top:12px"><span class="lbl">¿Qué destacas?</span><div class="tagpick" id="tg">${Object.entries(TAGS).map(([k,[i,t]])=>`<button type="button" data-t="${k}" aria-pressed="false">${I(i)} ${t}</button>`).join('')}</div></div>
     <div class="field" style="margin-top:12px"><label for="cm">Comentario (opcional)</label><textarea id="cm" maxlength="300"></textarea></div>
@@ -456,7 +471,7 @@ VIEWS.cuenta = async function(){
 function login(){
   let mode = 'in';
   const draw = () => {
-    $('#app').innerHTML = `<div class="auth"><h1 style="font-size:32px;margin-bottom:6px">${mode==='in'?'Hola de nuevo':'Únete a Yunta'}</h1>
+    $('#app').innerHTML = `<div class="auth"><h1 style="font-size:32px;margin-bottom:6px">${mode==='in'?'Hola de nuevo':'Únete a SaveDay'}</h1>
     <p class="lead">${mode==='in'?'Ingresa para ver contactos y guardar favoritos.':`Gratis, y con ${C.CONTACTOS_BIENVENIDA} contacto de regalo.`}</p>
     <form class="panel" id="af">
       <div class="seg"><button type="button" data-m="in" aria-pressed="${mode==='in'}">Ingresar</button><button type="button" data-m="up" aria-pressed="${mode==='up'}">Registrarme</button></div>
@@ -485,9 +500,9 @@ function login(){
 }
 async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
-const PALETAS = [['chicha','Chicha','#5A2A82','#F2B705'],['andina','Andina','#9C3D25','#3BB39C'],['pacifico','Pacífico','#1F4FA3','#FF9F1C'],['selva','Selva','#1E6B4F','#F28AB2']];
-function paletaActual(){ try { return localStorage.getItem('yunta.paleta') || C.PALETA || 'chicha'; } catch (e) { return C.PALETA || 'chicha'; } }
-function aplicarPaleta(id){ document.documentElement.dataset.palette = id; try { localStorage.setItem('yunta.paleta', id); } catch (e) {} }
+const PALETAS = [['saveday','SaveDay','#111111','#FFDE59'],['chicha','Chicha','#5A2A82','#F2B705'],['andina','Andina','#9C3D25','#3BB39C'],['pacifico','Pacífico','#1F4FA3','#FF9F1C'],['selva','Selva','#1E6B4F','#F28AB2']];
+function paletaActual(){ try { return localStorage.getItem('saveday.paleta') || C.PALETA || 'saveday'; } catch (e) { return C.PALETA || 'saveday'; } }
+function aplicarPaleta(id){ document.documentElement.dataset.palette = id; try { localStorage.setItem('saveday.paleta', id); } catch (e) {} }
 function palPicker(){ const cur = paletaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Probar paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
 function accountFoot(){ return palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
 function bindFoot(){
@@ -593,7 +608,10 @@ function verifWizard(){
       <div class="step" id="st1"><span class="n">1</span><div class="body"><h3>DNI</h3>
         <div class="row"><div class="field"><label for="vn">Nombre como figura en tu DNI</label><input id="vn" value="${esc(S.user.name)}"></div><div class="field"><label for="vd">N.º de DNI</label><input id="vd" inputmode="numeric" maxlength="8" placeholder="8 dígitos"></div></div>
         <div class="upl"><span class="thumb" id="t-dni">Foto del DNI</span><input type="file" id="f-dni" accept="image/*" capture="environment" aria-label="Foto del DNI"></div>
-        <div class="bio-checks" id="ocr-st"></div></div></div>
+        <div class="bio-checks" id="ocr-st"></div>
+        <div class="row"><div class="field"><label for="vform">Tu formación (define el color de tus estrellas)</label><select id="vform"><option value="independiente">Independiente · amarillo</option><option value="egresado">Egresado · verde</option><option value="estudiante">Estudiante · azul</option></select></div>
+          <div class="field"><label for="vfdet">Carrera e institución (si estudias o egresaste)</label><input id="vfdet" maxlength="120" placeholder="Ej.: Enfermería · Instituto Carrión"></div></div>
+        <p class="note" style="margin:0">Si eres estudiante o egresado, el equipo lo confirma con tu carné, constancia o grado en SUNEDU.</p></div></div>
       <div class="step" id="st2"><span class="n">2</span><div class="body"><h3>Escaneo de rostro con prueba de vida</h3>
         <p class="note" style="margin:0">Te pediremos mirar al frente, parpadear y girar la cabeza. Así sabemos que eres una persona real y no una foto.</p>
         <div class="row" style="align-items:center"><button type="button" class="btn" id="scan" style="flex:0 1 auto">${I('face')} Escanear mi rostro</button>
@@ -605,7 +623,7 @@ function verifWizard(){
         <div class="upl"><span class="thumb" id="t-cul">PDF</span><input type="file" id="f-cul" accept="application/pdf,image/*" aria-label="Archivo del CUL"></div></div></div>
       <div class="step" id="st4"><span class="n">4</span><div class="body"><h3>Contacto</h3>
         <div class="row"><div class="field"><label for="vw">WhatsApp (solo lo ven quienes lo desbloquean)</label><input id="vw" inputmode="tel" placeholder="9XX XXX XXX"></div><div class="field"><label for="vcol">Colegiatura (solo salud)</label><input id="vcol" placeholder="Ej. C.Ps.P. 34521"></div></div>
-        <label class="check"><input type="checkbox" id="vok"> Autorizo a Yunta a tratar mis datos personales y biométricos (foto del DNI y de mi rostro) para verificar mi identidad de forma automática, con revisión humana si lo pido (Ley N.º 29733).</label></div></div>
+        <label class="check"><input type="checkbox" id="vok"> Autorizo a SaveDay a tratar mis datos personales y biométricos (foto del DNI y de mi rostro) para verificar mi identidad de forma automática, con revisión humana si lo pido (Ley N.º 29733).</label></div></div>
     </div><button class="btn big" id="vsend">Enviar verificación</button></div>`;
   const mark = (id, on) => $('#'+id).classList.toggle('done', on);
   const chk = (ok, txt) => `<span class="bdg ${ok===null?'':ok?'okc':'badc'}">${I(ok===null?'clock':ok?'check':'x')}${esc(txt)}</span>`;
@@ -663,7 +681,7 @@ function verifWizard(){
     if (!/^9\d{8}$/.test($('#vw').value.replace(/\s/g,''))) return toast('Ingresa un celular de 9 dígitos que empiece en 9');
     if (!$('#vok').checked) return toast('Debes autorizar el tratamiento de tus datos');
     const auto = data.auto || { decision: 'revision', motivos: ['Sin análisis automático'] };
-    await API.submitVerification({ ...data, vivo: undefined, dniFace: undefined, name: $('#vn').value.trim(), dni, culNumero: $('#vcn').value.trim(), culFecha: fecha, whatsapp: $('#vw').value.trim(), colegiatura: $('#vcol').value.trim(),
+    await API.submitVerification({ ...data, vivo: undefined, dniFace: undefined, name: $('#vn').value.trim(), dni, culNumero: $('#vcn').value.trim(), culFecha: fecha, whatsapp: $('#vw').value.trim(), colegiatura: $('#vcol').value.trim(), formacion: $('#vform').value, formacionDet: $('#vfdet').value.trim(),
       auto: { decision: auto.decision, motivos: auto.motivos, parecido: data.parecido ?? null, real: data.vivo ? data.vivo.real : null, live: data.vivo ? data.vivo.live : null, desafios: !!(data.vivo && data.vivo.desafios), ocrDni: data.ocr ? data.ocr.dniLeido : null, checkedBy: 'navegador' } });
     toast(auto.decision === 'aprobado' ? 'Identidad verificada. Solo falta revisar tu CUL.' : 'Enviado. Una persona lo revisará en menos de 24 h.'); panelProveedor();
   });
@@ -725,9 +743,9 @@ async function panelAdmin(){
   const NST = { cruzado: ['ok','Confirmó una compra'], sin_cruce: ['warn','Sin compra con ese monto'], duplicado: ['','Aviso repetido'] };
   $('#app').innerHTML = `<div class="page" style="max-width:960px"><h1>Revisión</h1><p class="lead">Los pagos con Yape y las identidades se confirman solos. Aquí revisas lo que quedó pendiente.</p>
     <div class="kpis"><div class="kpi"><b>${soles(st.ingresos)}</b><span>Ingresos por planes</span></div><div class="kpi"><b>${st.ventas}</b><span>Planes vendidos</span></div><div class="kpi"><b>${st.contactos}</b><span>Contactos desbloqueados</span></div><div class="kpi"><b>${st.pendientes}</b><span>Verificaciones pendientes</span></div></div>
-    <div class="section-h"><h2>Avisos de pago automáticos</h2><small>Leídos por la app Yunta Cobros</small></div>
+    <div class="section-h"><h2>Avisos de pago automáticos</h2><small>Leídos por la app SaveDay Cobros</small></div>
     ${nts.length ? `<div class="list">${nts.map(n=>`<div class="row-item"><div class="info"><b>${soles(n.amount)}</b> · ${esc(n.payer || 'Sin nombre')}<br><span class="note">${esc(n.sourceName)} · ${esc(n.when)}${n.purchaseUser?` · ${esc(n.purchaseUser)} (${esc(n.plan)})`:''}</span></div><span class="pill ${NST[n.status][0]}">${NST[n.status][1]}</span></div>`).join('')}</div>`
-      : '<div class="empty" style="padding:18px">Aún no llegan avisos. Instala Yunta Cobros en el celular que recibe los Yape.</div>'}
+      : '<div class="empty" style="padding:18px">Aún no llegan avisos. Instala SaveDay Cobros en el celular que recibe los Yape.</div>'}
     <div class="section-h"><h2>Pagos manuales por confirmar</h2></div>
     ${ps.length ? `<div class="list">${ps.map(x=>`<div class="row-item"><div class="info"><b>${esc(x.user)}</b> · ${esc(x.plan)}<br><span class="note">${x.method==='yape'?'Yape':'Plin'} · op. ${esc(x.op)} · ${soles(x.amount)}</span></div><div class="row" style="flex:0 1 auto"><button class="btn sm" data-pay="${x.id}">Confirmar</button><button class="btn sm ghost" data-nopay="${x.id}">Rechazar</button></div></div>`).join('')}</div>`
       : '<div class="empty" style="padding:18px">No hay pagos pendientes. Compara cada código con tu app de Yape antes de confirmar.</div>'}
@@ -814,7 +832,7 @@ function sos(){
   const s = S.safety;
   openModal(`<div class="pad"><h2 style="font-size:24px;color:var(--bad)">${I('sos')} ¿Estás en peligro?</h2>
     <p>Llama ahora a la <b>Policía: 105</b>. Para violencia: <b>Línea 100</b>.</p>
-    <div class="alert bad">En la app real, esto envía tu ubicación en vivo a ${esc(s?s.trustedName:'tu contacto de confianza')} y al equipo de Yunta, y queda registrado.</div>
+    <div class="alert bad">En la app real, esto envía tu ubicación en vivo a ${esc(s?s.trustedName:'tu contacto de confianza')} y al equipo de SaveDay, y queda registrado.</div>
     <div class="row" style="margin-top:12px"><button class="btn big" id="cp105">${I('copy')} Copiar 105</button><button class="btn big ghost" id="cl">Estoy a salvo</button></div></div>`);
   $('#cp105').onclick = async () => { try { await navigator.clipboard.writeText('105'); toast('105 copiado'); } catch (e) { toast('Marca 105 desde tu teléfono'); } };
   $('#cl').onclick = close;
@@ -822,7 +840,7 @@ function sos(){
 
 // ---------------- Seguridad ----------------
 VIEWS.seguridad = async function(){
-  $('#app').innerHTML = `<div class="page"><h1>Seguridad en Yunta</h1><p class="lead">Así cuidamos a quienes contratan y a quienes ofrecen.</p>
+  $('#app').innerHTML = `<div class="page"><h1>Seguridad en SaveDay</h1><p class="lead">Así cuidamos a quienes contratan y a quienes ofrecen.</p>
   <div class="two">
     ${[['idcard','DNI y escaneo de rostro',`Foto del DNI y selfie con prueba de vida. Si la coincidencia es menor a ${C.PUNTAJE_ROSTRO_MIN*100}%, se rechaza.`],
       ['doc','Certificado Único Laboral',`Reúne antecedentes policiales, penales y judiciales. Lo validamos en Empleos Perú con su número y DNI. Vence a los ${C.CUL_VIGENCIA_DIAS} días.`],

@@ -17,7 +17,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-// Lee las notificaciones del celular de la empresa y envía a Yunta las de pagos recibidos
+// Lee las notificaciones del celular de la empresa y envía a SaveDay las de pagos recibidos
 // (Yape y apps de bancos con Plin). Solo se envían las que tienen un monto "S/ ...".
 public class AvisoService extends NotificationListenerService {
   static final String PREFS = "cobros";

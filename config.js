@@ -1,4 +1,4 @@
-// Configuración de Yunta.
+// Configuración de SaveDay (antes Yunta).
 // Deja SUPABASE_URL vacío para usar el MODO DEMO (datos de ejemplo en el navegador).
 window.YUNTA_CONFIG = {
   SUPABASE_URL: '',
@@ -20,9 +20,9 @@ window.YUNTA_CONFIG = {
 
   // Cuenta que recibe Yape/Plin (mientras no haya pasarela)
   YAPE_NUMERO: '999 000 111',
-  YAPE_TITULAR: 'Yunta Servicios',
+  YAPE_TITULAR: 'SaveDay Servicios',
 
-  // Cómo se paga: 'demo' simula; 'real' usa la pasarela (Yape con código) y los avisos de la app Yunta Cobros (QR).
+  // Cómo se paga: 'demo' simula; 'real' usa la pasarela (Yape con código) y los avisos de la app SaveDay Cobros (QR).
   // Métodos que se muestran al pagar, en orden
   PAGOS: {
     METODOS: ['yape_codigo', 'qr'],   // agrega 'manual' para volver al código de operación revisado por un admin
@@ -47,14 +47,21 @@ window.YUNTA_CONFIG = {
   PUNTAJE_ROSTRO_MIN: 0.85,
 
   // Paleta de colores: 'chicha' (morado + ají), 'andina' (terracota + jade), 'pacifico' (azul + mango), 'selva' (verde + rosa)
-  PALETA: 'chicha',
+  PALETA: 'saveday',
+  MARCA: 'SaveDay',
+  // Formación de quien ofrece el servicio: el color de sus estrellas lo identifica de un vistazo.
+  FORMACION: {
+    independiente: { nombre: 'Independiente', color: 'amarillo', desc: 'Trabaja por su cuenta, sin estudios relacionados' },
+    egresado:      { nombre: 'Egresado',      color: 'verde',    desc: 'Terminó sus estudios (instituto o universidad)' },
+    estudiante:    { nombre: 'Estudiante',    color: 'azul',     desc: 'Estudia actualmente' }
+  },
 
   // Niveles de prestigio (se recalculan cada mes)
   NIVELES: [
     { id: 'nuevo',     nombre: 'Nuevo',            req: 'Identidad, rostro y CUL verificados' },
-    { id: 'confiable', nombre: 'Yunta Confiable',  n: 3,  nota: 4.5, req: '3 reseñas y nota 4.5 o más' },
-    { id: 'destacado', nombre: 'Yunta Destacado',  n: 15, nota: 4.7, rapido: 0.8, req: '15 reseñas, nota 4.7+, 80% dicen que respondes rápido y 0 reportes' },
-    { id: 'oro',       nombre: 'Yunta Oro',        n: 40, nota: 4.85, rapido: 0.8, req: '40 reseñas, nota 4.85+, 0 reportes, CUL vigente y revisión del equipo' }
+    { id: 'confiable', nombre: 'SaveDay Confiable',  n: 3,  nota: 4.5, req: '3 reseñas y nota 4.5 o más' },
+    { id: 'destacado', nombre: 'SaveDay Destacado',  n: 15, nota: 4.7, rapido: 0.8, req: '15 reseñas, nota 4.7+, 80% dicen que respondes rápido y 0 reportes' },
+    { id: 'oro',       nombre: 'SaveDay Oro',        n: 40, nota: 4.85, rapido: 0.8, req: '40 reseñas, nota 4.85+, 0 reportes, CUL vigente y revisión del equipo' }
   ],
   // Reputación mínima del cliente para contactar en Compañía
   CLIENTE_NOTA_MIN: 3.5

@@ -1,7 +1,7 @@
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.YUNTA_CONFIG;
-  const KEY = 'yunta.demo.v5';
+  const KEY = 'yunta.demo.v6';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -30,6 +30,12 @@
     ['p20','hogar','Niñera','Milagros Rojas','f',34,'Cuido a tus hijos de 1 a 10 años: tareas, juegos y comidas','Educadora inicial con curso de primeros auxilios (Cruz Roja). Ayudo con las tareas y te mando reporte y fotos durante el turno. Tengo referencias de 3 familias.',22,'hora','Surquillo',57,5.0,'923 604 118',[['Turno noche',10],['Recojo del colegio',12]],'No me quedo sola con bebés menores de 1 año. No doy medicamentos sin indicación escrita de los padres.',[1,2,3,4,5,6],'7 am – 11 pm',12],
     ['p18','tutoria','Música','Gonzalo Pinto','m',35,'Guitarra y cajón peruano desde cero','Músico de criollo y afroperuano. Aprende valses, landós y festejos.',45,'hora','Barranco',27,5.0,'983 661 245',[['Cajón prestado',0]],'',[2,4,6],'5 pm – 9 pm',28]
   ];
+  // Formación de cada proveedor demo: [tipo, detalle]
+  const FORM = { p1:['independiente',''], p2:['estudiante','Comunicaciones · UPC'], p3:['egresado','Educación · UNMSM'], p4:['egresado','Técnica en enfermería · Daniel Alcides Carrión'],
+    p5:['independiente',''], p6:['egresado','Ingeniería Industrial · UNI'], p7:['estudiante','Ingeniería Civil · UNI'], p8:['egresado','Traducción · Ricardo Palma'],
+    p9:['egresado','Educación intercultural bilingüe · UNSAAC'], p10:['estudiante','Física · UNSA'], p11:['egresado','Psicología · PUCP'], p12:['egresado','Psicología · USMP'],
+    p13:['egresado','Nutrición · UNMSM'], p14:['independiente',''], p15:['independiente',''], p16:['estudiante','Computación · Cibertec'], p17:['independiente',''],
+    p18:['independiente',''], p19:['independiente',''], p20:['egresado','Educación inicial · UNE'] };
   const COMMENTS = {
     compania: ['Puntual y súper buena conversa. Repetiría.', 'Me ayudó muchísimo, la pasé tranquilo.', 'Tal cual el perfil, muy respetuosa.', 'Mi familia quedó encantada.'],
     tutoria: ['Explica clarísimo, mi hijo subió sus notas.', 'Muy paciente y ordenada.', 'Las clases se pasan volando.'],
@@ -42,7 +48,7 @@
     const users = {
       cliente: { id: 'demo-cliente', email: 'cliente@demo.pe', password: 'yunta123', name: 'Camila Rojas', role: 'cliente', g: 'f', age: 28, seed: 4411 },
       proveedor: { id: 'demo-proveedor', email: 'proveedor@demo.pe', password: 'yunta123', name: 'Luis Vargas', role: 'proveedor', g: 'm', age: 32, seed: 9087, whatsapp: '940 333 210' },
-      admin: { id: 'demo-admin', email: 'admin@demo.pe', password: 'yunta123', name: 'Equipo Yunta', role: 'admin', g: 'x', age: 30, seed: 77 }
+      admin: { id: 'demo-admin', email: 'admin@demo.pe', password: 'yunta123', name: 'Equipo SaveDay', role: 'admin', g: 'x', age: 30, seed: 77 }
     };
     const services = SEED.map((r, i) => {
       const n = r[11];
@@ -51,6 +57,7 @@
         id: 's' + (i + 1), providerId: r[0], cat: r[1], sub: r[2], name: r[3], g: r[4], age: r[5], title: r[6], desc: r[7], price: r[8], unit: r[9], dist: r[10],
         n, rating: r[12], whatsapp: r[13], extras: r[14].map(([name, price]) => ({ name, price })), limits: r[15], days: r[16], hours: r[17], respMin: r[18], colegiatura: r[19] || null,
         tags: { rapido: r[18] <= 20 ? pct(.82, 1) : pct(.45, 2), puntual: pct(.7, 2), amable: pct(.8, 1), igual: pct(.75, 2) },
+        formacion: (FORM[r[0]]||['independiente'])[0], formacionDet: (FORM[r[0]]||['',''])[1], formacionOk: (FORM[r[0]]||[''])[0] !== 'independiente',
         reportes: 0, culVence: daysAgo(-(20 + (i * 13) % 70)), oro: [3, 6, 13].includes(i),
         seed: 1000 + i * 37, verified: true, active: true, featured: i === 3 || i === 13, boosted: i === 1,
         online: [0, 1, 3, 6, 10, 13, 16].includes(i), views: 120 + i * 53, langs: r[3].startsWith('Mark') ? 'Español, inglés' : r[3].startsWith('Yanet') ? 'Quechua, español' : 'Español',
@@ -58,7 +65,7 @@
       };
     });
     // El proveedor demo ya está verificado y tiene un anuncio, para ver su panel completo
-    services.push({ id: 'sLuis', providerId: 'demo-proveedor', cat: 'hogar', sub: 'Carpintería', name: 'Luis Vargas', g: 'm', age: 32, seed: 9087,
+    services.push({ id: 'sLuis', providerId: 'demo-proveedor', cat: 'hogar', sub: 'Carpintería', name: 'Luis Vargas', g: 'm', age: 32, seed: 9087, formacion: 'egresado', formacionDet: 'Carpintería y ebanistería · SENATI', formacionOk: true,
       title: 'Muebles a medida, reparaciones y armado de melamina', desc: 'Carpintero con taller en Surquillo. Armo muebles de melamina, reparo puertas y closets.',
       price: 60, unit: 'visita', dist: 'Surquillo', n: 9, rating: 4.7, extras: [{ name: 'Diseño 3D del mueble', price: 30 }], limits: '', days: [1,2,3,4,5,6], hours: '8 am – 6 pm',
       respMin: 25, tags: { rapido: 6, puntual: 8, amable: 9, igual: 8 }, reportes: 0, culVence: daysAgo(-12), oro: false,
@@ -185,7 +192,8 @@
       DB.verifs.unshift({ id, userId: u.id, name: data.name, g: u.g, age: u.age, seed: u.seed, dni: data.dni, status: 'pendiente',
         score: data.auto && data.auto.parecido != null ? +data.auto.parecido.toFixed(2) : null, liveness: !!data.liveness, auto: data.auto || null, colegiatura: data.colegiatura || null,
         cul: { numero: data.culNumero, fecha: data.culFecha, policiales: 'Por revisar', penales: 'Por revisar', judiciales: 'Por revisar' }, created: today() });
-      const usr = Object.values(DB.users).find(x => x.id === u.id); if (usr) usr.whatsapp = data.whatsapp;
+      const usr = Object.values(DB.users).find(x => x.id === u.id); if (usr) { usr.whatsapp = data.whatsapp; usr.formacion = data.formacion || 'independiente'; usr.formacionDet = data.formacionDet || ''; }
+      DB.services.filter(x => x.providerId === u.id).forEach(x => { x.formacion = data.formacion || 'independiente'; x.formacionDet = data.formacionDet || ''; x.formacionOk = false; });
       save();
     },
     file: (vid, k) => files[vid + k],
@@ -194,7 +202,8 @@
       const v = DB.verifs.find(x => x.userId === u.id); const ok = !!v && v.status === 'aprobado';
       const row = { ...s, id: uid(), providerId: u.id, name: u.name, g: u.g, age: u.age, seed: u.seed, n: 0, rating: 0, tags: {}, reportes: 0,
         culVence: v && v.cul.fecha ? new Date(new Date(v.cul.fecha).getTime() + C.CUL_VIGENCIA_DIAS * 864e5).toISOString().slice(0, 10) : null,
-        verified: ok, active: ok, featured: false, boosted: false, online: true, views: 0, respMin: null, langs: 'Español', created: today() };
+        verified: ok, active: ok, featured: false, boosted: false, online: true, views: 0, respMin: null, langs: 'Español', created: today(),
+        formacion: (DB.users[Object.keys(DB.users).find(k => DB.users[k].id === u.id)] || {}).formacion || 'independiente', formacionDet: (DB.users[Object.keys(DB.users).find(k => DB.users[k].id === u.id)] || {}).formacionDet || '', formacionOk: false };
       if (s.videoUrl) { files[row.id + 'video'] = s.videoUrl; delete row.videoUrl; }
       DB.services.unshift(row); save(); return row;
     },
@@ -221,7 +230,7 @@
       const r = { id: uid(), userId: u.id, user: u.name, planId, plan: p.nombre, amount: p.precio, method: 'yape', channel: 'yape_codigo', op: 'Yape ' + phone.slice(-3), serviceId, status: 'pendiente', created: today() };
       DB.purchases.unshift(r); save(); await API.confirmPurchase(r.id, true); return r;
     },
-    // QR con monto único: en producción lo confirma el aviso que lee la app Yunta Cobros
+    // QR con monto único: en producción lo confirma el aviso que lee la app SaveDay Cobros
     async createQR(planId, { serviceId } = {}) {
       const u = need(); await wait(300); const p = plan(planId);
       let cents; do { cents = Math.floor(Math.random() * 99) - 49; } while (cents === 0 || DB.purchases.some(x => x.status === 'pendiente' && x.expected === +(p.precio + cents / 100).toFixed(2)));

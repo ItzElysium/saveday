@@ -18,7 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-// Pantalla de configuración de Yunta Cobros: dirección del servidor, clave,
+// Pantalla de configuración de SaveDay Cobros: dirección del servidor, clave,
 // permiso para leer notificaciones y registro de los últimos avisos enviados.
 public class MainActivity extends Activity {
   private TextView estado, log;
@@ -35,8 +35,8 @@ public class MainActivity extends Activity {
     col.setPadding(pad, pad, pad, pad);
     col.setBackgroundColor(Color.parseColor("#FAF7F3"));
 
-    TextView t = text("Yunta Cobros", 26, true); t.setTextColor(Color.parseColor("#4B2170")); col.addView(t);
-    col.addView(text("Instálala solo en el celular de la empresa que recibe los Yape y Plin. Lee los avisos de pago y los envía a Yunta para confirmar las compras solas.", 15, false));
+    TextView t = text("SaveDay Cobros", 26, true); t.setTextColor(Color.parseColor("#141310")); col.addView(t);
+    col.addView(text("Instálala solo en el celular de la empresa que recibe los Yape y Plin. Lee los avisos de pago y los envía a SaveDay para confirmar las compras solas.", 15, false));
 
     estado = text("", 16, true); estado.setPadding(0, dp(16), 0, dp(8)); col.addView(estado);
 
@@ -48,16 +48,16 @@ public class MainActivity extends Activity {
     final EditText sec = new EditText(this); sec.setText(p.getString("secret", ""));
     sec.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); col.addView(sec);
 
-    Button guardar = boton("Guardar", "#4B2170", Color.WHITE);
+    Button guardar = boton("Guardar", "#141310", Color.parseColor("#FFDE59"));
     guardar.setOnClickListener(v -> { p.edit().putString("url", url.getText().toString().trim()).putString("secret", sec.getText().toString().trim()).apply(); refrescar(); });
     col.addView(guardar);
 
-    Button acceso = boton("Dar acceso a las notificaciones", "#F2B705", Color.parseColor("#3E2D00"));
+    Button acceso = boton("Dar acceso a las notificaciones", "#FFDE59", Color.parseColor("#141310"));
     acceso.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
     col.addView(acceso);
 
     Button prueba = boton("Enviar aviso de prueba", "#F1EBE4", Color.parseColor("#20172A"));
-    prueba.setOnClickListener(v -> { AvisoService.enviar(this, "prueba", "Prueba Yunta", "Prueba te envió un pago por S/ 0.01"); h.postDelayed(this::refrescar, 2500); });
+    prueba.setOnClickListener(v -> { AvisoService.enviar(this, "prueba", "Prueba SaveDay", "Prueba te envió un pago por S/ 0.01"); h.postDelayed(this::refrescar, 2500); });
     col.addView(prueba);
 
     col.addView(text("Últimos avisos", 14, true));
