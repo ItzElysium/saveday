@@ -177,7 +177,7 @@ function drawInicio(){
   const c = S.cat && catOf(S.cat);
   $('#app').innerHTML = `
   <section class="hero">
-    <h1>Profesionales verificados para <span class="rot" id="rot"><span>${ROT[0]}</span></span></h1>
+    <h1>Profesionales verificados para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
     <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados. Compara perfiles y reseñas, desbloquea su contacto y coordinan directo.</p>
     <div class="search" role="search">
       <label class="q">${I('search')}<input id="q" placeholder="Matemática, niñera, terma, psicóloga…" value="${esc(S.q)}" aria-label="Buscar"></label>
@@ -197,7 +197,7 @@ function drawInicio(){
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}`;
-  let k = 0; rotTimer = setInterval(() => { const r = $('#rot'); if (!r) return clearInterval(rotTimer); k = (k+1) % ROT.length; r.innerHTML = `<span>${ROT[k]}</span>`; }, 2400);
+  let k = 0; rotTimer = setInterval(() => { const r = $('#rot'); if (!r) return clearInterval(rotTimer); k = (k+1) % ROT.length; [...r.children].forEach((x,i)=>{ x.classList.toggle('on', i===k); if (i===k) x.removeAttribute('aria-hidden'); else x.setAttribute('aria-hidden','true'); }); }, 2400);
   const q = $('#q'); q.oninput = e => { S.q = e.target.value; const p = q.selectionStart; drawInicio(); const n = $('#q'); n.focus(); n.setSelectionRange(p,p); };
   $('#dist').onchange = e => { S.dist = e.target.value; drawInicio(); };
   $$('.cat').forEach(b => b.onclick = () => { S.cat = S.cat===b.dataset.c ? null : b.dataset.c; S.sub = null; drawInicio(); });

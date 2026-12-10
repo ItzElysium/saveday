@@ -477,3 +477,10 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 .themebtn:hover{background:var(--sunk)}
 :root[data-palette="saveday"][data-theme="dark"] .hero::before{background:radial-gradient(circle,rgba(255,217,82,.14) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,var(--violeta) 0 13%,transparent 14%)}
 @media (prefers-color-scheme: dark){:root[data-palette="saveday"]:not([data-theme]) .hero::before{background:radial-gradient(circle,rgba(255,217,82,.14) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,var(--violeta) 0 13%,transparent 14%)}}
+/* Frase que rota: todas las frases ocupan la misma celda, así el banner mide siempre lo de la más larga y no salta */
+.rot{display:inline-grid;vertical-align:top}
+.rot>span{grid-area:1/1;visibility:hidden;animation:none}
+.rot>span.on{visibility:visible;animation:rot-in .5s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion: reduce){.rot>span.on{animation:none}}
+:root[data-palette="saveday"] .rot{background:none;padding:0}
+:root[data-palette="saveday"] .rot>span{justify-self:start;align-self:start;background:#131416;color:#FFD952;padding:0 .18em;border-radius:.14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
