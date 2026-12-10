@@ -1,8 +1,8 @@
 name: APK Android
 
 # Compila las dos apps Android y las publica en Releases (etiqueta "apk"):
-#   yunta.apk         -> la app Yunta (abre https://itzelysium.github.io/yunta/, con cámara)
-#   yunta-cobros.apk  -> Yunta Cobros (solo para el celular de la empresa que recibe Yape/Plin)
+#   saveday.apk         -> la app SaveDay (abre https://itzelysium.github.io/saveday/, con cámara)
+#   saveday-cobros.apk  -> SaveDay Cobros (solo para el celular de la empresa que recibe Yape/Plin)
 # El proyecto lo arma android-build.sh con los archivos android-*.java del repositorio.
 # Se ejecuta al cambiar esos archivos o a mano: Actions -> APK Android -> Run workflow.
 
@@ -16,9 +16,9 @@ permissions:
   contents: write
 
 env:
-  APP_URL: https://itzelysium.github.io/yunta/
+  APP_URL: https://itzelysium.github.io/saveday/
   APP_HOST: itzelysium.github.io
-  VERSION_NAME: "1.2"
+  VERSION_NAME: "2.0"
 
 jobs:
   build:
@@ -40,8 +40,8 @@ jobs:
           KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > $RUNNER_TEMP/yunta.jks
-            echo "KS_PATH=$RUNNER_TEMP/yunta.jks" >> $GITHUB_ENV
+            echo "$KS_B64" | base64 -d > $RUNNER_TEMP/saveday.jks
+            echo "KS_PATH=$RUNNER_TEMP/saveday.jks" >> $GITHUB_ENV
           fi
 
       - name: Compilar las dos apps
@@ -52,18 +52,18 @@ jobs:
         run: |
           set -e
           chmod +x android-build.sh
-          for app in yunta cobros; do
+          for app in saveday cobros; do
             ./android-build.sh $app
             (cd build-$app && gradle assembleRelease bundleRelease --no-daemon)
           done
-          cp build-yunta/build/outputs/apk/release/*.apk yunta.apk
-          cp build-cobros/build/outputs/apk/release/*.apk yunta-cobros.apk
-          cp build-yunta/build/outputs/bundle/release/*.aab yunta-play.aab
+          cp build-saveday/build/outputs/apk/release/*.apk saveday.apk
+          cp build-cobros/build/outputs/apk/release/*.apk saveday-cobros.apk
+          cp build-saveday/build/outputs/bundle/release/*.aab saveday-play.aab
           ls -la *.apk *.aab
 
       - uses: actions/upload-artifact@v4
         with:
-          name: yunta-apks
+          name: saveday-apks
           path: |
             *.apk
             *.aab
@@ -73,6 +73,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk --yes --cleanup-tag || true
-          gh release create apk yunta.apk yunta-cobros.apk yunta-play.aab \
-            --title "Yunta para Android (versión ${{ env.VERSION_NAME }}.${{ github.run_number }})" \
-            --notes "yunta.apk: la app para todos (necesita cámara para el escaneo de rostro). yunta-cobros.apk: SOLO para el celular de la empresa que recibe los Yape y Plin. Para instalar, abre el archivo en tu Android y permite 'Instalar apps de origen desconocido' para tu navegador. yunta-play.aab: el paquete para subir a Google Play (necesita firma propia)."
+          gh release create apk saveday.apk saveday-cobros.apk saveday-play.aab \
+            --title "SaveDay para Android (versión ${{ env.VERSION_NAME }}.${{ github.run_number }})" \
+            --notes "saveday.apk: la app para todos (necesita cámara para el escaneo de rostro). saveday-cobros.apk: SOLO para el celular de la empresa que recibe los Yape y Plin. Para instalar, abre el archivo en tu Android y permite 'Instalar apps de origen desconocido' para tu navegador. saveday-play.aab: el paquete para subir a Google Play (necesita firma propia)."
