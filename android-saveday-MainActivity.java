@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
   protected void onCreate(Bundle saved) {
     super.onCreate(saved);
     web = new WebView(this);
-    web.setBackgroundColor(Color.parseColor("#F9F5EF"));
+    web.setBackgroundColor(Color.parseColor("#131416"));
     setContentView(web);
     // Android 15+ dibuja de borde a borde: dejamos espacio para la barra de estado y la de navegación
     if (Build.VERSION.SDK_INT >= 30) {

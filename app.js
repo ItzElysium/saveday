@@ -39,7 +39,9 @@ const P = {
   cap:'<path d="M2 8.5 12 4l10 4.5L12 13 2 8.5Z"/><path d="M6 10.5V16c2 2 10 2 12 0v-5.5M22 8.5V14"/>',
   pulse:'<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/><path d="M8 12h2.2l1.2-2.4 1.6 4.4 1.2-2H16"/>',
   tool:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.3-.4-.4-2.3 2.9-2.1Z"/>',
-  logout:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>'
+  logout:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
 };
 const I = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
@@ -503,9 +505,18 @@ async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.spl
 const PALETAS = [['saveday','SaveDay','#131416','#FFD952'],['chicha','Chicha','#5A2A82','#F2B705'],['andina','Andina','#9C3D25','#3BB39C'],['pacifico','Pacífico','#1F4FA3','#FF9F1C'],['selva','Selva','#1E6B4F','#F28AB2']];
 function paletaActual(){ try { return localStorage.getItem('saveday.paleta') || C.PALETA || 'saveday'; } catch (e) { return C.PALETA || 'saveday'; } }
 function aplicarPaleta(id){ document.documentElement.dataset.palette = id; try { localStorage.setItem('saveday.paleta', id); } catch (e) {} }
-function palPicker(){ const cur = paletaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Probar paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
+function temaActual(){ try { return localStorage.getItem('saveday.tema') || 'oscuro'; } catch (e) { return 'oscuro'; } }
+function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') r.dataset.theme = 'light'; else if (t === 'sistema') r.removeAttribute('data-theme'); else r.dataset.theme = 'dark';
+  try { localStorage.setItem('saveday.tema', t); } catch (e) {}
+  const oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = oscuro ? '#131416' : '#FFD952';
+  const b = document.getElementById('themeBtn'); if (b) { b.innerHTML = I(oscuro ? 'sun' : 'moon'); b.setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'); } }
+const TEMAS = [['oscuro','Oscuro'],['claro','Claro'],['sistema','Como mi celular']];
+function temaPicker(){ const cur = temaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Modo de pantalla</span><div class="palpick">${TEMAS.map(([id,n])=>`<button type="button" data-tema="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')}</div></div>`; }
+function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Probar paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
 function accountFoot(){ return palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
 function bindFoot(){
+  $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-pal]').forEach(b => b.onclick = () => { aplicarPaleta(b.dataset.pal); $$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Paleta ' + b.textContent.trim()); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
   const r = $('#rst'); if (r) r.onclick = run(async () => { await API.reset(); S.seen.clear(); await refreshUser(); go('inicio'); toast('Datos demo reiniciados'); });
@@ -878,4 +889,6 @@ $('#wallet').onclick = () => go('planes');
 window.addEventListener('saveday:auth', () => refreshUser());
 (() => { const q = new URLSearchParams(location.search).get('paleta'); if (q && PALETAS.some(p => p[0] === q)) aplicarPaleta(q); else document.documentElement.dataset.palette = paletaActual(); })();
 (async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); render(); })();
+// Botón de tema en la barra superior
+(() => { const b = document.getElementById('themeBtn'); if (!b) return; aplicarTema(temaActual()); b.onclick = () => { const r = document.documentElement; const oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); aplicarTema(oscuro ? 'claro' : 'oscuro'); }; })();
 })();

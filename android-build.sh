@@ -99,10 +99,10 @@ cat > $P/res/values/styles.xml <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="fondo">$BG</color>
-  <style name="SaveDay" parent="android:Theme.Material.Light.NoActionBar">
-    <item name="android:statusBarColor">@color/fondo</item>
-    <item name="android:navigationBarColor">#FFFFFF</item>
-    <item name="android:windowBackground">@color/fondo</item>
+  <style name="SaveDay" parent="android:Theme.Material.NoActionBar">
+    <item name="android:statusBarColor">#131416</item>
+    <item name="android:navigationBarColor">#131416</item>
+    <item name="android:windowBackground">#131416</item>
     <item name="android:colorAccent">$A</item>
   </style>
 </resources>

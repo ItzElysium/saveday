@@ -1,16 +1,19 @@
 <!doctype html>
-<html lang="es-PE">
+<html lang="es-PE" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SaveDay</title>
 <meta name="description" content="SaveDay: profesionales, estudiantes y técnicos verificados en Perú para tutorías, salud, hogar y compañía.">
-<meta name="theme-color" content="#FFD952">
+<meta name="theme-color" content="#131416">
+<script>/* Tema: oscuro por defecto; el usuario puede elegir claro o el del celular */
+(function(){ var t='oscuro'; try { t = localStorage.getItem('saveday.tema') || 'oscuro'; } catch (e) {}
+  var r = document.documentElement; if (t === 'claro') r.dataset.theme = 'light'; else if (t === 'sistema') r.removeAttribute('data-theme'); else r.dataset.theme = 'dark'; })();</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <!--HEADER-->
@@ -18,6 +21,7 @@
   <button class="logo sd" id="home" aria-label="SaveDay, inicio"><svg viewBox="20 -1344 7747 1760" aria-hidden="true"><path fill="currentColor" d="M581 -1344Q706 -1344 802.5 -1316.5Q899 -1289 958.0 -1258.5Q1017 -1228 1030 -1218L864 -938Q848 -951 809.0 -973.0Q770 -995 719.5 -1012.5Q669 -1030 619 -1030Q555 -1030 514.5 -1009.5Q474 -989 474 -946Q474 -916 496.0 -892.0Q518 -868 566.5 -844.0Q615 -820 695 -792Q770 -766 834.5 -729.0Q899 -692 947.0 -641.0Q995 -590 1022.5 -524.0Q1050 -458 1050 -375Q1050 -269 1006.5 -193.5Q963 -118 889.5 -70.0Q816 -22 724.0 1.0Q632 24 536 24Q394 24 282.5 -7.5Q171 -39 102.5 -76.0Q34 -113 20 -127L191 -418Q202 -409 238.0 -389.0Q274 -369 324.5 -347.0Q375 -325 431.0 -310.0Q487 -295 537 -295Q613 -295 650.0 -320.5Q687 -346 687 -391Q687 -424 664.0 -450.5Q641 -477 589.0 -503.5Q537 -530 450 -563Q364 -596 288.5 -645.5Q213 -695 165.5 -773.0Q118 -851 118 -967Q118 -1084 183.5 -1168.5Q249 -1253 355.0 -1298.5Q461 -1344 581 -1344Z M1828 0V-123Q1818 -104 1783.0 -68.5Q1748 -33 1690.5 -4.5Q1633 24 1556 24Q1434 24 1345.0 -36.0Q1256 -96 1207.5 -195.0Q1159 -294 1159 -410Q1159 -526 1207.5 -625.0Q1256 -724 1345.0 -784.5Q1434 -845 1556 -845Q1629 -845 1683.5 -823.0Q1738 -801 1773.5 -771.0Q1809 -741 1824 -714V-821H2176V0ZM1506 -410Q1506 -366 1527.0 -329.5Q1548 -293 1584.0 -272.0Q1620 -251 1666 -251Q1712 -251 1747.5 -272.0Q1783 -293 1803.5 -329.5Q1824 -366 1824 -410Q1824 -454 1803.5 -490.5Q1783 -527 1747.5 -548.5Q1712 -570 1666 -570Q1620 -570 1584.0 -548.5Q1548 -527 1527.0 -490.5Q1506 -454 1506 -410Z M2262 -821H2641L2812 -320L2984 -821H3361L3020 0H2605Z M3741 -339Q3745 -306 3767.5 -281.5Q3790 -257 3827.5 -243.5Q3865 -230 3916 -230Q3966 -230 4010.0 -237.5Q4054 -245 4088.5 -258.0Q4123 -271 4143 -287L4274 -67Q4252 -48 4208.0 -27.0Q4164 -6 4087.5 9.0Q4011 24 3892 24Q3754 24 3644.0 -25.0Q3534 -74 3470.0 -172.5Q3406 -271 3406 -419Q3406 -539 3460.0 -635.5Q3514 -732 3616.0 -788.5Q3718 -845 3863 -845Q4002 -845 4104.0 -796.5Q4206 -748 4261.0 -650.0Q4316 -552 4316 -402Q4316 -394 4315.5 -370.0Q4315 -346 4313 -339ZM3983 -499Q3982 -532 3968.5 -558.0Q3955 -584 3930.0 -599.0Q3905 -614 3869 -614Q3834 -614 3807.0 -600.0Q3780 -586 3765.0 -560.5Q3750 -535 3748 -499Z M4442 -1320H4872Q5083 -1320 5222.5 -1235.5Q5362 -1151 5432.0 -1002.0Q5502 -853 5502 -661Q5502 -468 5432.0 -319.0Q5362 -170 5222.5 -85.0Q5083 0 4872 0H4442ZM4790 -1013V-307H4841Q4937 -307 5001.5 -353.5Q5066 -400 5099.5 -480.0Q5133 -560 5133 -659Q5133 -759 5100.0 -839.0Q5067 -919 5002.0 -966.0Q4937 -1013 4841 -1013Z M6272 0V-123Q6262 -104 6227.0 -68.5Q6192 -33 6134.5 -4.5Q6077 24 6000 24Q5878 24 5789.0 -36.0Q5700 -96 5651.5 -195.0Q5603 -294 5603 -410Q5603 -526 5651.5 -625.0Q5700 -724 5789.0 -784.5Q5878 -845 6000 -845Q6073 -845 6127.5 -823.0Q6182 -801 6217.5 -771.0Q6253 -741 6268 -714V-821H6620V0ZM5950 -410Q5950 -366 5971.0 -329.5Q5992 -293 6028.0 -272.0Q6064 -251 6110 -251Q6156 -251 6191.5 -272.0Q6227 -293 6247.5 -329.5Q6268 -366 6268 -410Q6268 -454 6247.5 -490.5Q6227 -527 6191.5 -548.5Q6156 -570 6110 -570Q6064 -570 6028.0 -548.5Q5992 -527 5971.0 -490.5Q5950 -454 5950 -410Z M7220 -304 7421 -821H7767L7198 416H6845L7036 0L6692 -821H7043Z"/></svg></button>
   <span class="tag-demo" id="modeTag">Demo</span>
   <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+  <button class="themebtn" id="themeBtn" type="button" aria-label="Cambiar a modo claro"></button>
   <button class="wallet" id="wallet" hidden aria-label="Mis contactos disponibles"></button>
 </div></header>
 <main class="wrap" id="app"></main>
@@ -25,12 +29,12 @@
 <div id="safebar" class="safebar" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!--/HEADER-->
-<script src="config.js?v=6"></script>
-<script src="avatars.js?v=6"></script>
-<script src="bio.js?v=6"></script>
-<script src="api-demo.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="avatars.js?v=7"></script>
+<script src="bio.js?v=7"></script>
+<script src="api-demo.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="api-supabase.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="api-supabase.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
