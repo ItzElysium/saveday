@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
   protected void onCreate(Bundle saved) {
     super.onCreate(saved);
     web = new WebView(this);
-    web.setBackgroundColor(Color.parseColor("#FFFDF4"));
+    web.setBackgroundColor(Color.parseColor("#F9F5EF"));
     setContentView(web);
     // Android 15+ dibuja de borde a borde: dejamos espacio para la barra de estado y la de navegación
     if (Build.VERSION.SDK_INT >= 30) {
@@ -64,9 +64,9 @@ public class MainActivity extends Activity {
       @Override
       public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
         if (!req.isForMainFrame()) return;
-        String html = "<html><body style='font-family:sans-serif;background:#FFDE59;color:#141310;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;text-align:center;padding:24px'>"
+        String html = "<html><body style='font-family:sans-serif;background:#FFD952;color:#131416;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;text-align:center;padding:24px'>"
           + "<h1 style='font-size:28px'>Sin conexión</h1><p>Revisa tu internet y vuelve a intentar.</p>"
-          + "<a href='" + BuildConfig.APP_URL + "' style='background:#141310;color:#FFDE59;padding:14px 22px;border-radius:14px;font-weight:bold;text-decoration:none'>Reintentar</a></body></html>";
+          + "<a href='" + BuildConfig.APP_URL + "' style='background:#131416;color:#FFD952;padding:14px 22px;border-radius:14px;font-weight:bold;text-decoration:none'>Reintentar</a></body></html>";
         v.loadDataWithBaseURL(BuildConfig.APP_URL, html, "text/html", "utf-8", null);
       }
     });

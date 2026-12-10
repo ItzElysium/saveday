@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     col.setPadding(pad, pad, pad, pad);
     col.setBackgroundColor(Color.parseColor("#FAF7F3"));
 
-    TextView t = text("SaveDay Cobros", 26, true); t.setTextColor(Color.parseColor("#141310")); col.addView(t);
+    TextView t = text("SaveDay Cobros", 26, true); t.setTextColor(Color.parseColor("#131416")); col.addView(t);
     col.addView(text("Instálala solo en el celular de la empresa que recibe los Yape y Plin. Lee los avisos de pago y los envía a SaveDay para confirmar las compras solas.", 15, false));
 
     estado = text("", 16, true); estado.setPadding(0, dp(16), 0, dp(8)); col.addView(estado);
@@ -48,11 +48,11 @@ public class MainActivity extends Activity {
     final EditText sec = new EditText(this); sec.setText(p.getString("secret", ""));
     sec.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); col.addView(sec);
 
-    Button guardar = boton("Guardar", "#141310", Color.parseColor("#FFDE59"));
+    Button guardar = boton("Guardar", "#131416", Color.parseColor("#FFD952"));
     guardar.setOnClickListener(v -> { p.edit().putString("url", url.getText().toString().trim()).putString("secret", sec.getText().toString().trim()).apply(); refrescar(); });
     col.addView(guardar);
 
-    Button acceso = boton("Dar acceso a las notificaciones", "#FFDE59", Color.parseColor("#141310"));
+    Button acceso = boton("Dar acceso a las notificaciones", "#FFD952", Color.parseColor("#131416"));
     acceso.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
     col.addView(acceso);
 

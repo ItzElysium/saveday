@@ -436,18 +436,20 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 :root[data-palette="pacifico"][data-theme="dark"]{--morado:#9DBBF5;--morado-2:#7AA0E8;--morado-soft:#1D2A45;--on-morado:#0B1630;--hero-bg:#0F2A5C;--hero-bg-2:#1A3F84}
 :root[data-palette="selva"][data-theme="dark"]{--morado:#8FD8B6;--morado-2:#6CC39C;--morado-soft:#173528;--on-morado:#06241A;--hero-bg:#0D3426;--hero-bg-2:#134A37}
 
-/* ---------- SaveDay (v4): marca amarilla y negra ---------- */
-:root[data-palette="saveday"]{--morado:#141310;--morado-2:#2E2B22;--morado-soft:#FFF3BF;--on-morado:#FFDE59;--aji:#FFDE59;--aji-ink:#141310;--aji-soft:#FFF6D2;
-  --hero-bg:#FFDE59;--hero-bg-2:#FFD23A;--hero-fg:#141310;--hero-muted:rgba(20,19,16,.78)}
+/* ---------- SaveDay (v4): paleta B "cálida y profesional" — mostaza, carbón, crema y violeta ---------- */
+:root[data-palette="saveday"]{--bg:#F9F5EF;--sunk:#F1EADF;--line:#E7DECF;--morado:#131416;--morado-2:#2C2D31;--morado-soft:#FFF1C4;--on-morado:#FFD952;--aji:#FFD952;--aji-ink:#131416;--aji-soft:#FFF4CF;
+  --violeta:#5E30E3;--hero-bg:#FFD952;--hero-bg-2:#FFD952;--hero-fg:#131416;--hero-muted:rgba(19,20,22,.76)}
 @media (prefers-color-scheme: dark){
-  :root[data-palette="saveday"]:not([data-theme="light"]){--morado:#FFDE59;--morado-2:#F5CF3E;--morado-soft:#3A3416;--on-morado:#141310;--aji:#FFDE59;--aji-ink:#141310;--aji-soft:#3A3416;
-    --hero-bg:#211E12;--hero-bg-2:#2E2914;--hero-fg:#FFF8DC;--hero-muted:rgba(255,248,220,.8)}
+  :root[data-palette="saveday"]:not([data-theme="light"]){--bg:#131416;--surface:#1C1D20;--sunk:#26272B;--line:#34353A;--morado:#FFD952;--morado-2:#F2C83A;--morado-soft:#3A3318;--on-morado:#131416;--aji:#FFD952;--aji-ink:#131416;--aji-soft:#3A3318;
+    --violeta:#A78BFA;--hero-bg:#24221A;--hero-bg-2:#24221A;--hero-fg:#F9F5EF;--hero-muted:rgba(249,245,239,.78)}
 }
-:root[data-palette="saveday"][data-theme="dark"]{--morado:#FFDE59;--morado-2:#F5CF3E;--morado-soft:#3A3416;--on-morado:#141310;--aji:#FFDE59;--aji-ink:#141310;--aji-soft:#3A3416;
-  --hero-bg:#211E12;--hero-bg-2:#2E2914;--hero-fg:#FFF8DC;--hero-muted:rgba(255,248,220,.8)}
-:root[data-palette="saveday"] .rot{background:#141310;color:#FFDE59;padding:0 .18em;border-radius:.14em}
-:root[data-palette="saveday"] .hero::before{background:radial-gradient(circle,rgba(255,255,255,.38) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,#141310 0 14%,transparent 15%)}
-.logo.sd{background:#FFDE59;color:#141310;border-radius:10px;padding:6px 10px 4px}
+:root[data-palette="saveday"][data-theme="dark"]{--bg:#131416;--surface:#1C1D20;--sunk:#26272B;--line:#34353A;--morado:#FFD952;--morado-2:#F2C83A;--morado-soft:#3A3318;--on-morado:#131416;--aji:#FFD952;--aji-ink:#131416;--aji-soft:#3A3318;
+  --violeta:#A78BFA;--hero-bg:#24221A;--hero-bg-2:#24221A;--hero-fg:#F9F5EF;--hero-muted:rgba(249,245,239,.78)}
+:root[data-palette="saveday"] .rot{background:#131416;color:#FFD952;padding:0 .18em;border-radius:.14em}
+:root[data-palette="saveday"] .hero::before{background:radial-gradient(circle,rgba(255,255,255,.4) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,var(--violeta) 0 13%,transparent 14%)}
+:root[data-palette="saveday"] .hero::after{background:none}
+:root[data-palette="saveday"] a,:root[data-palette="saveday"] .link{color:var(--violeta)}
+.logo.sd{background:#FFD952;color:#131416;border-radius:10px;padding:6px 10px 4px}
 .logo.sd svg{height:19px;width:auto;display:block}
 
 /* ---------- Formación: color de las estrellas ---------- */
@@ -475,6 +477,7 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 .card .foot{flex-wrap:wrap;row-gap:4px}
 .card .fstars i{font-size:14px}
 .card .fstars small,.rk .fstars small{display:none}
+:root[data-palette="saveday"] .hero h1{font-size:clamp(30px,4.4vw,52px);max-width:19ch}
 
 </style>
 
@@ -1114,7 +1117,7 @@ const CATS = [
 ];
 const DISTRITOS = ['Miraflores','San Isidro','Barranco','Santiago de Surco','San Borja','Jesús María','Pueblo Libre','San Miguel','Los Olivos','La Molina','Chorrillos','Callao','Arequipa · Cercado','Cusco · Wanchaq','Trujillo · Centro','Online'];
 const DIAS = ['D','L','M','M','J','V','S'];
-const ROT = ['salir el viernes','la boda de tu prima','el examen de la UNI','la terma que gotea','acompañar a tu mamá','practicar inglés'];
+const ROT = ['clases de matemática','cuidar a tus hijos','reparar la terma','tu terapia','acompañar a tus papás','el menú de la semana'];
 const TAGS = { rapido:['bolt','Responde rápido'], puntual:['clock','Puntual'], amable:['smile','Amable'], igual:['eye','Igual que en el perfil'] };
 // Formación del proveedor: el color de sus estrellas lo identifica rápido
 const FORM = { independiente:'Independiente', egresado:'Egresado', estudiante:'Estudiante' };
@@ -1238,10 +1241,10 @@ function drawInicio(){
   const c = S.cat && catOf(S.cat);
   $('#app').innerHTML = `
   <section class="hero">
-    <h1>Salva tu día: alguien para <span class="rot" id="rot"><span>${ROT[0]}</span></span></h1>
-    <p>Personas reales y verificadas para acompañarte, enseñarte o ayudarte en casa. Elige, desbloquea su WhatsApp y coordinan directo.</p>
+    <h1>Profesionales verificados para <span class="rot" id="rot"><span>${ROT[0]}</span></span></h1>
+    <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados. Compara perfiles y reseñas, desbloquea su contacto y coordinan directo.</p>
     <div class="search" role="search">
-      <label class="q">${I('search')}<input id="q" placeholder="Padrino, inglés, terma, psicóloga…" value="${esc(S.q)}" aria-label="Buscar"></label>
+      <label class="q">${I('search')}<input id="q" placeholder="Matemática, niñera, terma, psicóloga…" value="${esc(S.q)}" aria-label="Buscar"></label>
       <select id="dist" aria-label="Distrito"><option value="">Todo el Perú</option>${DISTRITOS.map(d=>`<option ${d===S.dist?'selected':''}>${d}</option>`).join('')}</select>
     </div>
     <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Cita segura</span></div>
@@ -1563,7 +1566,7 @@ function login(){
 }
 async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
-const PALETAS = [['saveday','SaveDay','#111111','#FFDE59'],['chicha','Chicha','#5A2A82','#F2B705'],['andina','Andina','#9C3D25','#3BB39C'],['pacifico','Pacífico','#1F4FA3','#FF9F1C'],['selva','Selva','#1E6B4F','#F28AB2']];
+const PALETAS = [['saveday','SaveDay','#131416','#FFD952'],['chicha','Chicha','#5A2A82','#F2B705'],['andina','Andina','#9C3D25','#3BB39C'],['pacifico','Pacífico','#1F4FA3','#FF9F1C'],['selva','Selva','#1E6B4F','#F28AB2']];
 function paletaActual(){ try { return localStorage.getItem('saveday.paleta') || C.PALETA || 'saveday'; } catch (e) { return C.PALETA || 'saveday'; } }
 function aplicarPaleta(id){ document.documentElement.dataset.palette = id; try { localStorage.setItem('saveday.paleta', id); } catch (e) {} }
 function palPicker(){ const cur = paletaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Probar paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }

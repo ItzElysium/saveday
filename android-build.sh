@@ -12,8 +12,8 @@ VERSION_CODE=${VERSION_CODE:-1}; VERSION_NAME=${VERSION_NAME:-1.1}
 APP_URL=${APP_URL:-https://itzelysium.github.io/yunta/}; APP_HOST=${APP_HOST:-itzelysium.github.io}
 
 # El paquete se mantiene (pe.yunta.*) para que las instalaciones de prueba se actualicen; la marca visible es SaveDay.
-if [ "$APP" = yunta ]; then PKG=pe.yunta.app; LABEL=SaveDay; BG='#FFDE59'; FG='#141310'; A='#FFDE59'
-else PKG=pe.yunta.cobros; LABEL='SaveDay Cobros'; BG='#141310'; FG='#FFDE59'; A='#FFDE59'; fi
+if [ "$APP" = yunta ]; then PKG=pe.yunta.app; LABEL=SaveDay; BG='#FFD952'; FG='#131416'; A='#FFD952'
+else PKG=pe.yunta.cobros; LABEL='SaveDay Cobros'; BG='#131416'; FG='#FFD952'; A='#FFD952'; fi
 PDIR=$P/java/${PKG//.//}
 mkdir -p "$PDIR" $P/res/values $P/res/drawable $P/res/mipmap-anydpi
 
