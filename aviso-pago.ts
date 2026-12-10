@@ -1,4 +1,4 @@
-// Supabase Edge Function: recibe los avisos de pago que envía la app "Yunta Cobros"
+// Supabase Edge Function: recibe los avisos de pago que envía la app "SaveDay Cobros"
 // (instalada en el celular de la empresa, lee las notificaciones de Yape y de los bancos con Plin).
 // Despliegue:  supabase functions deploy aviso-pago --no-verify-jwt
 // Secreto:     supabase secrets set COBROS_SECRET=<una clave larga que también pones en la app>
@@ -27,7 +27,7 @@ const nombreDe = (t: string) => {
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Método no permitido", { status: 405 });
   const secret = Deno.env.get("COBROS_SECRET");
-  if (!secret || req.headers.get("x-yunta-secret") !== secret) return new Response("No autorizado", { status: 401 });
+  if (!secret || req.headers.get("x-saveday-secret") !== secret) return new Response("No autorizado", { status: 401 });
 
   const { source, title, text } = await req.json();
   const raw = `${title ?? ""}\n${text ?? ""}`.trim();

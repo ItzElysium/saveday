@@ -1,5 +1,5 @@
 -- =====================================================================
--- Yunta v2 · Esquema de base de datos (Supabase / PostgreSQL)
+-- SaveDay v2 · Esquema de base de datos (Supabase / PostgreSQL)
 -- Ejecutar en: Supabase → SQL Editor → New query → pegar y Run.
 -- Modelo de negocio: el cliente compra un PLAN (cantidad de contactos);
 -- cada contacto desbloqueado muestra el WhatsApp y correo de una persona.
@@ -225,9 +225,9 @@ begin
      and (not exists (select 1 from services where provider_id = uid and category = 'salud')
           or bool_or(kind = 'colegiatura' and status = 'aprobado'))
     into ok from verifications where user_id = uid;
-  perform set_config('yunta.sys','1',true);
+  perform set_config('saveday.sys','1',true);
   update profiles set is_verified = coalesce(ok,false) where id = uid;
-  perform set_config('yunta.sys','0',true);
+  perform set_config('saveday.sys','0',true);
   return null;
 end $$;
 drop trigger if exists verifications_refresh on public.verifications;
@@ -237,7 +237,7 @@ create trigger verifications_refresh after insert or update or delete on public.
 create or replace function public.guard_profile() returns trigger
 language plpgsql as $$
 begin
-  if current_setting('yunta.sys', true) = '1' or auth.uid() is null
+  if current_setting('saveday.sys', true) = '1' or auth.uid() is null
      or auth.role() = 'service_role' or public.is_admin() then return new; end if;
   if new.role = 'admin' and old.role <> 'admin' then new.role := old.role; end if;
   new.is_verified := old.is_verified; new.oro_aprobado := old.oro_aprobado;
@@ -251,7 +251,7 @@ create trigger profiles_guard before update on public.profiles
 create or replace function public.guard_service() returns trigger
 language plpgsql as $$
 begin
-  if current_setting('yunta.sys', true) = '1' then return new; end if;
+  if current_setting('saveday.sys', true) = '1' then return new; end if;
   if auth.uid() is not null and not public.is_admin() and coalesce(auth.role(),'') <> 'service_role' then
     if tg_op = 'INSERT' then new.is_active := false; new.featured_until := null; new.boosted_until := null; new.views := 0;
     else new.is_active := old.is_active; new.featured_until := old.featured_until;
@@ -270,7 +270,7 @@ declare p plans%rowtype;
 begin
   if new.status = 'pagado' and old.status is distinct from 'pagado' then
     select * into p from plans where id = new.plan_id;
-    perform set_config('yunta.sys','1',true);
+    perform set_config('saveday.sys','1',true);
     if p.contacts > 0 then
       update credit_wallets set credits = credits + p.contacts,
         plan_id = case when p.period_days is not null then p.id else plan_id end,
@@ -284,7 +284,7 @@ begin
       update services set featured_until = greatest(coalesce(featured_until, now()), now()) + make_interval(hours => p.boost_hours)
       where id = new.service_id and provider_id = new.user_id;
     end if;
-    perform set_config('yunta.sys','0',true);
+    perform set_config('saveday.sys','0',true);
     new.paid_at := coalesce(new.paid_at, now());
   end if;
   return new;
@@ -342,9 +342,9 @@ end $$;
 create or replace function public.add_view(p_service uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  perform set_config('yunta.sys','1',true);
+  perform set_config('saveday.sys','1',true);
   update services set views = views + 1 where id = p_service and is_active;
-  perform set_config('yunta.sys','0',true);
+  perform set_config('saveday.sys','0',true);
 end $$;
 
 create or replace view public.provider_contact as
@@ -451,7 +451,7 @@ alter table public.plan_purchases add column if not exists notice_id uuid;
 create index if not exists purchases_match_idx on public.plan_purchases(expected_amount) where status = 'pendiente';
 
 -- La política de inserción v2 exige amount = precio; las compras por QR se crean con crear_compra_qr()
--- Avisos de pago leídos del celular de la empresa (app Yunta Cobros)
+-- Avisos de pago leídos del celular de la empresa (app SaveDay Cobros)
 create table if not exists public.payment_notices (
   id           uuid primary key default gen_random_uuid(),
   source       text not null,               -- paquete de la app (Yape, banco con Plin)

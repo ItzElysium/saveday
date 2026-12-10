@@ -1,6 +1,6 @@
-# Contenedor del verificador de identidad de Yunta (DeepFace).
-# docker build -f Dockerfile.verificador -t yunta-verificador .
-# docker run -p 8080:8080 -e SUPABASE_URL=... -e SUPABASE_SERVICE_ROLE_KEY=... yunta-verificador
+# Contenedor del verificador de identidad de SaveDay (DeepFace).
+# docker build -f Dockerfile.verificador -t saveday-verificador .
+# docker run -p 8080:8080 -e SUPABASE_URL=... -e SUPABASE_SERVICE_ROLE_KEY=... saveday-verificador
 FROM python:3.11-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

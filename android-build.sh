@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Crea el proyecto Android de una de las dos apps y lo deja listo para "gradle assembleRelease".
-#   ./android-build.sh yunta    -> app que abre el sitio (con cámara para el escaneo de rostro)
-#   ./android-build.sh cobros   -> Yunta Cobros (lee los avisos de Yape/Plin del celular de la empresa)
+#   ./android-build.sh saveday    -> app que abre el sitio (con cámara para el escaneo de rostro)
+#   ./android-build.sh cobros   -> SaveDay Cobros (lee los avisos de Yape/Plin del celular de la empresa)
 # Variables: APP_URL, APP_HOST, VERSION_NAME, VERSION_CODE
 set -euo pipefail
-APP=${1:?yunta o cobros}
+APP=${1:?saveday o cobros}
 ROOT=$(cd "$(dirname "$0")" && pwd)
 D="$ROOT/build-$APP"; rm -rf "$D"; mkdir -p "$D"; cd "$D"
 P=src/main
 VERSION_CODE=${VERSION_CODE:-1}; VERSION_NAME=${VERSION_NAME:-1.1}
-APP_URL=${APP_URL:-https://itzelysium.github.io/yunta/}; APP_HOST=${APP_HOST:-itzelysium.github.io}
+APP_URL=${APP_URL:-https://itzelysium.github.io/saveday/}; APP_HOST=${APP_HOST:-itzelysium.github.io}
 
-# El paquete se mantiene (pe.yunta.*) para que las instalaciones de prueba se actualicen; la marca visible es SaveDay.
-if [ "$APP" = yunta ]; then PKG=pe.yunta.app; LABEL=SaveDay; BG='#FFD952'; FG='#131416'; A='#FFD952'
-else PKG=pe.yunta.cobros; LABEL='SaveDay Cobros'; BG='#131416'; FG='#FFD952'; A='#FFD952'; fi
+# Paquetes pe.saveday.app y pe.saveday.cobros.
+if [ "$APP" = saveday ]; then PKG=pe.saveday.app; LABEL=SaveDay; BG='#FFD952'; FG='#131416'; A='#FFD952'
+else PKG=pe.saveday.cobros; LABEL='SaveDay Cobros'; BG='#131416'; FG='#FFD952'; A='#FFD952'; fi
 PDIR=$P/java/${PKG//.//}
 mkdir -p "$PDIR" $P/res/values $P/res/drawable $P/res/mipmap-anydpi
 
@@ -58,8 +58,8 @@ android {
 }
 EOF
 
-if [ "$APP" = yunta ]; then
-  cp "$ROOT/android-yunta-MainActivity.java" "$PDIR/MainActivity.java"
+if [ "$APP" = saveday ]; then
+  cp "$ROOT/android-saveday-MainActivity.java" "$PDIR/MainActivity.java"
   EXTRA_PERM='<uses-permission android:name="android.permission.CAMERA" />
   <uses-feature android:name="android.hardware.camera" android:required="false" />
   <uses-feature android:name="android.hardware.camera.front" android:required="false" />'
@@ -81,7 +81,7 @@ cat > $P/AndroidManifest.xml <<EOF
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   $EXTRA_PERM
   <application android:label="$LABEL" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
-    android:theme="@style/Yunta" android:usesCleartextTraffic="false" android:supportsRtl="true">
+    android:theme="@style/SaveDay" android:usesCleartextTraffic="false" android:supportsRtl="true">
     <activity android:name=".MainActivity" android:exported="true"
       android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
       android:windowSoftInputMode="adjustResize">
@@ -99,7 +99,7 @@ cat > $P/res/values/styles.xml <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="fondo">$BG</color>
-  <style name="Yunta" parent="android:Theme.Material.Light.NoActionBar">
+  <style name="SaveDay" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:statusBarColor">@color/fondo</item>
     <item name="android:navigationBarColor">#FFFFFF</item>
     <item name="android:windowBackground">@color/fondo</item>

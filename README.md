@@ -1,9 +1,9 @@
-# Yunta
+# SaveDay
 
 App peruana para encontrar compañía social, tutorías, salud y oficios con personas verificadas.
 El cliente compra un **plan de contactos**, desbloquea el WhatsApp de quien le interesa y coordinan directo.
 
-**Sitio:** https://itzelysium.github.io/yunta/
+**Sitio:** https://itzelysium.github.io/saveday/
 
 ## Archivos (todos en la raíz)
 
@@ -16,7 +16,7 @@ El cliente compra un **plan de contactos**, desbloquea el WhatsApp de quien le i
 | `avatars.js` | Avatares dibujados |
 | `schema.sql` | Base de datos completa con seguridad (RLS) |
 | `confirmar-pago.ts` | Webhook para confirmar pagos automáticamente |
-| `yunta-demo.html` | Todo en un solo archivo (se genera con `python3 build-demo.py`) |
+| `saveday-demo.html` | Todo en un solo archivo (se genera con `python3 build-demo.py`) |
 
 ## Qué tiene
 
@@ -35,7 +35,7 @@ El cliente compra un **plan de contactos**, desbloquea el WhatsApp de quien le i
 
 1. Crea un proyecto en https://supabase.com.
 2. SQL Editor → pega `schema.sql` → Run.
-3. Authentication → activa Email (y Google si quieres). En URL Configuration pon `https://itzelysium.github.io/yunta/`.
+3. Authentication → activa Email (y Google si quieres). En URL Configuration pon `https://itzelysium.github.io/saveday/`.
 4. Project Settings → API: copia `Project URL` y `anon public key` en `config.js`.
 5. Regístrate en la app y hazte admin:
    ```sql

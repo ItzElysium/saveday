@@ -1,11 +1,11 @@
-// Yunta · biometría en el navegador.
+// SaveDay · biometría en el navegador.
 // - Lee el DNI con tesseract.js (OCR).
 // - Detecta el rostro, hace la prueba de vida (parpadeo y giro) y compara la selfie con la foto del DNI
 //   usando Human (github.com/vladmandic/human, licencia MIT).
 // Esto da una decisión preliminar y guía al usuario. La decisión confiable la toma el servidor
 // (verificador.py con DeepFace), porque lo que corre en el celular se puede manipular.
 (function () {
-  const C = window.YUNTA_CONFIG.BIOMETRIA;
+  const C = window.SAVEDAY_CONFIG.BIOMETRIA;
   let human = null, humanLoading = null, tessLoading = null;
 
   function loadScript(src) {

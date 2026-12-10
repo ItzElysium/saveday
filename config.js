@@ -1,6 +1,6 @@
-// Configuración de SaveDay (antes Yunta).
+// Configuración de SaveDay.
 // Deja SUPABASE_URL vacío para usar el MODO DEMO (datos de ejemplo en el navegador).
-window.YUNTA_CONFIG = {
+window.SAVEDAY_CONFIG = {
   SUPABASE_URL: '',
   SUPABASE_ANON_KEY: '',
 

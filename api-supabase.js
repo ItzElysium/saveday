@@ -1,6 +1,6 @@
 // API real sobre Supabase. Se activa cuando config.js tiene SUPABASE_URL y SUPABASE_ANON_KEY.
 (function () {
-  const C = window.YUNTA_CONFIG;
+  const C = window.SAVEDAY_CONFIG;
   if (!C.SUPABASE_URL || !window.supabase) return;
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
   const ok = ({ data, error }) => { if (error) throw new Error(traducir(error.message)); return data; };
@@ -22,7 +22,7 @@
     sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', user.id).then(() => {});
     return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed });
   }
-  sb.auth.onAuthStateChange(() => { cached = null; window.dispatchEvent(new Event('yunta:auth')) });
+  sb.auth.onAuthStateChange(() => { cached = null; window.dispatchEvent(new Event('saveday:auth')) });
 
   async function upload(bucket, uid, name, dataUrl) {
     if (!dataUrl) return null;
@@ -201,9 +201,9 @@
     async startSafety(s) {
       const u = await me();
       const r = ok(await sb.from('safety_sessions').insert({ user_id: u.id, provider_id: s.providerId, trusted_name: s.trustedName, trusted_phone: s.trustedPhone, place: s.place, expected_end: new Date(Date.now() + s.minutes * 60e3).toISOString() }).select().single());
-      const st = { ...s, id: r.id, started: Date.now() }; try { localStorage.setItem('yunta.safety', JSON.stringify(st)) } catch (e) {} return st;
+      const st = { ...s, id: r.id, started: Date.now() }; try { localStorage.setItem('saveday.safety', JSON.stringify(st)) } catch (e) {} return st;
     },
-    async getSafety() { try { return JSON.parse(localStorage.getItem('yunta.safety')) } catch (e) { return null } },
-    async endSafety() { const s = await this.getSafety(); if (s && s.id) await sb.from('safety_sessions').update({ ended_at: new Date().toISOString() }).eq('id', s.id); try { localStorage.removeItem('yunta.safety') } catch (e) {} }
+    async getSafety() { try { return JSON.parse(localStorage.getItem('saveday.safety')) } catch (e) { return null } },
+    async endSafety() { const s = await this.getSafety(); if (s && s.id) await sb.from('safety_sessions').update({ ended_at: new Date().toISOString() }).eq('id', s.id); try { localStorage.removeItem('saveday.safety') } catch (e) {} }
   };
 })();

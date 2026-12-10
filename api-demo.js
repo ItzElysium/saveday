@@ -1,7 +1,7 @@
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
-  const C = window.YUNTA_CONFIG;
-  const KEY = 'yunta.demo.v6';
+  const C = window.SAVEDAY_CONFIG;
+  const KEY = 'saveday.demo.v1';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -46,9 +46,9 @@
 
   function fresh() {
     const users = {
-      cliente: { id: 'demo-cliente', email: 'cliente@demo.pe', password: 'yunta123', name: 'Camila Rojas', role: 'cliente', g: 'f', age: 28, seed: 4411 },
-      proveedor: { id: 'demo-proveedor', email: 'proveedor@demo.pe', password: 'yunta123', name: 'Luis Vargas', role: 'proveedor', g: 'm', age: 32, seed: 9087, whatsapp: '940 333 210' },
-      admin: { id: 'demo-admin', email: 'admin@demo.pe', password: 'yunta123', name: 'Equipo SaveDay', role: 'admin', g: 'x', age: 30, seed: 77 }
+      cliente: { id: 'demo-cliente', email: 'cliente@demo.pe', password: 'saveday123', name: 'Camila Rojas', role: 'cliente', g: 'f', age: 28, seed: 4411 },
+      proveedor: { id: 'demo-proveedor', email: 'proveedor@demo.pe', password: 'saveday123', name: 'Luis Vargas', role: 'proveedor', g: 'm', age: 32, seed: 9087, whatsapp: '940 333 210' },
+      admin: { id: 'demo-admin', email: 'admin@demo.pe', password: 'saveday123', name: 'Equipo SaveDay', role: 'admin', g: 'x', age: 30, seed: 77 }
     };
     const services = SEED.map((r, i) => {
       const n = r[11];
@@ -158,7 +158,7 @@
       const r = { id: uid(), userId: u.id, user: u.name, planId, plan: p.nombre, amount: p.precio, method, op, serviceId, status: 'pendiente', created: today() };
       DB.purchases.unshift(r); save();
       // En el demo el pago se confirma solo después de unos segundos
-      setTimeout(() => { API.confirmPurchase(r.id, true); window.dispatchEvent(new Event('yunta:wallet')); }, 1800);
+      setTimeout(() => { API.confirmPurchase(r.id, true); window.dispatchEvent(new Event('saveday:wallet')); }, 1800);
       return r;
     },
 

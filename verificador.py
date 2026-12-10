@@ -1,5 +1,5 @@
 """
-Yunta · verificador de identidad en el servidor (DeepFace).
+SaveDay · verificador de identidad en el servidor (DeepFace).
 
 Qué hace: cuando un proveedor envía su verificación, la app llama a POST /verificar con su sesión.
 Este servicio descarga la foto del DNI y la selfie del almacenamiento privado de Supabase,
@@ -35,7 +35,7 @@ PARECIDO_MIN = float(os.environ.get("PARECIDO_MIN", "0.55"))
 MODELO = os.environ.get("MODELO", "Facenet512")       # MIT/Apache; no usar modelos de InsightFace sin licencia
 DETECTOR = os.environ.get("DETECTOR", "retinaface")
 
-app = FastAPI(title="Yunta verificador")
+app = FastAPI(title="SaveDay verificador")
 app.add_middleware(CORSMiddleware, allow_origins=[o for o in os.environ.get("ORIGENES", "https://itzelysium.github.io").split(",")],
                    allow_methods=["POST"], allow_headers=["Authorization", "Content-Type"])
 

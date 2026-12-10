@@ -1,4 +1,4 @@
-package pe.yunta.cobros;
+package pe.saveday.cobros;
 
 import android.app.Activity;
 import android.content.ComponentName;

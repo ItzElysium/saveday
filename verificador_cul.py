@@ -1,5 +1,5 @@
 """
-Yunta · verificación automática del Certificado Único Laboral (CUL).
+SaveDay · verificación automática del Certificado Único Laboral (CUL).
 
 El CUL que descarga cada persona en Empleos Perú es un PDF con FIRMA DIGITAL del Ministerio de Trabajo
 (certificado emitido por RENIEC). Si alguien cambia una sola letra del PDF, la firma deja de ser válida.

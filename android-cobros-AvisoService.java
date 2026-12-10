@@ -1,4 +1,4 @@
-package pe.yunta.cobros;
+package pe.saveday.cobros;
 
 import android.app.Notification;
 import android.content.SharedPreferences;
@@ -65,7 +65,7 @@ public class AvisoService extends NotificationListenerService {
         c.setRequestMethod("POST");
         c.setConnectTimeout(10000); c.setReadTimeout(15000);
         c.setRequestProperty("Content-Type", "application/json");
-        c.setRequestProperty("x-yunta-secret", secret);
+        c.setRequestProperty("x-saveday-secret", secret);
         c.setDoOutput(true);
         try (OutputStream o = c.getOutputStream()) { o.write(j.toString().getBytes(StandardCharsets.UTF_8)); }
         int code = c.getResponseCode();

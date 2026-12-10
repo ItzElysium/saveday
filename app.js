@@ -1,6 +1,6 @@
-// SaveDay (antes Yunta) · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.YUNTA_CONFIG.
+// SaveDay · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.SAVEDAY_CONFIG.
 (function () {
-const C = window.YUNTA_CONFIG;
+const C = window.SAVEDAY_CONFIG;
 
 // ---------------- Íconos ----------------
 const P = {
@@ -459,7 +459,7 @@ function drawQR(size = 84){ const c = $('#qr'); if (!c) return; const x = c.getC
   let seed = Math.random()*1e6; const r = () => (seed = (seed*9301+49297) % 233280) / 233280;
   for (let i=0;i<21;i++) for (let j=0;j<21;j++){ const f=(i<7&&j<7)||(i<7&&j>13)||(i>13&&j<7);
     if (f){ const a=i%14,b=j%14; if(a===0||a===6||b===0||b===6||(a>1&&a<5&&b>1&&b<5)) x.fillRect(j*u,i*u,u,u); } else if (r()>.52) x.fillRect(j*u,i*u,u,u); } }
-window.addEventListener('yunta:wallet', run(async () => { const before = S.wallet.credits; S.wallet = await API.wallet(); renderNav(); if (S.wallet.credits > before) { confetti(); toast(`Pago confirmado: ahora tienes ${S.wallet.credits} contactos`); } if (['planes','cuenta'].includes(S.view)) render(); }));
+window.addEventListener('saveday:wallet', run(async () => { const before = S.wallet.credits; S.wallet = await API.wallet(); renderNav(); if (S.wallet.credits > before) { confetti(); toast(`Pago confirmado: ahora tienes ${S.wallet.credits} contactos`); } if (['planes','cuenta'].includes(S.view)) render(); }));
 
 // ---------------- Cuenta ----------------
 VIEWS.cuenta = async function(){
@@ -484,7 +484,7 @@ function login(){
       <button class="btn line" type="button" id="gg">Continuar con Google</button>
       ${API.mode==='demo' ? `<div class="field" style="margin-top:6px"><span class="lbl">Probar con cuentas demo</span>
         <div class="quick"><button type="button" data-q="cliente">${av({seed:4411,g:'f',age:28})}Cliente</button><button type="button" data-q="proveedor">${av({seed:9087,g:'m',age:32})}Proveedor</button><button type="button" data-q="admin">${av({seed:77,g:'x',age:30})}Admin</button></div>
-        <span class="note">Clave de todas: yunta123</span></div>` : ''}
+        <span class="note">Clave de todas: saveday123</span></div>` : ''}
     </form></div>`;
     let role = 'cliente';
     $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
@@ -541,7 +541,7 @@ async function panelCliente(){
   $('#bp').onclick = () => panelProveedor();
   bindFoot();
 }
-function trusted(v){ try { if (v) localStorage.setItem('yunta.trusted', JSON.stringify(v)); return JSON.parse(localStorage.getItem('yunta.trusted')) || {}; } catch (e) { return v || {}; } }
+function trusted(v){ try { if (v) localStorage.setItem('saveday.trusted', JSON.stringify(v)); return JSON.parse(localStorage.getItem('saveday.trusted')) || {}; } catch (e) { return v || {}; } }
 
 // ---------------- Panel del proveedor ----------------
 async function panelProveedor(){
@@ -875,7 +875,7 @@ function confetti(){
 // ---------------- Inicio de la app ----------------
 $('#home').onclick = () => { S.cat = S.sub = S.filter = null; S.q = S.dist = ''; go('inicio'); };
 $('#wallet').onclick = () => go('planes');
-window.addEventListener('yunta:auth', () => refreshUser());
+window.addEventListener('saveday:auth', () => refreshUser());
 (() => { const q = new URLSearchParams(location.search).get('paleta'); if (q && PALETAS.some(p => p[0] === q)) aplicarPaleta(q); else document.documentElement.dataset.palette = paletaActual(); })();
 (async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); render(); })();
 })();
