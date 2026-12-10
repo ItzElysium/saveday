@@ -6,15 +6,15 @@ window.SAVEDAY_CONFIG = {
 
   // Planes para clientes: cantidad de contactos que pueden ver (deben coincidir con la tabla "plans")
   PLANES: [
-    { id: 'uno',    nombre: '1 contacto', contactos: 1,  precio: 5,     periodo: null, nota: 'Pago único' },
-    { id: 'basico', nombre: 'Básico',     contactos: 5,  precio: 19.90, periodo: 'mes', nota: 'Para probar' },
-    { id: 'plus',   nombre: 'Plus',       contactos: 15, precio: 39.90, periodo: 'mes', nota: 'El más elegido', top: true, extras: ['Filtro "En línea ahora"', 'Ve primero a los nuevos'] },
-    { id: 'pro',    nombre: 'Pro',        contactos: 40, precio: 79.90, periodo: 'mes', nota: 'Para eventos y empresas', extras: ['Filtro "En línea ahora"', 'Ve primero a los nuevos', 'Soporte prioritario'] }
+    { id: 'uno',    nombre: '1 contacto', contactos: 1,  precio: 2,     periodo: null, nota: 'Pago único' },
+    { id: 'basico', nombre: 'Básico',     contactos: 5,  precio: 7.90, periodo: 'mes', nota: 'Para probar' },
+    { id: 'plus',   nombre: 'Plus',       contactos: 15, precio: 14.90, periodo: 'mes', nota: 'El más elegido', top: true, extras: ['Filtro "En línea ahora"', 'Ve primero a los nuevos'] },
+    { id: 'pro',    nombre: 'Pro',        contactos: 40, precio: 29.90, periodo: 'mes', nota: 'Para eventos y empresas', extras: ['Filtro "En línea ahora"', 'Ve primero a los nuevos', 'Soporte prioritario'] }
   ],
   // Para quien ofrece servicios
   IMPULSOS: [
-    { id: 'boost',     nombre: 'Boost 24 h',       precio: 9.90, desc: 'Sales primero en tu categoría por 24 horas.' },
-    { id: 'destacado', nombre: 'Destacado 7 días', precio: 15,   desc: 'Etiqueta "Destacado" y lugar fijo en la portada.' }
+    { id: 'boost',     nombre: 'Boost 24 h',       precio: 4.90, desc: 'Sales primero en tu categoría por 24 horas.' },
+    { id: 'destacado', nombre: 'Destacado 7 días', precio: 7.90, desc: 'Etiqueta "Destacado" y lugar fijo en la portada.' }
   ],
   CONTACTOS_BIENVENIDA: 1,
 
@@ -46,7 +46,7 @@ window.SAVEDAY_CONFIG = {
   CUL_VIGENCIA_DIAS: 90,
   PUNTAJE_ROSTRO_MIN: 0.85,
 
-  // Paleta de colores: 'chicha' (morado + ají), 'andina' (terracota + jade), 'pacifico' (azul + mango), 'selva' (verde + rosa)
+  // Paleta de colores: 'saveday' (B, mostaza + carbón), 'contraste' (A), 'educativa' (C), 'social' (D)
   PALETA: 'saveday',
   MARCA: 'SaveDay',
   // Formación de quien ofrece el servicio: el color de sus estrellas lo identifica de un vistazo.
@@ -63,6 +63,6 @@ window.SAVEDAY_CONFIG = {
     { id: 'destacado', nombre: 'SaveDay Destacado',  n: 15, nota: 4.7, rapido: 0.8, req: '15 reseñas, nota 4.7+, 80% dicen que respondes rápido y 0 reportes' },
     { id: 'oro',       nombre: 'SaveDay Oro',        n: 40, nota: 4.85, rapido: 0.8, req: '40 reseñas, nota 4.85+, 0 reportes, CUL vigente y revisión del equipo' }
   ],
-  // Reputación mínima del cliente para contactar en Compañía
+  // Reputación del cliente: se muestra a quien ofrece el servicio
   CLIENTE_NOTA_MIN: 3.5
 };

@@ -542,3 +542,13 @@ alter table public.profiles add column if not exists formacion text not null def
   check (formacion in ('independiente','egresado','estudiante'));
 alter table public.profiles add column if not exists formacion_detalle text check (char_length(formacion_detalle) <= 120);
 alter table public.profiles add column if not exists formacion_verificada boolean not null default false;
+
+-- =====================================================================
+-- v5 · SaveDay: 14 categorías (sin Compañía)
+-- =====================================================================
+alter table public.services drop constraint if exists services_category_check;
+update public.services set category = case category when 'tutoria' then 'educacion' when 'compania' then 'hogar' else category end
+  where category in ('tutoria','compania');
+alter table public.services add constraint services_category_check check (category in
+  ('hogar','belleza','cocina','construccion','educacion','eventos','salud','mandados','transporte','automotriz','manualidades','costura','cerrajeria','reciclaje'));
+-- La regla de reputación que bloqueaba contactos en Compañía ya no aplica (no existe la categoría).

@@ -484,3 +484,25 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 @media (prefers-reduced-motion: reduce){.rot>span.on{animation:none}}
 :root[data-palette="saveday"] .rot{background:none;padding:0}
 :root[data-palette="saveday"] .rot>span{justify-self:start;align-self:start;background:#131416;color:#FFD952;padding:0 .18em;border-radius:.14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+/* ---------- v5: paletas A, C y D (la B es "saveday") ---------- */
+:root[data-palette="contraste"]{--bg:#FFFFFF;--surface:#FFFFFF;--sunk:#F2F2F0;--line:#E4E4E0;--morado:#000000;--morado-2:#222222;--morado-soft:#FFFBC4;--on-morado:#FFF351;--aji:#FFF351;--aji-ink:#000000;--aji-soft:#FFFBD6;--violeta:#000000;--hero-bg:#FFF351;--hero-bg-2:#FFF351;--hero-fg:#000000;--hero-muted:rgba(0,0,0,.74)}
+:root[data-palette="educativa"]{--bg:#FAF8F0;--surface:#FFFFFF;--sunk:#F0ECE0;--line:#E4DFD0;--morado:#2B3647;--morado-2:#3B4860;--morado-soft:#E6EAF2;--on-morado:#FDC010;--aji:#FDC010;--aji-ink:#2B3647;--aji-soft:#FFF1C9;--violeta:#2B3647;--hero-bg:#FDC010;--hero-bg-2:#FDC010;--hero-fg:#2B3647;--hero-muted:rgba(43,54,71,.8)}
+:root[data-palette="social"]{--bg:#FFFFFF;--surface:#FFFFFF;--sunk:#EFEFEC;--line:#E2E2DC;--morado:#151400;--morado-2:#2A2810;--morado-soft:#FDF6B0;--on-morado:#FAE305;--aji:#FAE305;--aji-ink:#151400;--aji-soft:#FDF8C8;--violeta:#2D3748;--hero-bg:#FAE305;--hero-bg-2:#FAE305;--hero-fg:#151400;--hero-muted:rgba(21,20,0,.76)}
+:root[data-palette="contraste"][data-theme="dark"]{--bg:#000000;--surface:#121212;--sunk:#1E1E1E;--line:#2E2E2E;--fg:#F5F5F0;--muted:#B5B5AE;--morado:#FFF351;--morado-2:#F2E440;--morado-soft:#2E2C0A;--on-morado:#000000;--aji-soft:#2E2C0A;--violeta:#FFF351;--hero-bg:#151405;--hero-bg-2:#151405;--hero-fg:#F5F5F0;--hero-muted:rgba(245,245,240,.78)}
+:root[data-palette="educativa"][data-theme="dark"]{--bg:#1A2130;--surface:#222B3C;--sunk:#2B3548;--line:#384459;--fg:#F3F1EA;--muted:#B8BFCC;--morado:#FDC010;--morado-2:#F2B400;--morado-soft:#3A3318;--on-morado:#1A2130;--aji-soft:#3A3318;--violeta:#FDC010;--hero-bg:#242D40;--hero-bg-2:#242D40;--hero-fg:#F3F1EA;--hero-muted:rgba(243,241,234,.8)}
+:root[data-palette="social"][data-theme="dark"]{--bg:#151400;--surface:#201F0C;--sunk:#2A2913;--line:#3A381E;--fg:#F7F6E8;--muted:#BDBBA6;--morado:#FAE305;--morado-2:#EAD400;--morado-soft:#3A3610;--on-morado:#151400;--aji-soft:#3A3610;--violeta:#A9B6CC;--hero-bg:#262410;--hero-bg-2:#262410;--hero-fg:#F7F6E8;--hero-muted:rgba(247,246,232,.8)}
+:root:is([data-palette="saveday"],[data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .rot{background:none;padding:0}
+:root:is([data-palette="saveday"],[data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .rot>span{justify-self:start;align-self:start;padding:0 .18em;border-radius:.14em;background:var(--aji-ink);color:var(--aji)}
+:root[data-theme="dark"]:is([data-palette="saveday"],[data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .rot>span{background:#00000066}
+:root:is([data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .hero h1{font-size:clamp(30px,4.4vw,52px);max-width:19ch}
+:root:is([data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .hero::before{background:radial-gradient(circle,rgba(255,255,255,.38) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,var(--violeta) 0 13%,transparent 14%)}
+:root:is([data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .hero::after{background:none}
+:root[data-theme="dark"]:is([data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .hero::before{background:radial-gradient(circle,rgba(255,230,80,.12) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,var(--violeta) 0 13%,transparent 14%)}
+.logo.sd{background:var(--aji);color:var(--aji-ink)}
+
+/* ---------- v5: aro y fondo del avatar según formación ---------- */
+.card .avw[class*="f-"],.phead .avw[class*="f-"]{border-color:var(--fc)}
+.story[class*="f-"] .ring{background:var(--fc)}
+.cats{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+@media (max-width:600px){.cats{grid-template-columns:1fr 1fr}}

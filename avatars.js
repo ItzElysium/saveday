@@ -26,7 +26,7 @@
     const old = (p.age || 30) >= 55;
     const skin = pick(r, SKIN), skinD = shade(skin, .86);
     const hair = old ? pick(r, GRAY) : pick(r, HAIR);
-    const bg = pick(r, BG), shirt = pick(r, SHIRT);
+    const bg0 = pick(r, BG), bg = p.bg || bg0, shirt = pick(r, SHIRT);
     const styles = g === 'f' ? ['long', 'bob', 'bun', 'curlyL', 'pony'] : (old ? ['bald', 'short', 'side'] : ['short', 'side', 'curly', 'buzz', 'quiff']);
     const style = pick(r, styles);
     const glasses = r() < (old ? .65 : .25);

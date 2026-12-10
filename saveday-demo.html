@@ -490,6 +490,28 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 :root[data-palette="saveday"] .rot{background:none;padding:0}
 :root[data-palette="saveday"] .rot>span{justify-self:start;align-self:start;background:#131416;color:#FFD952;padding:0 .18em;border-radius:.14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
+/* ---------- v5: paletas A, C y D (la B es "saveday") ---------- */
+:root[data-palette="contraste"]{--bg:#FFFFFF;--surface:#FFFFFF;--sunk:#F2F2F0;--line:#E4E4E0;--morado:#000000;--morado-2:#222222;--morado-soft:#FFFBC4;--on-morado:#FFF351;--aji:#FFF351;--aji-ink:#000000;--aji-soft:#FFFBD6;--violeta:#000000;--hero-bg:#FFF351;--hero-bg-2:#FFF351;--hero-fg:#000000;--hero-muted:rgba(0,0,0,.74)}
+:root[data-palette="educativa"]{--bg:#FAF8F0;--surface:#FFFFFF;--sunk:#F0ECE0;--line:#E4DFD0;--morado:#2B3647;--morado-2:#3B4860;--morado-soft:#E6EAF2;--on-morado:#FDC010;--aji:#FDC010;--aji-ink:#2B3647;--aji-soft:#FFF1C9;--violeta:#2B3647;--hero-bg:#FDC010;--hero-bg-2:#FDC010;--hero-fg:#2B3647;--hero-muted:rgba(43,54,71,.8)}
+:root[data-palette="social"]{--bg:#FFFFFF;--surface:#FFFFFF;--sunk:#EFEFEC;--line:#E2E2DC;--morado:#151400;--morado-2:#2A2810;--morado-soft:#FDF6B0;--on-morado:#FAE305;--aji:#FAE305;--aji-ink:#151400;--aji-soft:#FDF8C8;--violeta:#2D3748;--hero-bg:#FAE305;--hero-bg-2:#FAE305;--hero-fg:#151400;--hero-muted:rgba(21,20,0,.76)}
+:root[data-palette="contraste"][data-theme="dark"]{--bg:#000000;--surface:#121212;--sunk:#1E1E1E;--line:#2E2E2E;--fg:#F5F5F0;--muted:#B5B5AE;--morado:#FFF351;--morado-2:#F2E440;--morado-soft:#2E2C0A;--on-morado:#000000;--aji-soft:#2E2C0A;--violeta:#FFF351;--hero-bg:#151405;--hero-bg-2:#151405;--hero-fg:#F5F5F0;--hero-muted:rgba(245,245,240,.78)}
+:root[data-palette="educativa"][data-theme="dark"]{--bg:#1A2130;--surface:#222B3C;--sunk:#2B3548;--line:#384459;--fg:#F3F1EA;--muted:#B8BFCC;--morado:#FDC010;--morado-2:#F2B400;--morado-soft:#3A3318;--on-morado:#1A2130;--aji-soft:#3A3318;--violeta:#FDC010;--hero-bg:#242D40;--hero-bg-2:#242D40;--hero-fg:#F3F1EA;--hero-muted:rgba(243,241,234,.8)}
+:root[data-palette="social"][data-theme="dark"]{--bg:#151400;--surface:#201F0C;--sunk:#2A2913;--line:#3A381E;--fg:#F7F6E8;--muted:#BDBBA6;--morado:#FAE305;--morado-2:#EAD400;--morado-soft:#3A3610;--on-morado:#151400;--aji-soft:#3A3610;--violeta:#A9B6CC;--hero-bg:#262410;--hero-bg-2:#262410;--hero-fg:#F7F6E8;--hero-muted:rgba(247,246,232,.8)}
+:root:is([data-palette="saveday"],[data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .rot{background:none;padding:0}
+:root:is([data-palette="saveday"],[data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .rot>span{justify-self:start;align-self:start;padding:0 .18em;border-radius:.14em;background:var(--aji-ink);color:var(--aji)}
+:root[data-theme="dark"]:is([data-palette="saveday"],[data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .rot>span{background:#00000066}
+:root:is([data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .hero h1{font-size:clamp(30px,4.4vw,52px);max-width:19ch}
+:root:is([data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .hero::before{background:radial-gradient(circle,rgba(255,255,255,.38) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,var(--violeta) 0 13%,transparent 14%)}
+:root:is([data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .hero::after{background:none}
+:root[data-theme="dark"]:is([data-palette="contraste"],[data-palette="educativa"],[data-palette="social"]) .hero::before{background:radial-gradient(circle,rgba(255,230,80,.12) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,var(--violeta) 0 13%,transparent 14%)}
+.logo.sd{background:var(--aji);color:var(--aji-ink)}
+
+/* ---------- v5: aro y fondo del avatar según formación ---------- */
+.card .avw[class*="f-"],.phead .avw[class*="f-"]{border-color:var(--fc)}
+.story[class*="f-"] .ring{background:var(--fc)}
+.cats{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+@media (max-width:600px){.cats{grid-template-columns:1fr 1fr}}
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -513,15 +535,15 @@ window.SAVEDAY_CONFIG = {
 
   // Planes para clientes: cantidad de contactos que pueden ver (deben coincidir con la tabla "plans")
   PLANES: [
-    { id: 'uno',    nombre: '1 contacto', contactos: 1,  precio: 5,     periodo: null, nota: 'Pago único' },
-    { id: 'basico', nombre: 'Básico',     contactos: 5,  precio: 19.90, periodo: 'mes', nota: 'Para probar' },
-    { id: 'plus',   nombre: 'Plus',       contactos: 15, precio: 39.90, periodo: 'mes', nota: 'El más elegido', top: true, extras: ['Filtro "En línea ahora"', 'Ve primero a los nuevos'] },
-    { id: 'pro',    nombre: 'Pro',        contactos: 40, precio: 79.90, periodo: 'mes', nota: 'Para eventos y empresas', extras: ['Filtro "En línea ahora"', 'Ve primero a los nuevos', 'Soporte prioritario'] }
+    { id: 'uno',    nombre: '1 contacto', contactos: 1,  precio: 2,     periodo: null, nota: 'Pago único' },
+    { id: 'basico', nombre: 'Básico',     contactos: 5,  precio: 7.90, periodo: 'mes', nota: 'Para probar' },
+    { id: 'plus',   nombre: 'Plus',       contactos: 15, precio: 14.90, periodo: 'mes', nota: 'El más elegido', top: true, extras: ['Filtro "En línea ahora"', 'Ve primero a los nuevos'] },
+    { id: 'pro',    nombre: 'Pro',        contactos: 40, precio: 29.90, periodo: 'mes', nota: 'Para eventos y empresas', extras: ['Filtro "En línea ahora"', 'Ve primero a los nuevos', 'Soporte prioritario'] }
   ],
   // Para quien ofrece servicios
   IMPULSOS: [
-    { id: 'boost',     nombre: 'Boost 24 h',       precio: 9.90, desc: 'Sales primero en tu categoría por 24 horas.' },
-    { id: 'destacado', nombre: 'Destacado 7 días', precio: 15,   desc: 'Etiqueta "Destacado" y lugar fijo en la portada.' }
+    { id: 'boost',     nombre: 'Boost 24 h',       precio: 4.90, desc: 'Sales primero en tu categoría por 24 horas.' },
+    { id: 'destacado', nombre: 'Destacado 7 días', precio: 7.90, desc: 'Etiqueta "Destacado" y lugar fijo en la portada.' }
   ],
   CONTACTOS_BIENVENIDA: 1,
 
@@ -553,7 +575,7 @@ window.SAVEDAY_CONFIG = {
   CUL_VIGENCIA_DIAS: 90,
   PUNTAJE_ROSTRO_MIN: 0.85,
 
-  // Paleta de colores: 'chicha' (morado + ají), 'andina' (terracota + jade), 'pacifico' (azul + mango), 'selva' (verde + rosa)
+  // Paleta de colores: 'saveday' (B, mostaza + carbón), 'contraste' (A), 'educativa' (C), 'social' (D)
   PALETA: 'saveday',
   MARCA: 'SaveDay',
   // Formación de quien ofrece el servicio: el color de sus estrellas lo identifica de un vistazo.
@@ -570,7 +592,7 @@ window.SAVEDAY_CONFIG = {
     { id: 'destacado', nombre: 'SaveDay Destacado',  n: 15, nota: 4.7, rapido: 0.8, req: '15 reseñas, nota 4.7+, 80% dicen que respondes rápido y 0 reportes' },
     { id: 'oro',       nombre: 'SaveDay Oro',        n: 40, nota: 4.85, rapido: 0.8, req: '40 reseñas, nota 4.85+, 0 reportes, CUL vigente y revisión del equipo' }
   ],
-  // Reputación mínima del cliente para contactar en Compañía
+  // Reputación del cliente: se muestra a quien ofrece el servicio
   CLIENTE_NOTA_MIN: 3.5
 };
 
@@ -602,7 +624,7 @@ window.SAVEDAY_CONFIG = {
     const old = (p.age || 30) >= 55;
     const skin = pick(r, SKIN), skinD = shade(skin, .86);
     const hair = old ? pick(r, GRAY) : pick(r, HAIR);
-    const bg = pick(r, BG), shirt = pick(r, SHIRT);
+    const bg0 = pick(r, BG), bg = p.bg || bg0, shirt = pick(r, SHIRT);
     const styles = g === 'f' ? ['long', 'bob', 'bun', 'curlyL', 'pony'] : (old ? ['bald', 'short', 'side'] : ['short', 'side', 'curly', 'buzz', 'quiff']);
     const style = pick(r, styles);
     const glasses = r() < (old ? .65 : .25);
@@ -805,7 +827,7 @@ window.SAVEDAY_CONFIG = {
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.SAVEDAY_CONFIG;
-  const KEY = 'saveday.demo.v1';
+  const KEY = 'saveday.demo.v2';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -813,38 +835,49 @@ window.SAVEDAY_CONFIG = {
 
   // [id, cat, sub, nombre, g, edad, título, descripción, precio, unidad, distrito, n reseñas, nota, whatsapp, extras, límites, días, horario, minutos de respuesta, colegiatura]
   const SEED = [
-    ['p1','compania','Amigo para salir','Diego Ramírez','m',27,'Pata para ir al cine, un partido o a comer cebiche','Si llegaste a Lima hace poco o tus amigos andan ocupados, salgamos. Hincha de la U, cinéfilo y conozco buenas huariques en Surquillo.',35,'hora','Miraflores',62,4.9,'987 112 334',[['Entradas al estadio (las saco yo)',20]],'No voy a fiestas privadas en casas. No tomo más de dos cervezas.',[3,4,5,6],'6 pm – 11 pm',12],
-    ['p2','compania','Pareja para reunión familiar','Valeria Chávez','f',29,'Te acompaño al almuerzo familiar o al matrimonio de tu prima','Llego puntual, conversadora y con la historia ensayada. Coordinamos antes la versión que vamos a contar y me aprendo los nombres de tu familia.',60,'hora','San Isidro',41,4.8,'956 221 908',[['Vestido de gala',40],['Ensayo previo por videollamada',20]],'Solo compañía social. Nada de contacto íntimo ni besos. No me quedo a dormir.',[5,6,0],'12 pm – 10 pm',25],
-    ['p3','compania','Familiar para ceremonia','Don Alberto Quispe','m',63,'Tío o padrino para graduaciones, bodas y bautizos','Jubilado, profesor de historia. Hago de tío, padrino o "papá" en ceremonias donde falta alguien. Llevo terno propio.',80,'evento','Jesús María',23,5.0,'944 870 115',[['Discurso de 3 minutos',30],['Baile con la quinceañera',25]],'No firmo documentos ni actas como familiar.',[5,6,0],'Todo el día',40],
-    ['p4','compania','Adulto mayor','Rosa Huamán','f',45,'Compañía para tus papás: paseos, citas médicas, conversa','Técnica en enfermería. Acompaño a adultos mayores al médico, al banco o a pasear al parque. Te mando fotos y un reporte al terminar.',28,'hora','San Borja',88,4.9,'912 450 763',[['Reporte con fotos',0],['Toma de presión',10]],'No administro medicamentos sin receta.',[1,2,3,4,5],'8 am – 6 pm',8],
-    ['p5','compania','Caminatas y deporte','Andrea Salazar','f',31,'Compañera para correr el malecón o hacer trekking','Corredora amateur. Salgo a correr de Miraflores a Barranco o a caminatas de fin de semana (Lomas de Lúcumo, Marcahuasi).',30,'hora','Barranco',19,4.7,'987 300 442',[['Plan de entrenamiento',35]],'',[0,6,2,4],'6 am – 9 am',30],
-    ['p6','compania','Acompañante a evento','Joaquín Torres','m',34,'Plus one para cenas de trabajo, fiestas de promo y eventos','Ingeniero, buena conversa y sé bailar salsa y huayno. Para que no llegues solo al tono.',55,'hora','Santiago de Surco',14,4.6,'933 118 650',[['Terno',30]],'No manejo después de beber.',[4,5,6],'7 pm – 2 am',45],
-    ['p7','tutoria','Pre-U','Lucía Mendoza','f',24,'Preparación para San Marcos y UNI: matemática y razonamiento','Ingresé a la UNI en primer puesto de mi especialidad. Clases con simulacros semanales y banco de preguntas de exámenes pasados.',40,'hora','Los Olivos',120,4.9,'965 772 018',[['Simulacro corregido',15]],'',[1,2,3,4,5,6],'3 pm – 9 pm',10],
-    ['p8','tutoria','Inglés','Mark Benavides','m',38,'Inglés conversacional y preparación para el TOEFL','Bilingüe, 10 años enseñando en institutos. Clases online o en tu casa.',50,'hora','Online',76,4.8,'981 400 227',[['Material TOEFL',25]],'',[1,3,5],'7 am – 1 pm',20],
-    ['p9','tutoria','Quechua','Yanet Condori','f',33,'Quechua sureño para principiantes','Docente de EIB del Cusco. Aprende saludos, conversación básica y cultura andina.',30,'hora','Cusco · Wanchaq',31,5.0,'974 551 302',[],'',[2,4,6],'4 pm – 8 pm',35],
-    ['p10','tutoria','Matemática','Carlos Paredes','m',29,'Refuerzo escolar de matemática, física y química','Secundaria y primeros ciclos de universidad. Te ayudo con tareas y exámenes bimestrales.',35,'hora','Arequipa · Cercado',54,4.7,'959 113 884',[],'',[1,2,3,4,5],'4 pm – 9 pm',18],
+    ['p4','salud','Atención y cuidados básicos de enfermería','Rosa Huamán','f',45,'Cuidados básicos para adultos mayores en casa','Técnica en enfermería titulada. Control de presión, apoyo en la toma de medicamentos con receta y acompañamiento a citas médicas. Te mando un reporte al terminar.',28,'hora','San Borja',88,4.9,'912 450 763',[['Reporte con fotos',0],['Toma de presión',10]],'No administro medicamentos sin receta.',[1,2,3,4,5],'8 am – 6 pm',8],
+    ['p7','educacion','Pre-U','Lucía Mendoza','f',24,'Preparación para San Marcos y UNI: matemática y razonamiento','Ingresé a la UNI en primer puesto de mi especialidad. Clases con simulacros semanales y banco de preguntas de exámenes pasados.',40,'hora','Los Olivos',120,4.9,'965 772 018',[['Simulacro corregido',15]],'',[1,2,3,4,5,6],'3 pm – 9 pm',10],
+    ['p8','educacion','Inglés','Mark Benavides','m',38,'Inglés conversacional y preparación para el TOEFL','Bilingüe, 10 años enseñando en institutos. Clases online o en tu casa.',50,'hora','Online',76,4.8,'981 400 227',[['Material TOEFL',25]],'',[1,3,5],'7 am – 1 pm',20],
+    ['p9','educacion','Quechua','Yanet Condori','f',33,'Quechua sureño para principiantes','Docente de EIB del Cusco. Aprende saludos, conversación básica y cultura andina.',30,'hora','Cusco · Wanchaq',31,5.0,'974 551 302',[],'',[2,4,6],'4 pm – 8 pm',35],
+    ['p10','educacion','Reforzamiento escolar','Carlos Paredes','m',29,'Refuerzo escolar de matemática, física y química','Secundaria y primeros ciclos de universidad. Te ayudo con tareas y exámenes bimestrales.',35,'hora','Arequipa · Cercado',54,4.7,'959 113 884',[],'',[1,2,3,4,5],'4 pm – 9 pm',18],
     ['p11','salud','Psicología','Ps. Mariana Vega','f',36,'Terapia para ansiedad, duelo y estrés laboral','Psicóloga clínica con enfoque cognitivo-conductual. Sesiones de 50 minutos, online o presencial. Emito boleta.',120,'sesión','San Isidro',67,4.9,'990 245 671',[['Informe psicológico',80]],'No atiendo emergencias: llama a la Línea 113.',[1,2,3,4],'9 am – 7 pm',60,'C.Ps.P. 34521'],
     ['p12','salud','Psicología','Ps. Renzo Alarcón','m',41,'Terapia de pareja y familia','Especialista en terapia sistémica. Primera consulta de orientación a precio reducido.',140,'sesión','Online',39,4.8,'977 310 509',[],'',[2,4,6],'10 am – 8 pm',90,'C.Ps.P. 18877'],
     ['p13','salud','Nutrición','Lic. Fiorella Ríos','f',30,'Plan de alimentación con comida peruana de casa','Nutricionista colegiada. Planes que incluyen lo que comes de verdad: arroz, menestras y tu lomo saltado del domingo.',90,'sesión','Pueblo Libre',45,4.8,'948 632 170',[['Lista de compras semanal',15]],'',[1,3,5],'8 am – 2 pm',30,'C.N.P. 7731'],
-    ['p14','hogar','Electricista','Javier Ccahuana','m',44,'Instalaciones, tableros, cortocircuitos y pozo a tierra','Técnico con 18 años de experiencia. Atiendo emergencias el mismo día en Lima Este y Centro. Garantía de 30 días.',70,'visita','San Miguel',132,4.9,'936 507 811',[['Emergencia nocturna',50]],'',[1,2,3,4,5,6],'7 am – 10 pm',6],
-    ['p15','hogar','Gasfitero','Pedro Inga','m',50,'Gasfitería: fugas, terma, caños y desatoros','Arreglo fugas, instalo termas y destapo desagües. Presupuesto sin costo al llegar.',60,'visita','Chorrillos',97,4.6,'921 774 039',[],'',[1,2,3,4,5,6],'8 am – 6 pm',22],
-    ['p16','hogar','Técnico de PC','Kevin Lozano','m',26,'Formateo, limpieza y armado de PC y laptops','Voy a tu casa u oficina o lo hacemos remoto. Recupero archivos y armo PCs gamer.',50,'visita','Callao',58,4.7,'952 018 776',[['Recuperar archivos',40]],'',[1,2,3,4,5,6,0],'10 am – 10 pm',15],
-    ['p17','hogar','Limpieza','Marleny Torres','f',38,'Limpieza profunda de departamentos y post-mudanza','Trabajo con mis propios productos. Por horas o por departamento completo.',25,'hora','La Molina',110,4.9,'968 224 590',[['Lavado de muebles',60]],'',[1,2,3,4,5],'7 am – 5 pm',14],
-    ['p19','hogar','Cocinera','Gladys Mamani','f',47,'Menú semanal casero y cocina para eventos familiares','Cocinera con 20 años en casas de familia y un restaurante en Lince. Preparo el menú de la semana en tu casa (ají de gallina, seco, causa) y cocino para cumpleaños de hasta 40 personas.',30,'hora','Lince',84,4.9,'951 870 336',[['Compras del mercado',20],['Postres (picarones, mazamorra)',35]],'Los insumos los paga el cliente.',[1,2,3,4,5,6],'8 am – 4 pm',16],
-    ['p20','hogar','Niñera','Milagros Rojas','f',34,'Cuido a tus hijos de 1 a 10 años: tareas, juegos y comidas','Educadora inicial con curso de primeros auxilios (Cruz Roja). Ayudo con las tareas y te mando reporte y fotos durante el turno. Tengo referencias de 3 familias.',22,'hora','Surquillo',57,5.0,'923 604 118',[['Turno noche',10],['Recojo del colegio',12]],'No me quedo sola con bebés menores de 1 año. No doy medicamentos sin indicación escrita de los padres.',[1,2,3,4,5,6],'7 am – 11 pm',12],
-    ['p18','tutoria','Música','Gonzalo Pinto','m',35,'Guitarra y cajón peruano desde cero','Músico de criollo y afroperuano. Aprende valses, landós y festejos.',45,'hora','Barranco',27,5.0,'983 661 245',[['Cajón prestado',0]],'',[2,4,6],'5 pm – 9 pm',28]
+    ['p14','construccion','Electricista','Javier Ccahuana','m',44,'Instalaciones, tableros, cortocircuitos y pozo a tierra','Técnico con 18 años de experiencia. Atiendo emergencias el mismo día en Lima Este y Centro. Garantía de 30 días.',70,'visita','San Miguel',132,4.9,'936 507 811',[['Emergencia nocturna',50]],'',[1,2,3,4,5,6],'7 am – 10 pm',6],
+    ['p15','hogar','Gasfitería','Pedro Inga','m',50,'Gasfitería: fugas, terma, caños y desatoros','Arreglo fugas, instalo termas y destapo desagües. Presupuesto sin costo al llegar.',60,'visita','Chorrillos',97,4.6,'921 774 039',[],'',[1,2,3,4,5,6],'8 am – 6 pm',22],
+    ['p16','construccion','Técnico de PC','Kevin Lozano','m',26,'Formateo, limpieza y armado de PC y laptops','Voy a tu casa u oficina o lo hacemos remoto. Recupero archivos y armo PCs gamer.',50,'visita','Callao',58,4.7,'952 018 776',[['Recuperar archivos',40]],'',[1,2,3,4,5,6,0],'10 am – 10 pm',15],
+    ['p17','hogar','Limpieza del hogar','Marleny Torres','f',38,'Limpieza profunda de departamentos y post-mudanza','Trabajo con mis propios productos. Por horas o por departamento completo.',25,'hora','La Molina',110,4.9,'968 224 590',[['Lavado de muebles',60]],'',[1,2,3,4,5],'7 am – 5 pm',14],
+    ['p19','cocina','Cocina a domicilio','Gladys Mamani','f',47,'Menú semanal casero y cocina para eventos familiares','Cocinera con 20 años en casas de familia y un restaurante en Lince. Preparo el menú de la semana en tu casa (ají de gallina, seco, causa) y cocino para cumpleaños de hasta 40 personas.',30,'hora','Lince',84,4.9,'951 870 336',[['Compras del mercado',20],['Postres (picarones, mazamorra)',35]],'Los insumos los paga el cliente.',[1,2,3,4,5,6],'8 am – 4 pm',16],
+    ['p20','hogar','Cuidado de niños','Milagros Rojas','f',34,'Cuido a tus hijos de 1 a 10 años: tareas, juegos y comidas','Educadora inicial con curso de primeros auxilios (Cruz Roja). Ayudo con las tareas y te mando reporte y fotos durante el turno. Tengo referencias de 3 familias.',22,'hora','Surquillo',57,5.0,'923 604 118',[['Turno noche',10],['Recojo del colegio',12]],'No me quedo sola con bebés menores de 1 año. No doy medicamentos sin indicación escrita de los padres.',[1,2,3,4,5,6],'7 am – 11 pm',12],
+    ['p21','belleza','Manicure y pedicure','Karina Flores','f',26,'Manicure, pedicure y uñas acrílicas a domicilio','Estudio cosmetología. Llevo mis herramientas esterilizadas y una carta de colores para que elijas.',35,'servicio','Los Olivos',73,4.9,'951 220 418',[['Uñas acrílicas',30],['Diseño por uña',2]],'',[1,2,3,4,5,6],'9 am – 8 pm',14],
+    ['p22','belleza','Corte de cabello','Jhon Paucar','m',30,'Corte de cabello y barba a domicilio','Barbero con 8 años de experiencia. Cortes clásicos, degradados y arreglo de barba.',25,'servicio','San Juan de Lurigancho',96,4.8,'934 118 207',[['Arreglo de barba',10]],'',[2,3,4,5,6,0],'10 am – 9 pm',20],
+    ['p23','construccion','Pintores','Alberto Ramos','m',47,'Pintado de interiores, fachadas y rejas','Pintor con 20 años de oficio. Te paso presupuesto con metraje y materiales antes de empezar.',120,'día','Comas',58,4.7,'986 552 031',[['Empastado',60]],'Los materiales los paga el cliente.',[1,2,3,4,5,6],'7 am – 5 pm',35],
+    ['p24','eventos','Mozos para eventos','Bryan Soto','m',22,'Mozo para cumpleaños, matrimonios y eventos de empresa','Estudio Administración. Tengo terno y experiencia en catering. Si necesitas más mozos, armo el equipo.',60,'evento','Surco',41,4.8,'927 640 155',[['Hora extra',15]],'',[4,5,6,0],'Según el evento',25],
+    ['p25','mandados','Trámites documentarios','Patricia León','f',38,'Hago tus trámites en municipalidades, notarías y Sunarp','Secretaria ejecutiva. Saco citas, hago colas y te entrego los documentos escaneados el mismo día.',40,'trámite','Cercado de Lima',64,4.9,'941 307 662',[['Envío a domicilio',10]],'No firmo documentos en tu nombre.',[1,2,3,4,5],'8 am – 5 pm',12],
+    ['p26','transporte','Ayudantes de mudanza','Ronald Cárdenas','m',33,'Cargo y armo tus muebles en la mudanza','Trabajo con un compañero. Embalamos, cargamos y armamos camas y roperos. Podemos conseguir camioneta.',150,'mudanza','Villa El Salvador',52,4.7,'963 228 940',[['Camioneta',120],['Embalaje',40]],'',[1,2,3,4,5,6,0],'7 am – 7 pm',30],
+    ['p27','automotriz','Lavado de autos','Miguel Ángel Ccori','m',28,'Lavado y aspirado de autos en tu cochera','Llevo hidrolavadora y productos. Lavado exterior, aspirado y silicona de tablero.',40,'auto','San Borja',88,4.8,'958 731 226',[['Encerado',25],['Lavado de motor',30]],'',[2,3,4,5,6,0],'8 am – 6 pm',18],
+    ['p28','manualidades','Trabajos escolares y maquetas','Daniela Pérez','f',20,'Maquetas y trabajos escolares con acabado prolijo','Estudio Arquitectura. Hago maquetas, láminas y regalos personalizados por encargo.',45,'trabajo','Pueblo Libre',37,4.9,'912 845 390',[['Entrega urgente',20]],'Los trabajos los hace el alumno conmigo; no hago exámenes.',[1,2,3,4,5,6],'3 pm – 10 pm',22],
+    ['p29','costura','Arreglos de ropa','Juana Quispe','f',52,'Arreglos, basta, cierres y entallados','Costurera de corte y confección. Recojo y entrego en tu casa en 48 horas.',15,'prenda','Breña',121,4.9,'945 610 873',[['Recojo y entrega',8]],'',[1,2,3,4,5,6],'9 am – 7 pm',16],
+    ['p30','cerrajeria','Cambio de chapas','Víctor Huanca','m',41,'Cambio de chapas y duplicado de llaves','Cerrajero. Para abrir una puerta pido DNI y un recibo que pruebe que vives ahí.',60,'visita','Jesús María',77,4.8,'939 482 117',[['Chapa de seguridad',90]],'No abro puertas sin prueba de domicilio.',[1,2,3,4,5,6,0],'7 am – 11 pm',10],
+    ['p31','reciclaje','Recojo de muebles en desuso','Hernán Torres','m',45,'Recojo muebles, colchones y electrodomésticos viejos','Tengo camión pequeño. Llevo lo que sirve a reciclaje y lo demás a botaderos autorizados.',80,'recojo','Ate',46,4.6,'971 503 286',[['Piso alto sin ascensor',30]],'',[1,2,3,4,5,6],'8 am – 6 pm',40],
+    ['p32','hogar','Lavado de zapatillas','Leslie Mendoza','f',24,'Lavado profundo de zapatillas y blanqueado de suelas','Estudio Marketing y tengo un pequeño taller. Recojo y entrego en 72 horas.',25,'par','Miraflores',59,4.8,'917 264 805',[['Blanqueado de suela',10]],'',[1,2,3,4,5,6],'10 am – 8 pm',15],
+    ['p33','salud','Enfermería a domicilio','Lic. Carmen Vílchez','f',39,'Inyectables, curaciones y control de signos vitales','Licenciada en enfermería colegiada. Atiendo con receta médica y dejo registro de cada visita.',50,'visita','San Miguel',69,4.9,'962 158 734',[['Curación compleja',30]],'Solo procedimientos con receta médica.',[1,2,3,4,5,6,0],'7 am – 9 pm',20,'CEP 00000 (demo)'],
+    ['p34','cocina','Ayudante de repostería','Fiorella Huamán','f',23,'Tortas, bocaditos y postres para tus reuniones','Estudio Gastronomía. Preparo tortas y bocaditos por encargo o te ayudo en tu cocina.',30,'hora','La Victoria',33,4.8,'925 471 093',[['Torta de 20 porciones',90]],'',[2,3,4,5,6],'9 am – 7 pm',24],
+    ['p18','educacion','Música','Gonzalo Pinto','m',35,'Guitarra y cajón peruano desde cero','Músico de criollo y afroperuano. Aprende valses, landós y festejos.',45,'hora','Barranco',27,5.0,'983 661 245',[['Cajón prestado',0]],'',[2,4,6],'5 pm – 9 pm',28]
   ];
   // Formación de cada proveedor demo: [tipo, detalle]
-  const FORM = { p1:['independiente',''], p2:['estudiante','Comunicaciones · UPC'], p3:['egresado','Educación · UNMSM'], p4:['egresado','Técnica en enfermería · Daniel Alcides Carrión'],
-    p5:['independiente',''], p6:['egresado','Ingeniería Industrial · UNI'], p7:['estudiante','Ingeniería Civil · UNI'], p8:['egresado','Traducción · Ricardo Palma'],
+  const FORM = { p4:['egresado','Técnica en enfermería · Instituto Daniel A. Carrión'], p7:['estudiante','Ingeniería Civil · UNI'], p8:['egresado','Traducción · Ricardo Palma'],
     p9:['egresado','Educación intercultural bilingüe · UNSAAC'], p10:['estudiante','Física · UNSA'], p11:['egresado','Psicología · PUCP'], p12:['egresado','Psicología · USMP'],
     p13:['egresado','Nutrición · UNMSM'], p14:['independiente',''], p15:['independiente',''], p16:['estudiante','Computación · Cibertec'], p17:['independiente',''],
-    p18:['independiente',''], p19:['independiente',''], p20:['egresado','Educación inicial · UNE'] };
+    p18:['independiente',''], p19:['independiente',''], p20:['egresado','Educación inicial · UNE'], p21:['estudiante','Cosmetología · Instituto Montalvo'],
+    p22:['independiente',''], p23:['independiente',''], p24:['estudiante','Administración · USIL'], p25:['egresado','Secretariado ejecutivo · ISIL'],
+    p26:['independiente',''], p27:['independiente',''], p28:['estudiante','Arquitectura · URP'], p29:['egresado','Corte y confección · CETPRO'],
+    p30:['independiente',''], p31:['independiente',''], p32:['estudiante','Marketing · IPAD'], p33:['egresado','Enfermería · UNMSM'], p34:['estudiante','Gastronomía · Le Cordon Bleu Perú'] };
+  const COMMENTS_DEF = ['Llegó puntual y dejó todo impecable.', 'Muy amable, me explicó todo antes de cobrar.', 'Trabajo prolijo y buen precio. Lo vuelvo a llamar.'];
   const COMMENTS = {
-    compania: ['Puntual y súper buena conversa. Repetiría.', 'Me ayudó muchísimo, la pasé tranquilo.', 'Tal cual el perfil, muy respetuosa.', 'Mi familia quedó encantada.'],
-    tutoria: ['Explica clarísimo, mi hijo subió sus notas.', 'Muy paciente y ordenada.', 'Las clases se pasan volando.'],
-    salud: ['Muy empática, me sentí escuchada.', 'Profesional y puntual.', 'Me ayudó a ordenar mis ideas.'],
-    hogar: ['Llegó rápido y dejó todo limpio.', 'Trabajo prolijo, buen precio.', 'Me explicó todo antes de cobrar.']
+    educacion: ['Explica clarísimo, mi hijo subió sus notas.', 'Muy paciente y ordenada.', 'Las clases se pasan volando.'],
+    salud: ['Muy profesional y cuidadosa.', 'Puntual y con todo su material.', 'Mi mamá quedó muy tranquila.'],
+    belleza: ['Quedé feliz con el resultado.', 'Súper higiénica y puntual.', 'Volveré a pedirle cita.']
   };
   const NAMES = ['Sebastián R.', 'Ana P.', 'Karla M.', 'Luis F.', 'Rocío T.', 'Martín C.', 'Gabriela S.', 'Jorge V.'];
 
@@ -869,14 +902,14 @@ window.SAVEDAY_CONFIG = {
       };
     });
     // El proveedor demo ya está verificado y tiene un anuncio, para ver su panel completo
-    services.push({ id: 'sLuis', providerId: 'demo-proveedor', cat: 'hogar', sub: 'Carpintería', name: 'Luis Vargas', g: 'm', age: 32, seed: 9087, formacion: 'egresado', formacionDet: 'Carpintería y ebanistería · SENATI', formacionOk: true,
+    services.push({ id: 'sLuis', providerId: 'demo-proveedor', cat: 'construccion', sub: 'Carpintería', name: 'Luis Vargas', g: 'm', age: 32, seed: 9087, formacion: 'egresado', formacionDet: 'Carpintería y ebanistería · SENATI', formacionOk: true,
       title: 'Muebles a medida, reparaciones y armado de melamina', desc: 'Carpintero con taller en Surquillo. Armo muebles de melamina, reparo puertas y closets.',
       price: 60, unit: 'visita', dist: 'Surquillo', n: 9, rating: 4.7, extras: [{ name: 'Diseño 3D del mueble', price: 30 }], limits: '', days: [1,2,3,4,5,6], hours: '8 am – 6 pm',
       respMin: 25, tags: { rapido: 6, puntual: 8, amable: 9, igual: 8 }, reportes: 0, culVence: daysAgo(-12), oro: false,
       verified: true, active: true, featured: false, boosted: false, online: true, views: 214, langs: 'Español', created: daysAgo(40) });
     const reviews = {};
     services.forEach((s, i) => {
-      reviews[s.providerId] = COMMENTS[s.cat].map((c, k) => ({ author: NAMES[(i + k) % NAMES.length], rating: k === 2 && s.rating < 4.8 ? 4 : 5, tags: k % 2 ? ['puntual', 'igual'] : ['rapido', 'amable'], comment: c, date: daysAgo(3 + k * 11 + i) }));
+      reviews[s.providerId] = (COMMENTS[s.cat] || COMMENTS_DEF).map((c, k) => ({ author: NAMES[(i + k) % NAMES.length], rating: k === 2 && s.rating < 4.8 ? 4 : 5, tags: k % 2 ? ['puntual', 'igual'] : ['rapido', 'amable'], comment: c, date: daysAgo(3 + k * 11 + i) }));
     });
     const today0 = new Date();
     const d = n => new Date(today0 - n * 864e5).toISOString().slice(0, 10);
@@ -1119,19 +1152,42 @@ const P = {
   tool:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.3-.4-.4-2.3 2.9-2.1Z"/>',
   logout:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  spark:'<path d="M12 3c.8 4.2 2.8 6.2 7 7-4.2.8-6.2 2.8-7 7-.8-4.2-2.8-6.2-7-7 4.2-.8 6.2-2.8 7-7z"/><path d="M19 3v4M17 5h4"/>',
+  chef:'<path d="M6 14a4 4 0 1 1 2.2-7.4 4 4 0 0 1 7.6 0A4 4 0 1 1 18 14v6H6z"/><path d="M6 17h12"/>',
+  hammer:'<path d="M14 4.5 19.5 10l-2.5 2.5L11.5 7z"/><path d="M12.8 11.2 4.5 19.5a1.6 1.6 0 0 0 2.2 2.2L15 13.4"/>',
+  glass:'<path d="M7 3h10l-1.2 7.5a3.8 3.8 0 0 1-7.6 0z"/><path d="M12 14v6M8 21h8"/>',
+  bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  truck:'<path d="M2 6h12v10H2zM14 10h4.5L22 13.5V16h-8"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+  car:'<path d="M5 15v-4l2-5h10l2 5v4"/><path d="M3 15h18v3H3z"/><circle cx="7.5" cy="12.5" r=".8"/><circle cx="16.5" cy="12.5" r=".8"/>',
+  scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 18M8.5 16.2 20 6"/>',
+  shirt:'<path d="M8 4 3.5 7l2 3.5L8 9.5V20h8V9.5l2.5 1 2-3.5L16 4a4 4 0 0 1-8 0z"/>',
+  trash:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/>'
 };
 const I = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
 const CATS = [
-  {id:'compania',name:'Compañía',desc:'Amigos, eventos, familia',icon:'users',subs:['Amigo para salir','Acompañante a evento','Pareja para reunión familiar','Familiar para ceremonia','Adulto mayor','Caminatas y deporte']},
-  {id:'tutoria',name:'Tutorías',desc:'Colegio, pre, idiomas',icon:'cap',subs:['Matemática','Pre-U','Inglés','Quechua','Música','Programación']},
-  {id:'salud',name:'Salud',desc:'Psicología, nutrición',icon:'pulse',subs:['Psicología','Nutrición','Coaching']},
-  {id:'hogar',name:'Hogar y oficios',desc:'Cocinera, niñera, electricista',icon:'tool',subs:['Cocinera','Niñera','Electricista','Gasfitero','Técnico de PC','Carpintería','Limpieza']}
+  {id:"hogar",name:"Hogar y limpieza",desc:"Limpieza, lavado, gasfitería",icon:"home",color:"#D97706",subs:["Limpieza del hogar", "Lavado de ropa", "Lavado de zapatillas", "Lavado y planchado de prendas", "Gasfitería", "Reparaciones y mantenimiento del hogar", "Cuidado de niños"]},
+  {id:"belleza",name:"Belleza y cuidado personal",desc:"Cabello, uñas, pestañas",icon:"spark",color:"#DB2777",subs:["Corte de cabello", "Tintes y retoque de raíces", "Hidratación capilar", "Peinados", "Manicure y pedicure", "Pestañas", "Estilismo a domicilio"]},
+  {id:"cocina",name:"Cocina y gastronomía",desc:"Cocina, repostería, eventos",icon:"chef",color:"#EA580C",subs:["Cocina a domicilio", "Ayudante de cocina", "Preparación de alimentos", "Apoyo en preparación de eventos", "Ayudante de repostería"]},
+  {id:"construccion",name:"Construcción y reparaciones",desc:"Pintura, carpintería, técnicos",icon:"hammer",color:"#A16207",subs:["Construcción y obras", "Obreros y ayudantes de construcción", "Pintores", "Carpintería", "Electricista", "Técnicos de electrodomésticos", "Técnico de PC"]},
+  {id:"educacion",name:"Educación y apoyo académico",desc:"Clases, refuerzo, tareas",icon:"cap",color:"#2563EB",subs:["Profesores a domicilio", "Reforzamiento escolar", "Apoyo en tareas y proyectos escolares", "Clases particulares", "Pre-U", "Inglés", "Quechua", "Música"]},
+  {id:"eventos",name:"Eventos y personal temporal",desc:"Mozos, ventas, campañas",icon:"glass",color:"#7C3AED",subs:["Mozos para eventos", "Vendedoras", "Personal de atención al cliente", "Personal de apoyo para campañas", "Ayudantes de cocina para eventos"]},
+  {id:"salud",name:"Salud y enfermería",desc:"Solo colegiados",icon:"pulse",color:"#059669",subs:["Enfermería a domicilio", "Aplicación de inyectables", "Curaciones", "Atención y cuidados básicos de enfermería", "Psicología", "Nutrición"]},
+  {id:"mandados",name:"Mandados, compras y trámites",desc:"Mercado, documentos, encargos",icon:"bag",color:"#0891B2",subs:["Compras en mercados", "Compras de supermercado", "Recojo y entrega de documentos", "Trámites documentarios", "Gestiones y diligencias personales", "Recojo de encargos"]},
+  {id:"transporte",name:"Transporte y carga",desc:"Mudanzas, reparto, almacén",icon:"truck",color:"#4F46E5",subs:["Carga y descarga de cajas", "Ayudantes de mudanza", "Traslado de objetos", "Reparto de encargos", "Apoyo en almacenes"]},
+  {id:"automotriz",name:"Automotriz",desc:"Lavado y detallado",icon:"car",color:"#DC2626",subs:["Lavado de autos", "Limpieza interior de vehículos", "Lavado de motos", "Limpieza y detallado automotriz"]},
+  {id:"manualidades",name:"Manualidades y creatividad",desc:"Maquetas, regalos, detalles",icon:"scissors",color:"#C026D3",subs:["Trabajos escolares y maquetas", "Cartas personalizadas", "Arreglos y detalles", "Regalos personalizados", "Manualidades", "Decoración artesanal"]},
+  {id:"costura",name:"Confección y costura",desc:"Arreglos, cierres, a medida",icon:"shirt",color:"#E11D48",subs:["Costura de prendas", "Arreglos de ropa", "Cambio de cierres", "Ajustes y entallados", "Confección personalizada"]},
+  {id:"cerrajeria",name:"Cerrajería",desc:"Chapas y llaves",icon:"key",color:"#475569",subs:["Apertura de cerraduras con autorización", "Cambio de chapas", "Reparación de cerraduras", "Duplicado y programación de llaves"]},
+  {id:"reciclaje",name:"Reciclaje y retiro de objetos",desc:"Chatarra, muebles, voluminosos",icon:"trash",color:"#16A34A",subs:["Chatarreros", "Recojo de fierros", "Retiro de electrodomésticos antiguos", "Recojo de muebles en desuso", "Retiro de objetos voluminosos"]}
 ];
+// Colores por categoría (se generan aquí para no repetir 14 bloques de CSS)
+(() => { const st = document.createElement('style'); st.textContent = CATS.map(c => `[data-cat="${c.id}"]{--c:${c.color};--cs:color-mix(in srgb,${c.color} 13%,var(--surface))}
+:root[data-theme="dark"] [data-cat="${c.id}"]{--c:color-mix(in srgb,${c.color} 65%,#fff)}`).join('\n'); document.head.appendChild(st); })();
 const DISTRITOS = ['Miraflores','San Isidro','Barranco','Santiago de Surco','San Borja','Jesús María','Pueblo Libre','San Miguel','Los Olivos','La Molina','Chorrillos','Callao','Arequipa · Cercado','Cusco · Wanchaq','Trujillo · Centro','Online'];
 const DIAS = ['D','L','M','M','J','V','S'];
-const ROT = ['clases de matemática','cuidar a tus hijos','reparar la terma','tu terapia','acompañar a tus papás','el menú de la semana'];
+const ROT = ['limpiar tu casa','tu manicure','clases de matemática','tu mudanza','lavar tu auto','arreglar tu ropa'];
 const TAGS = { rapido:['bolt','Responde rápido'], puntual:['clock','Puntual'], amable:['smile','Amable'], igual:['eye','Igual que en el perfil'] };
 // Formación del proveedor: el color de sus estrellas lo identifica rápido
 const FORM = { independiente:'Independiente', egresado:'Egresado', estudiante:'Estudiante' };
@@ -1150,7 +1206,8 @@ const $$ = s => document.querySelectorAll(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const soles = n => 'S/ ' + Number(n).toFixed(2).replace(/\.00$/, '');
 const catOf = id => CATS.find(c => c.id === id);
-const avatar = p => avatarSVG({ seed: p.seed, g: p.g, age: p.age });
+const FORM_BG = { independiente:'#FFE48A', egresado:'#A9E2CF', estudiante:'#BBCEF6' };
+const avatar = p => avatarSVG({ seed: p.seed, g: p.g, age: p.age, bg: p.formacion ? FORM_BG[p.formacion] || FORM_BG.independiente : undefined });
 const av = (p, cls = '') => `<span class="av ${cls}">${avatar(p)}</span>`;
 const daysTo = d => Math.ceil((new Date(d + 'T12:00') - Date.now()) / 864e5);
 const daysAgo = d => Math.floor((Date.now() - new Date(d + 'T12:00')) / 864e5);
@@ -1214,7 +1271,7 @@ function card(s){
     <button class="heart" data-fav="${s.id}" aria-pressed="${fav}" aria-label="${fav?'Quitar de guardados':'Guardar'}">${I('heart')}</button>
     ${s.boosted ? `<span class="ribbon boost">${I('flame')} Boost</span>` : s.featured ? '<span class="ribbon">Destacado</span>' : ''}
     <button class="open" data-open="${s.id}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1">
-      <div class="cover"><div class="pattern"></div><span class="avw">${avatar(s)}</span></div>
+      <div class="cover"><div class="pattern"></div><span class="avw f-${formOf(s)}">${avatar(s)}</span></div>
       ${s.online ? '<span class="on-dot" title="En línea"></span>' : ''}
       <div class="body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="nm">${esc(s.name)}${s.verified?I('verified'):''}</span>${lvlBadge(lv)}</div>
@@ -1255,17 +1312,18 @@ function drawInicio(){
   const c = S.cat && catOf(S.cat);
   $('#app').innerHTML = `
   <section class="hero">
-    <h1>Profesionales verificados para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
-    <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados. Compara perfiles y reseñas, desbloquea su contacto y coordinan directo.</p>
+    <h1>Personas verificadas para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
+    <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados, para servicios y cachuelos del día a día. Compara reseñas, desbloquea su contacto y coordinan directo.</p>
     <div class="search" role="search">
-      <label class="q">${I('search')}<input id="q" placeholder="Matemática, niñera, terma, psicóloga…" value="${esc(S.q)}" aria-label="Buscar"></label>
+      <label class="q">${I('search')}<input id="q" placeholder="Limpieza, manicure, mudanza, clases…" value="${esc(S.q)}" aria-label="Buscar"></label>
       <select id="dist" aria-label="Distrito"><option value="">Todo el Perú</option>${DISTRITOS.map(d=>`<option ${d===S.dist?'selected':''}>${d}</option>`).join('')}</select>
     </div>
     <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Cita segura</span></div>
   </section>
-  ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.map(s=>`<button class="story" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
+  ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
-  <div class="cats">${CATS.map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span>${all.filter(s=>s.cat===k.id).length} personas · ${k.desc}</span></button>`).join('')}</div>
+  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span>${all.filter(s=>s.cat===k.id).length} personas · ${k.desc}</span></button>`).join('')}</div>
+  ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
   ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
   <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
   ${formLegend(S.form)}
@@ -1281,6 +1339,7 @@ function drawInicio(){
   $$('.cat').forEach(b => b.onclick = () => { S.cat = S.cat===b.dataset.c ? null : b.dataset.c; S.sub = null; drawInicio(); });
   $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawInicio(); });
   $$('[data-f]').forEach(b => b.onclick = () => { S.filter = S.filter===b.dataset.f ? null : b.dataset.f; drawInicio(); });
+  { const ac = $('#allcats'); if (ac) ac.onclick = () => { S.allCats = true; drawInicio(); }; }
   $$('[data-form]').forEach(b => b.onclick = () => { S.form = S.form===b.dataset.form ? null : b.dataset.form; drawInicio(); });
   const cl = $('#clear'); if (cl) cl.onclick = () => { S.cat=S.sub=S.filter=null; S.q=S.dist=''; drawInicio(); };
   bindCards();
@@ -1306,7 +1365,7 @@ async function perfil(s){
   openModal(`
     <div class="pcover"><div class="pattern"></div></div>
     <div class="pad" style="padding-top:0">
-      <div class="phead"><span class="avw">${avatar(s)}${s.online?'<span class="on-dot"></span>':''}</span>
+      <div class="phead"><span class="avw f-${formOf(s)}">${avatar(s)}${s.online?'<span class="on-dot"></span>':''}</span>
         <div style="flex:1 1 220px;min-width:0;padding-bottom:6px">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${lvlBadge(lv)}${s.online?'<span class="pill ok">En línea</span>':''}</div>
           <h2>${esc(s.name)}${s.verified?I('verified'):''}</h2>
@@ -1328,7 +1387,7 @@ async function perfil(s){
         ${(s.extras||[]).map(e=>`<div><span>+ ${esc(e.name)}</span><span>${e.price?soles(e.price):'Incluido'}</span></div>`).join('')}</div>
         <span class="note">Lo pagas directamente a ${esc(s.name.split(' ')[0])} cuando coordinen.</span></div>
       <div class="block"><h4>Disponibilidad</h4><div class="week">${DIAS.map((d,i)=>`<span class="${(s.days||[]).includes(i)?'on':''}">${d}</span>`).join('')}</div>${s.hours?`<span class="note">${I('clock')} ${esc(s.hours)}</span>`:''}</div>
-      ${s.limits || s.cat==='compania' ? `<div class="block"><h4>Lo que no hago</h4><div class="limits">${s.cat==='compania'?'Solo compañía social, sin contacto íntimo. Primer encuentro en un lugar público. ':''}${esc(s.limits||'')}</div></div>` : ''}
+      ${s.limits ? `<div class="block"><h4>Lo que no hago</h4><div class="limits">${esc(s.limits)}</div></div>` : ''}
       <div class="block"><h4>Verificado por SaveDay</h4><div class="trustlist">
         <div>${I('idcard')} DNI validado</div><div>${I('face')} Rostro y prueba de vida</div>
         ${s.sub==='Niñera'?`<div class="alert" style="margin:6px 0"><b>Cuidado de niños:</b> exigimos CUL sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
@@ -1366,7 +1425,7 @@ function drawCta(s, ct){
     const r = await API.unlock(s.providerId);
     if (r === 'ok') { S.wallet = await API.wallet(); renderNav(); confetti(); toast('¡Contacto desbloqueado!'); drawCta(s, await API.getContact(s.providerId)); }
     else if (r === 'sin_creditos') { close(); go('planes'); }
-    else if (r === 'reputacion') toast(`Tu nota como cliente está bajo ${C.CLIENTE_NOTA_MIN}. No puedes contactar servicios de Compañía por ahora.`);
+    else if (r === 'reputacion') toast(`Tu nota como cliente está bajo ${C.CLIENTE_NOTA_MIN}. Por ahora no puedes desbloquear contactos.`);
     else requireLogin(() => perfil(s));
   });
 }
@@ -1580,8 +1639,8 @@ function login(){
 }
 async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
-const PALETAS = [['saveday','SaveDay','#131416','#FFD952'],['chicha','Chicha','#5A2A82','#F2B705'],['andina','Andina','#9C3D25','#3BB39C'],['pacifico','Pacífico','#1F4FA3','#FF9F1C'],['selva','Selva','#1E6B4F','#F28AB2']];
-function paletaActual(){ try { return localStorage.getItem('saveday.paleta') || C.PALETA || 'saveday'; } catch (e) { return C.PALETA || 'saveday'; } }
+const PALETAS = [['saveday','B · Cálida','#131416','#FFD952'],['contraste','A · Contraste','#000000','#FFF351'],['educativa','C · Educativa','#2B3647','#FDC010'],['social','D · Social','#151400','#FAE305']];
+function paletaActual(){ let v; try { v = localStorage.getItem('saveday.paleta'); } catch (e) {} return PALETAS.some(p => p[0] === v) ? v : (C.PALETA || 'saveday'); }
 function aplicarPaleta(id){ document.documentElement.dataset.palette = id; try { localStorage.setItem('saveday.paleta', id); } catch (e) {} }
 function temaActual(){ try { return localStorage.getItem('saveday.tema') || 'oscuro'; } catch (e) { return 'oscuro'; } }
 function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') r.dataset.theme = 'light'; else if (t === 'sistema') r.removeAttribute('data-theme'); else r.dataset.theme = 'dark';
@@ -1591,7 +1650,7 @@ function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') 
   const b = document.getElementById('themeBtn'); if (b) { b.innerHTML = I(oscuro ? 'sun' : 'moon'); b.setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'); } }
 const TEMAS = [['oscuro','Oscuro'],['claro','Claro'],['sistema','Como mi celular']];
 function temaPicker(){ const cur = temaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Modo de pantalla</span><div class="palpick">${TEMAS.map(([id,n])=>`<button type="button" data-tema="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')}</div></div>`; }
-function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Probar paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
+function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
 function accountFoot(){ return palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
 function bindFoot(){
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -1679,7 +1738,7 @@ async function panelProveedor(){
 }
 function calificarCliente(f){
   openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">¿Cómo fue ${esc(f.name.split(' ')[0])} como cliente?</h2>
-    <p class="note">Solo lo ven otras personas que ofrecen servicios. Con nota baja, no podrá contactar servicios de Compañía.</p>
+    <p class="note">Solo lo ven otras personas que ofrecen servicios. Quien ofrece servicios ve esta nota antes de aceptar.</p>
     ${starPicker('st')}<div class="tagpick" id="tg" style="margin-top:12px">${Object.entries(CTAGS).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
     <button class="btn big" id="send" style="width:100%;margin-top:14px">Guardar calificación</button></div>`);
   bindStars('st'); bindTags('tg');
@@ -1808,9 +1867,9 @@ function serviceForm(hasVerif){
     <div class="field"><span class="lbl">Días disponibles</span><div class="daypick" id="dp">${DIAS.map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${days.has(i)}">${d}</button>`).join('')}</div></div>
     <div class="row"><div class="field"><label for="ph">Horario</label><input id="ph" placeholder="Ej. 6 pm – 11 pm"></div><div class="field"><label for="pl">Lo que no hago</label><input id="pl" placeholder="Ej. No voy a fiestas en casas"></div></div>
     <div class="field"><span class="lbl">Video de presentación (opcional, 15 s)</span><div class="upl"><span class="thumb">${I('play')}</span><input type="file" id="pv" accept="video/*" capture="user" aria-label="Video de presentación"></div></div>
-    <div class="alert" id="rules" hidden>En Compañía está prohibido ofrecer servicios sexuales o íntimos. Revisamos cada anuncio.</div>
+    <div class="alert" id="rules">Está prohibido ofrecer servicios sexuales, íntimos o ilegales. En Salud solo pueden publicar profesionales colegiados. Revisamos cada anuncio.</div>
     <button class="btn big aji" type="submit">Guardar anuncio</button></form>`;
-  const sync = () => { const c = catOf($('#pc').value); $('#ps').innerHTML = c.subs.map(s=>`<option>${s}</option>`).join(''); $('#rules').hidden = c.id !== 'compania'; };
+  const sync = () => { const c = catOf($('#pc').value); $('#ps').innerHTML = c.subs.map(s=>`<option>${s}</option>`).join('');  };
   sync(); $('#pc').onchange = sync;
   const addX = () => { if ($('#ex').children.length >= 4) return toast('Máximo 4 extras'); $('#ex').insertAdjacentHTML('beforeend', `<div class="row"><input placeholder="Ej. Discurso de 3 minutos" class="xn" aria-label="Nombre del extra"><input type="number" min="0" placeholder="S/" class="xp" style="flex:0 1 100px" aria-label="Precio del extra"></div>`); };
   $('#addx').onclick = addX;
@@ -1880,7 +1939,7 @@ function citaSegura(s){
   openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">${I('shield')} Cita segura con ${esc(s.name.split(' ')[0])}</h2>
     <p class="note">Avisamos a tu contacto de confianza cuándo empieza y termina tu encuentro. Si no marcas "Terminé bien" a tiempo, le enviamos tu ubicación.</p>
     <div class="row"><div class="field"><label for="sn">Contacto de confianza</label><input id="sn" value="${esc(tc.name||'')}" placeholder="Ej. Mamá"></div><div class="field"><label for="sp">Celular</label><input id="sp" inputmode="tel" value="${esc(tc.phone||'')}" placeholder="9XX XXX XXX"></div></div>
-    <div class="row" style="margin-top:10px"><div class="field"><label for="sl">Lugar</label><input id="sl" placeholder="${s.cat==='compania'?'Ej. Larcomar, patio de comidas':'Dirección'}"></div><div class="field" style="flex:0 1 140px"><label for="sd">Duración</label><select id="sd"><option value="60">1 hora</option><option value="120" selected>2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div></div>
+    <div class="row" style="margin-top:10px"><div class="field"><label for="sl">Lugar</label><input id="sl" placeholder="${s.cat==='mandados'?'Ej. Mercado de Surquillo, patio de comidas':'Dirección'}"></div><div class="field" style="flex:0 1 140px"><label for="sd">Duración</label><select id="sd"><option value="60">1 hora</option><option value="120" selected>2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div></div>
     <button class="btn big" id="go" style="width:100%;margin-top:14px">Empezar cita segura</button></div>`, s.cat);
   $('#go').onclick = run(async () => {
     if (!$('#sn').value.trim() || !/^9\d{8}$/.test($('#sp').value.replace(/\s/g,''))) return toast('Ingresa el nombre y celular de tu contacto de confianza');
@@ -1934,7 +1993,7 @@ VIEWS.seguridad = async function(){
     ${[['idcard','DNI y escaneo de rostro',`Foto del DNI y selfie con prueba de vida. Si la coincidencia es menor a ${C.PUNTAJE_ROSTRO_MIN*100}%, se rechaza.`],
       ['doc','Certificado Único Laboral',`Reúne antecedentes policiales, penales y judiciales. Lo validamos en Empleos Perú con su número y DNI. Vence a los ${C.CUL_VIGENCIA_DIAS} días.`],
       ['star','Niveles por desempeño','Nuevo, Confiable, Destacado y Oro según reseñas reales, puntualidad y reportes. Se recalculan cada mes.'],
-      ['users','Reputación del cliente',`Quien ofrece servicios también te califica. Con nota menor a ${C.CLIENTE_NOTA_MIN} no puedes contactar en Compañía.`],
+      ['users','Reputación del cliente',`Quien ofrece servicios también te califica. Así todos saben con quién tratan.`],
       ['shield','Cita segura','Avisamos a tu contacto de confianza, con temporizador, llamada falsa para salir de una situación incómoda y botón SOS.'],
       ['lock','Contacto protegido','El WhatsApp solo se muestra a personas registradas que usan un contacto de su plan. Así evitamos curiosos.']]
       .map(([i,h,p])=>`<div class="panel"><b style="display:flex;gap:8px;align-items:center;font-size:16px">${I(i)} ${h}</b><span class="note">${p}</span></div>`).join('')}
@@ -1955,7 +2014,7 @@ function confetti(){
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv = document.createElement('canvas'); cv.className = 'confetti'; document.body.appendChild(cv);
   const ctx = cv.getContext('2d'); const W = cv.width = innerWidth, H = cv.height = innerHeight;
-  const cs = getComputedStyle(document.documentElement); const cols = ['--aji','--morado','--c-compania','--c-tutoria','--c-salud'].map(v => cs.getPropertyValue(v).trim());
+  const cs = getComputedStyle(document.documentElement); const cols = ['--aji','--morado','--c-hogar','--c-tutoria','--c-salud'].map(v => cs.getPropertyValue(v).trim());
   const ps = Array.from({length: 140}, () => ({ x: W/2, y: H*0.55, vx: (Math.random()-.5)*14, vy: -Math.random()*15-5, r: Math.random()*6+3, c: cols[Math.floor(Math.random()*cols.length)], a: Math.random()*6 }));
   let f = 0; (function step(){ ctx.clearRect(0,0,W,H); ps.forEach(p => { p.vy += .45; p.x += p.vx; p.y += p.vy; p.a += .2; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6); ctx.restore(); });
     if (++f < 90) requestAnimationFrame(step); else cv.remove(); })();

@@ -41,19 +41,42 @@ const P = {
   tool:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.3-.4-.4-2.3 2.9-2.1Z"/>',
   logout:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  spark:'<path d="M12 3c.8 4.2 2.8 6.2 7 7-4.2.8-6.2 2.8-7 7-.8-4.2-2.8-6.2-7-7 4.2-.8 6.2-2.8 7-7z"/><path d="M19 3v4M17 5h4"/>',
+  chef:'<path d="M6 14a4 4 0 1 1 2.2-7.4 4 4 0 0 1 7.6 0A4 4 0 1 1 18 14v6H6z"/><path d="M6 17h12"/>',
+  hammer:'<path d="M14 4.5 19.5 10l-2.5 2.5L11.5 7z"/><path d="M12.8 11.2 4.5 19.5a1.6 1.6 0 0 0 2.2 2.2L15 13.4"/>',
+  glass:'<path d="M7 3h10l-1.2 7.5a3.8 3.8 0 0 1-7.6 0z"/><path d="M12 14v6M8 21h8"/>',
+  bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  truck:'<path d="M2 6h12v10H2zM14 10h4.5L22 13.5V16h-8"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+  car:'<path d="M5 15v-4l2-5h10l2 5v4"/><path d="M3 15h18v3H3z"/><circle cx="7.5" cy="12.5" r=".8"/><circle cx="16.5" cy="12.5" r=".8"/>',
+  scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 18M8.5 16.2 20 6"/>',
+  shirt:'<path d="M8 4 3.5 7l2 3.5L8 9.5V20h8V9.5l2.5 1 2-3.5L16 4a4 4 0 0 1-8 0z"/>',
+  trash:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/>'
 };
 const I = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
 const CATS = [
-  {id:'compania',name:'Compañía',desc:'Amigos, eventos, familia',icon:'users',subs:['Amigo para salir','Acompañante a evento','Pareja para reunión familiar','Familiar para ceremonia','Adulto mayor','Caminatas y deporte']},
-  {id:'tutoria',name:'Tutorías',desc:'Colegio, pre, idiomas',icon:'cap',subs:['Matemática','Pre-U','Inglés','Quechua','Música','Programación']},
-  {id:'salud',name:'Salud',desc:'Psicología, nutrición',icon:'pulse',subs:['Psicología','Nutrición','Coaching']},
-  {id:'hogar',name:'Hogar y oficios',desc:'Cocinera, niñera, electricista',icon:'tool',subs:['Cocinera','Niñera','Electricista','Gasfitero','Técnico de PC','Carpintería','Limpieza']}
+  {id:"hogar",name:"Hogar y limpieza",desc:"Limpieza, lavado, gasfitería",icon:"home",color:"#D97706",subs:["Limpieza del hogar", "Lavado de ropa", "Lavado de zapatillas", "Lavado y planchado de prendas", "Gasfitería", "Reparaciones y mantenimiento del hogar", "Cuidado de niños"]},
+  {id:"belleza",name:"Belleza y cuidado personal",desc:"Cabello, uñas, pestañas",icon:"spark",color:"#DB2777",subs:["Corte de cabello", "Tintes y retoque de raíces", "Hidratación capilar", "Peinados", "Manicure y pedicure", "Pestañas", "Estilismo a domicilio"]},
+  {id:"cocina",name:"Cocina y gastronomía",desc:"Cocina, repostería, eventos",icon:"chef",color:"#EA580C",subs:["Cocina a domicilio", "Ayudante de cocina", "Preparación de alimentos", "Apoyo en preparación de eventos", "Ayudante de repostería"]},
+  {id:"construccion",name:"Construcción y reparaciones",desc:"Pintura, carpintería, técnicos",icon:"hammer",color:"#A16207",subs:["Construcción y obras", "Obreros y ayudantes de construcción", "Pintores", "Carpintería", "Electricista", "Técnicos de electrodomésticos", "Técnico de PC"]},
+  {id:"educacion",name:"Educación y apoyo académico",desc:"Clases, refuerzo, tareas",icon:"cap",color:"#2563EB",subs:["Profesores a domicilio", "Reforzamiento escolar", "Apoyo en tareas y proyectos escolares", "Clases particulares", "Pre-U", "Inglés", "Quechua", "Música"]},
+  {id:"eventos",name:"Eventos y personal temporal",desc:"Mozos, ventas, campañas",icon:"glass",color:"#7C3AED",subs:["Mozos para eventos", "Vendedoras", "Personal de atención al cliente", "Personal de apoyo para campañas", "Ayudantes de cocina para eventos"]},
+  {id:"salud",name:"Salud y enfermería",desc:"Solo colegiados",icon:"pulse",color:"#059669",subs:["Enfermería a domicilio", "Aplicación de inyectables", "Curaciones", "Atención y cuidados básicos de enfermería", "Psicología", "Nutrición"]},
+  {id:"mandados",name:"Mandados, compras y trámites",desc:"Mercado, documentos, encargos",icon:"bag",color:"#0891B2",subs:["Compras en mercados", "Compras de supermercado", "Recojo y entrega de documentos", "Trámites documentarios", "Gestiones y diligencias personales", "Recojo de encargos"]},
+  {id:"transporte",name:"Transporte y carga",desc:"Mudanzas, reparto, almacén",icon:"truck",color:"#4F46E5",subs:["Carga y descarga de cajas", "Ayudantes de mudanza", "Traslado de objetos", "Reparto de encargos", "Apoyo en almacenes"]},
+  {id:"automotriz",name:"Automotriz",desc:"Lavado y detallado",icon:"car",color:"#DC2626",subs:["Lavado de autos", "Limpieza interior de vehículos", "Lavado de motos", "Limpieza y detallado automotriz"]},
+  {id:"manualidades",name:"Manualidades y creatividad",desc:"Maquetas, regalos, detalles",icon:"scissors",color:"#C026D3",subs:["Trabajos escolares y maquetas", "Cartas personalizadas", "Arreglos y detalles", "Regalos personalizados", "Manualidades", "Decoración artesanal"]},
+  {id:"costura",name:"Confección y costura",desc:"Arreglos, cierres, a medida",icon:"shirt",color:"#E11D48",subs:["Costura de prendas", "Arreglos de ropa", "Cambio de cierres", "Ajustes y entallados", "Confección personalizada"]},
+  {id:"cerrajeria",name:"Cerrajería",desc:"Chapas y llaves",icon:"key",color:"#475569",subs:["Apertura de cerraduras con autorización", "Cambio de chapas", "Reparación de cerraduras", "Duplicado y programación de llaves"]},
+  {id:"reciclaje",name:"Reciclaje y retiro de objetos",desc:"Chatarra, muebles, voluminosos",icon:"trash",color:"#16A34A",subs:["Chatarreros", "Recojo de fierros", "Retiro de electrodomésticos antiguos", "Recojo de muebles en desuso", "Retiro de objetos voluminosos"]}
 ];
+// Colores por categoría (se generan aquí para no repetir 14 bloques de CSS)
+(() => { const st = document.createElement('style'); st.textContent = CATS.map(c => `[data-cat="${c.id}"]{--c:${c.color};--cs:color-mix(in srgb,${c.color} 13%,var(--surface))}
+:root[data-theme="dark"] [data-cat="${c.id}"]{--c:color-mix(in srgb,${c.color} 65%,#fff)}`).join('\n'); document.head.appendChild(st); })();
 const DISTRITOS = ['Miraflores','San Isidro','Barranco','Santiago de Surco','San Borja','Jesús María','Pueblo Libre','San Miguel','Los Olivos','La Molina','Chorrillos','Callao','Arequipa · Cercado','Cusco · Wanchaq','Trujillo · Centro','Online'];
 const DIAS = ['D','L','M','M','J','V','S'];
-const ROT = ['clases de matemática','cuidar a tus hijos','reparar la terma','tu terapia','acompañar a tus papás','el menú de la semana'];
+const ROT = ['limpiar tu casa','tu manicure','clases de matemática','tu mudanza','lavar tu auto','arreglar tu ropa'];
 const TAGS = { rapido:['bolt','Responde rápido'], puntual:['clock','Puntual'], amable:['smile','Amable'], igual:['eye','Igual que en el perfil'] };
 // Formación del proveedor: el color de sus estrellas lo identifica rápido
 const FORM = { independiente:'Independiente', egresado:'Egresado', estudiante:'Estudiante' };
@@ -72,7 +95,8 @@ const $$ = s => document.querySelectorAll(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const soles = n => 'S/ ' + Number(n).toFixed(2).replace(/\.00$/, '');
 const catOf = id => CATS.find(c => c.id === id);
-const avatar = p => avatarSVG({ seed: p.seed, g: p.g, age: p.age });
+const FORM_BG = { independiente:'#FFE48A', egresado:'#A9E2CF', estudiante:'#BBCEF6' };
+const avatar = p => avatarSVG({ seed: p.seed, g: p.g, age: p.age, bg: p.formacion ? FORM_BG[p.formacion] || FORM_BG.independiente : undefined });
 const av = (p, cls = '') => `<span class="av ${cls}">${avatar(p)}</span>`;
 const daysTo = d => Math.ceil((new Date(d + 'T12:00') - Date.now()) / 864e5);
 const daysAgo = d => Math.floor((Date.now() - new Date(d + 'T12:00')) / 864e5);
@@ -136,7 +160,7 @@ function card(s){
     <button class="heart" data-fav="${s.id}" aria-pressed="${fav}" aria-label="${fav?'Quitar de guardados':'Guardar'}">${I('heart')}</button>
     ${s.boosted ? `<span class="ribbon boost">${I('flame')} Boost</span>` : s.featured ? '<span class="ribbon">Destacado</span>' : ''}
     <button class="open" data-open="${s.id}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1">
-      <div class="cover"><div class="pattern"></div><span class="avw">${avatar(s)}</span></div>
+      <div class="cover"><div class="pattern"></div><span class="avw f-${formOf(s)}">${avatar(s)}</span></div>
       ${s.online ? '<span class="on-dot" title="En línea"></span>' : ''}
       <div class="body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="nm">${esc(s.name)}${s.verified?I('verified'):''}</span>${lvlBadge(lv)}</div>
@@ -177,17 +201,18 @@ function drawInicio(){
   const c = S.cat && catOf(S.cat);
   $('#app').innerHTML = `
   <section class="hero">
-    <h1>Profesionales verificados para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
-    <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados. Compara perfiles y reseñas, desbloquea su contacto y coordinan directo.</p>
+    <h1>Personas verificadas para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
+    <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados, para servicios y cachuelos del día a día. Compara reseñas, desbloquea su contacto y coordinan directo.</p>
     <div class="search" role="search">
-      <label class="q">${I('search')}<input id="q" placeholder="Matemática, niñera, terma, psicóloga…" value="${esc(S.q)}" aria-label="Buscar"></label>
+      <label class="q">${I('search')}<input id="q" placeholder="Limpieza, manicure, mudanza, clases…" value="${esc(S.q)}" aria-label="Buscar"></label>
       <select id="dist" aria-label="Distrito"><option value="">Todo el Perú</option>${DISTRITOS.map(d=>`<option ${d===S.dist?'selected':''}>${d}</option>`).join('')}</select>
     </div>
     <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Cita segura</span></div>
   </section>
-  ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.map(s=>`<button class="story" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
+  ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
-  <div class="cats">${CATS.map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span>${all.filter(s=>s.cat===k.id).length} personas · ${k.desc}</span></button>`).join('')}</div>
+  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span>${all.filter(s=>s.cat===k.id).length} personas · ${k.desc}</span></button>`).join('')}</div>
+  ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
   ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
   <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
   ${formLegend(S.form)}
@@ -203,6 +228,7 @@ function drawInicio(){
   $$('.cat').forEach(b => b.onclick = () => { S.cat = S.cat===b.dataset.c ? null : b.dataset.c; S.sub = null; drawInicio(); });
   $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawInicio(); });
   $$('[data-f]').forEach(b => b.onclick = () => { S.filter = S.filter===b.dataset.f ? null : b.dataset.f; drawInicio(); });
+  { const ac = $('#allcats'); if (ac) ac.onclick = () => { S.allCats = true; drawInicio(); }; }
   $$('[data-form]').forEach(b => b.onclick = () => { S.form = S.form===b.dataset.form ? null : b.dataset.form; drawInicio(); });
   const cl = $('#clear'); if (cl) cl.onclick = () => { S.cat=S.sub=S.filter=null; S.q=S.dist=''; drawInicio(); };
   bindCards();
@@ -228,7 +254,7 @@ async function perfil(s){
   openModal(`
     <div class="pcover"><div class="pattern"></div></div>
     <div class="pad" style="padding-top:0">
-      <div class="phead"><span class="avw">${avatar(s)}${s.online?'<span class="on-dot"></span>':''}</span>
+      <div class="phead"><span class="avw f-${formOf(s)}">${avatar(s)}${s.online?'<span class="on-dot"></span>':''}</span>
         <div style="flex:1 1 220px;min-width:0;padding-bottom:6px">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${lvlBadge(lv)}${s.online?'<span class="pill ok">En línea</span>':''}</div>
           <h2>${esc(s.name)}${s.verified?I('verified'):''}</h2>
@@ -250,7 +276,7 @@ async function perfil(s){
         ${(s.extras||[]).map(e=>`<div><span>+ ${esc(e.name)}</span><span>${e.price?soles(e.price):'Incluido'}</span></div>`).join('')}</div>
         <span class="note">Lo pagas directamente a ${esc(s.name.split(' ')[0])} cuando coordinen.</span></div>
       <div class="block"><h4>Disponibilidad</h4><div class="week">${DIAS.map((d,i)=>`<span class="${(s.days||[]).includes(i)?'on':''}">${d}</span>`).join('')}</div>${s.hours?`<span class="note">${I('clock')} ${esc(s.hours)}</span>`:''}</div>
-      ${s.limits || s.cat==='compania' ? `<div class="block"><h4>Lo que no hago</h4><div class="limits">${s.cat==='compania'?'Solo compañía social, sin contacto íntimo. Primer encuentro en un lugar público. ':''}${esc(s.limits||'')}</div></div>` : ''}
+      ${s.limits ? `<div class="block"><h4>Lo que no hago</h4><div class="limits">${esc(s.limits)}</div></div>` : ''}
       <div class="block"><h4>Verificado por SaveDay</h4><div class="trustlist">
         <div>${I('idcard')} DNI validado</div><div>${I('face')} Rostro y prueba de vida</div>
         ${s.sub==='Niñera'?`<div class="alert" style="margin:6px 0"><b>Cuidado de niños:</b> exigimos CUL sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
@@ -288,7 +314,7 @@ function drawCta(s, ct){
     const r = await API.unlock(s.providerId);
     if (r === 'ok') { S.wallet = await API.wallet(); renderNav(); confetti(); toast('¡Contacto desbloqueado!'); drawCta(s, await API.getContact(s.providerId)); }
     else if (r === 'sin_creditos') { close(); go('planes'); }
-    else if (r === 'reputacion') toast(`Tu nota como cliente está bajo ${C.CLIENTE_NOTA_MIN}. No puedes contactar servicios de Compañía por ahora.`);
+    else if (r === 'reputacion') toast(`Tu nota como cliente está bajo ${C.CLIENTE_NOTA_MIN}. Por ahora no puedes desbloquear contactos.`);
     else requireLogin(() => perfil(s));
   });
 }
@@ -502,8 +528,8 @@ function login(){
 }
 async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
-const PALETAS = [['saveday','SaveDay','#131416','#FFD952'],['chicha','Chicha','#5A2A82','#F2B705'],['andina','Andina','#9C3D25','#3BB39C'],['pacifico','Pacífico','#1F4FA3','#FF9F1C'],['selva','Selva','#1E6B4F','#F28AB2']];
-function paletaActual(){ try { return localStorage.getItem('saveday.paleta') || C.PALETA || 'saveday'; } catch (e) { return C.PALETA || 'saveday'; } }
+const PALETAS = [['saveday','B · Cálida','#131416','#FFD952'],['contraste','A · Contraste','#000000','#FFF351'],['educativa','C · Educativa','#2B3647','#FDC010'],['social','D · Social','#151400','#FAE305']];
+function paletaActual(){ let v; try { v = localStorage.getItem('saveday.paleta'); } catch (e) {} return PALETAS.some(p => p[0] === v) ? v : (C.PALETA || 'saveday'); }
 function aplicarPaleta(id){ document.documentElement.dataset.palette = id; try { localStorage.setItem('saveday.paleta', id); } catch (e) {} }
 function temaActual(){ try { return localStorage.getItem('saveday.tema') || 'oscuro'; } catch (e) { return 'oscuro'; } }
 function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') r.dataset.theme = 'light'; else if (t === 'sistema') r.removeAttribute('data-theme'); else r.dataset.theme = 'dark';
@@ -513,7 +539,7 @@ function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') 
   const b = document.getElementById('themeBtn'); if (b) { b.innerHTML = I(oscuro ? 'sun' : 'moon'); b.setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'); } }
 const TEMAS = [['oscuro','Oscuro'],['claro','Claro'],['sistema','Como mi celular']];
 function temaPicker(){ const cur = temaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Modo de pantalla</span><div class="palpick">${TEMAS.map(([id,n])=>`<button type="button" data-tema="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')}</div></div>`; }
-function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Probar paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
+function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
 function accountFoot(){ return palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
 function bindFoot(){
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -601,7 +627,7 @@ async function panelProveedor(){
 }
 function calificarCliente(f){
   openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">¿Cómo fue ${esc(f.name.split(' ')[0])} como cliente?</h2>
-    <p class="note">Solo lo ven otras personas que ofrecen servicios. Con nota baja, no podrá contactar servicios de Compañía.</p>
+    <p class="note">Solo lo ven otras personas que ofrecen servicios. Quien ofrece servicios ve esta nota antes de aceptar.</p>
     ${starPicker('st')}<div class="tagpick" id="tg" style="margin-top:12px">${Object.entries(CTAGS).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
     <button class="btn big" id="send" style="width:100%;margin-top:14px">Guardar calificación</button></div>`);
   bindStars('st'); bindTags('tg');
@@ -730,9 +756,9 @@ function serviceForm(hasVerif){
     <div class="field"><span class="lbl">Días disponibles</span><div class="daypick" id="dp">${DIAS.map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${days.has(i)}">${d}</button>`).join('')}</div></div>
     <div class="row"><div class="field"><label for="ph">Horario</label><input id="ph" placeholder="Ej. 6 pm – 11 pm"></div><div class="field"><label for="pl">Lo que no hago</label><input id="pl" placeholder="Ej. No voy a fiestas en casas"></div></div>
     <div class="field"><span class="lbl">Video de presentación (opcional, 15 s)</span><div class="upl"><span class="thumb">${I('play')}</span><input type="file" id="pv" accept="video/*" capture="user" aria-label="Video de presentación"></div></div>
-    <div class="alert" id="rules" hidden>En Compañía está prohibido ofrecer servicios sexuales o íntimos. Revisamos cada anuncio.</div>
+    <div class="alert" id="rules">Está prohibido ofrecer servicios sexuales, íntimos o ilegales. En Salud solo pueden publicar profesionales colegiados. Revisamos cada anuncio.</div>
     <button class="btn big aji" type="submit">Guardar anuncio</button></form>`;
-  const sync = () => { const c = catOf($('#pc').value); $('#ps').innerHTML = c.subs.map(s=>`<option>${s}</option>`).join(''); $('#rules').hidden = c.id !== 'compania'; };
+  const sync = () => { const c = catOf($('#pc').value); $('#ps').innerHTML = c.subs.map(s=>`<option>${s}</option>`).join('');  };
   sync(); $('#pc').onchange = sync;
   const addX = () => { if ($('#ex').children.length >= 4) return toast('Máximo 4 extras'); $('#ex').insertAdjacentHTML('beforeend', `<div class="row"><input placeholder="Ej. Discurso de 3 minutos" class="xn" aria-label="Nombre del extra"><input type="number" min="0" placeholder="S/" class="xp" style="flex:0 1 100px" aria-label="Precio del extra"></div>`); };
   $('#addx').onclick = addX;
@@ -802,7 +828,7 @@ function citaSegura(s){
   openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">${I('shield')} Cita segura con ${esc(s.name.split(' ')[0])}</h2>
     <p class="note">Avisamos a tu contacto de confianza cuándo empieza y termina tu encuentro. Si no marcas "Terminé bien" a tiempo, le enviamos tu ubicación.</p>
     <div class="row"><div class="field"><label for="sn">Contacto de confianza</label><input id="sn" value="${esc(tc.name||'')}" placeholder="Ej. Mamá"></div><div class="field"><label for="sp">Celular</label><input id="sp" inputmode="tel" value="${esc(tc.phone||'')}" placeholder="9XX XXX XXX"></div></div>
-    <div class="row" style="margin-top:10px"><div class="field"><label for="sl">Lugar</label><input id="sl" placeholder="${s.cat==='compania'?'Ej. Larcomar, patio de comidas':'Dirección'}"></div><div class="field" style="flex:0 1 140px"><label for="sd">Duración</label><select id="sd"><option value="60">1 hora</option><option value="120" selected>2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div></div>
+    <div class="row" style="margin-top:10px"><div class="field"><label for="sl">Lugar</label><input id="sl" placeholder="${s.cat==='mandados'?'Ej. Mercado de Surquillo, patio de comidas':'Dirección'}"></div><div class="field" style="flex:0 1 140px"><label for="sd">Duración</label><select id="sd"><option value="60">1 hora</option><option value="120" selected>2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div></div>
     <button class="btn big" id="go" style="width:100%;margin-top:14px">Empezar cita segura</button></div>`, s.cat);
   $('#go').onclick = run(async () => {
     if (!$('#sn').value.trim() || !/^9\d{8}$/.test($('#sp').value.replace(/\s/g,''))) return toast('Ingresa el nombre y celular de tu contacto de confianza');
@@ -856,7 +882,7 @@ VIEWS.seguridad = async function(){
     ${[['idcard','DNI y escaneo de rostro',`Foto del DNI y selfie con prueba de vida. Si la coincidencia es menor a ${C.PUNTAJE_ROSTRO_MIN*100}%, se rechaza.`],
       ['doc','Certificado Único Laboral',`Reúne antecedentes policiales, penales y judiciales. Lo validamos en Empleos Perú con su número y DNI. Vence a los ${C.CUL_VIGENCIA_DIAS} días.`],
       ['star','Niveles por desempeño','Nuevo, Confiable, Destacado y Oro según reseñas reales, puntualidad y reportes. Se recalculan cada mes.'],
-      ['users','Reputación del cliente',`Quien ofrece servicios también te califica. Con nota menor a ${C.CLIENTE_NOTA_MIN} no puedes contactar en Compañía.`],
+      ['users','Reputación del cliente',`Quien ofrece servicios también te califica. Así todos saben con quién tratan.`],
       ['shield','Cita segura','Avisamos a tu contacto de confianza, con temporizador, llamada falsa para salir de una situación incómoda y botón SOS.'],
       ['lock','Contacto protegido','El WhatsApp solo se muestra a personas registradas que usan un contacto de su plan. Así evitamos curiosos.']]
       .map(([i,h,p])=>`<div class="panel"><b style="display:flex;gap:8px;align-items:center;font-size:16px">${I(i)} ${h}</b><span class="note">${p}</span></div>`).join('')}
@@ -877,7 +903,7 @@ function confetti(){
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv = document.createElement('canvas'); cv.className = 'confetti'; document.body.appendChild(cv);
   const ctx = cv.getContext('2d'); const W = cv.width = innerWidth, H = cv.height = innerHeight;
-  const cs = getComputedStyle(document.documentElement); const cols = ['--aji','--morado','--c-compania','--c-tutoria','--c-salud'].map(v => cs.getPropertyValue(v).trim());
+  const cs = getComputedStyle(document.documentElement); const cols = ['--aji','--morado','--c-hogar','--c-tutoria','--c-salud'].map(v => cs.getPropertyValue(v).trim());
   const ps = Array.from({length: 140}, () => ({ x: W/2, y: H*0.55, vx: (Math.random()-.5)*14, vy: -Math.random()*15-5, r: Math.random()*6+3, c: cols[Math.floor(Math.random()*cols.length)], a: Math.random()*6 }));
   let f = 0; (function step(){ ctx.clearRect(0,0,W,H); ps.forEach(p => { p.vy += .45; p.x += p.vx; p.y += p.vy; p.a += .2; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6); ctx.restore(); });
     if (++f < 90) requestAnimationFrame(step); else cv.remove(); })();
