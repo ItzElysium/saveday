@@ -552,3 +552,8 @@ update public.services set category = case category when 'tutoria' then 'educaci
 alter table public.services add constraint services_category_check check (category in
   ('hogar','belleza','cocina','construccion','educacion','eventos','salud','mandados','transporte','automotriz','manualidades','costura','cerrajeria','reciclaje'));
 -- La regla de reputación que bloqueaba contactos en Compañía ya no aplica (no existe la categoría).
+
+-- v5.1 · nueva categoría: Lectura de cartas
+alter table public.services drop constraint if exists services_category_check;
+alter table public.services add constraint services_category_check check (category in
+  ('hogar','belleza','cocina','construccion','educacion','eventos','salud','mandados','transporte','automotriz','manualidades','costura','cerrajeria','reciclaje','cartas'));

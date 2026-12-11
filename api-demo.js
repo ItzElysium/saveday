@@ -1,7 +1,7 @@
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.SAVEDAY_CONFIG;
-  const KEY = 'saveday.demo.v2';
+  const KEY = 'saveday.demo.v3';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -37,6 +37,7 @@
     ['p32','hogar','Lavado de zapatillas','Leslie Mendoza','f',24,'Lavado profundo de zapatillas y blanqueado de suelas','Estudio Marketing y tengo un pequeño taller. Recojo y entrego en 72 horas.',25,'par','Miraflores',59,4.8,'917 264 805',[['Blanqueado de suela',10]],'',[1,2,3,4,5,6],'10 am – 8 pm',15],
     ['p33','salud','Enfermería a domicilio','Lic. Carmen Vílchez','f',39,'Inyectables, curaciones y control de signos vitales','Licenciada en enfermería colegiada. Atiendo con receta médica y dejo registro de cada visita.',50,'visita','San Miguel',69,4.9,'962 158 734',[['Curación compleja',30]],'Solo procedimientos con receta médica.',[1,2,3,4,5,6,0],'7 am – 9 pm',20,'CEP 00000 (demo)'],
     ['p34','cocina','Ayudante de repostería','Fiorella Huamán','f',23,'Tortas, bocaditos y postres para tus reuniones','Estudio Gastronomía. Preparo tortas y bocaditos por encargo o te ayudo en tu cocina.',30,'hora','La Victoria',33,4.8,'925 471 093',[['Torta de 20 porciones',90]],'',[2,3,4,5,6],'9 am – 7 pm',24],
+    ['p35','cartas','Tarot','Mónica Saavedra','f',44,'Lectura de tarot en línea o en tu casa','Lectora de tarot con 15 años de experiencia. Sesiones de 45 minutos por videollamada o presencial, con grabación si la pides.',50,'sesión','Magdalena',92,4.9,'948 371 562',[['Lectura para dos personas',30],['Sesión grabada',10]],'No hago trabajos ni rituales; solo lectura. No doy consejos médicos ni financieros.',[1,2,3,4,5,6],'11 am – 9 pm',18],
     ['p18','educacion','Música','Gonzalo Pinto','m',35,'Guitarra y cajón peruano desde cero','Músico de criollo y afroperuano. Aprende valses, landós y festejos.',45,'hora','Barranco',27,5.0,'983 661 245',[['Cajón prestado',0]],'',[2,4,6],'5 pm – 9 pm',28]
   ];
   // Formación de cada proveedor demo: [tipo, detalle]
@@ -46,7 +47,7 @@
     p18:['independiente',''], p19:['independiente',''], p20:['egresado','Educación inicial · UNE'], p21:['estudiante','Cosmetología · Instituto Montalvo'],
     p22:['independiente',''], p23:['independiente',''], p24:['estudiante','Administración · USIL'], p25:['egresado','Secretariado ejecutivo · ISIL'],
     p26:['independiente',''], p27:['independiente',''], p28:['estudiante','Arquitectura · URP'], p29:['egresado','Corte y confección · CETPRO'],
-    p30:['independiente',''], p31:['independiente',''], p32:['estudiante','Marketing · IPAD'], p33:['egresado','Enfermería · UNMSM'], p34:['estudiante','Gastronomía · Le Cordon Bleu Perú'] };
+    p30:['independiente',''], p31:['independiente',''], p32:['estudiante','Marketing · IPAD'], p33:['egresado','Enfermería · UNMSM'], p34:['estudiante','Gastronomía · Le Cordon Bleu Perú'], p35:['independiente',''] };
   const COMMENTS_DEF = ['Llegó puntual y dejó todo impecable.', 'Muy amable, me explicó todo antes de cobrar.', 'Trabajo prolijo y buen precio. Lo vuelvo a llamar.'];
   const COMMENTS = {
     educacion: ['Explica clarísimo, mi hijo subió sus notas.', 'Muy paciente y ordenada.', 'Las clases se pasan volando.'],
