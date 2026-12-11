@@ -202,6 +202,7 @@ function drawInicio(){
   const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 8);
   const c = S.cat && catOf(S.cat);
   $('#app').innerHTML = `
+  <div id="pidebox" class="arriba">${cajaPedir()}</div>
   <section class="hero">
     <h1>Personas verificadas para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
     <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados, para servicios y cachuelos del día a día. Compara reseñas, desbloquea su contacto y coordinan directo.</p>
@@ -212,7 +213,6 @@ function drawInicio(){
     <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Cita segura</span></div>
   </section>
   ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.slice(0,14).map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
-  <div id="pidebox">${cajaPedir()}</div>
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
   <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
   ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
@@ -1410,7 +1410,7 @@ async function pintarCajaPedir(){
   bind(); if (!S.user) return;
   const un = S.unread || await contarNoLeidos() || {};
   if (un.cotMePiden) { const box = $('#pidebox'); if (box) { box.innerHTML = `<div class="pide activa"><span class="ic-round">${I('bolt2')}</span><div class="pide-tx"><b>${un.cotMePiden === 1 ? '1 cliente espera tu cotización' : `${un.cotMePiden} clientes esperan tu cotización`}</b>
-    <span>Solicitudes nuevas de tu rubro. Las primeras 5 cotizaciones son las que el cliente compara.</span></div><button class="btn aji" id="vercotp">Cotizar ahora</button></div>`; $('#vercotp').onclick = () => { S.cotSeg = 'mepiden'; S.mpSub = 'nuevas'; go('cotizaciones'); }; } return; }
+    <span>Solicitudes nuevas de tu rubro. Las primeras 5 cotizaciones son las que el cliente compara.</span></div><button class="btn aji" id="vercotp">Cotizar</button></div>`; $('#vercotp').onclick = () => { S.cotSeg = 'mepiden'; S.mpSub = 'nuevas'; go('cotizaciones'); }; } return; }
   let abiertas = []; try { abiertas = (await API.myNeeds()).filter(n => n.status === 'abierta'); } catch (e) {}
   const box = $('#pidebox'); if (!box || !abiertas.length) return;
   const n = abiertas[0];

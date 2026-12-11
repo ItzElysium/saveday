@@ -755,3 +755,12 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 .seg.big button{display:flex;align-items:center;gap:6px}
 .l-mv{display:none}
 @media (max-width:520px){.seg.big .l-pc{display:none}.seg.big .l-mv{display:inline}}
+#pidebox.arriba .pide{margin:0 0 14px}
+@media (max-width:600px){
+  #pidebox.arriba .pide{flex-wrap:nowrap;padding:12px 12px 12px 14px;gap:10px;border-radius:16px}
+  #pidebox.arriba .pide .ic-round{display:none}
+  #pidebox.arriba .pide-tx b{font-size:14.5px}
+  #pidebox.arriba .pide-tx span{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  #pidebox.arriba .pide .btn{width:auto;padding:10px 14px;font-size:13.5px}
+  #pidebox.arriba .pide .btn svg{display:none}
+}
