@@ -669,3 +669,5 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 .lightbox{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:20px;cursor:zoom-out}
 .lightbox img{max-width:100%;max-height:100%;border-radius:12px}
 .lightbox .iconbtn{position:absolute;top:14px;right:14px;background:#fff;color:#131416}
+/* v7.1: mapa OpenStreetMap oscurecido en modo oscuro (sin clave) */
+.mapa.osm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.6)}

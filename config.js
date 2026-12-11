@@ -4,6 +4,11 @@ window.SAVEDAY_CONFIG = {
   SUPABASE_URL: '',
   SUPABASE_ANON_KEY: '',
 
+  // Mapa: déjalo vacío para usar OpenStreetMap (gratis, sin clave).
+  // Para producción crea una clave gratis en https://cloud.maptiler.com (Account → API keys),
+  // restríngela a itzelysium.github.io en "Allowed HTTP origins" y pégala aquí.
+  MAPTILER_KEY: '',
+
   // Planes para clientes: cantidad de contactos que pueden ver (deben coincidir con la tabla "plans")
   PLANES: [
     { id: 'uno',    nombre: '1 contacto', contactos: 1,  precio: 2,     periodo: null, nota: 'Pago único' },

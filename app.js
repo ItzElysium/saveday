@@ -1093,8 +1093,13 @@ async function pintarMapa(list){
     const L = await cargarLeaflet(); if (!$('#mapa')) return;
     const dark = document.documentElement.dataset.theme === 'dark';
     const m = L.map(box, { zoomControl: true, attributionControl: true }).setView(miLugar(), 12);
-    L.tileLayer(dark ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      { maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(m);
+    // Con MAPTILER_KEY en config.js usa MapTiler; sin clave usa OpenStreetMap (en modo oscuro se oscurece con CSS)
+    const KEY = (window.SAVEDAY_CONFIG || {}).MAPTILER_KEY;
+    box.classList.toggle('osm-dark', !KEY && dark);
+    if (KEY) L.tileLayer(`https://api.maptiler.com/maps/${dark ? 'streets-v2-dark' : 'streets-v2'}/256/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(KEY)}`,
+      { maxZoom: 19, attribution: '<a href="https://www.maptiler.com/copyright/" target="_blank">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap</a>' }).addTo(m);
+    else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' }).addTo(m);
     L.circleMarker(miLugar(), { radius: 8, color: '#fff', weight: 3, fillColor: '#5E30E3', fillOpacity: 1 }).addTo(m).bindTooltip('Tú');
     pts.forEach(({ s, g }) => L.circleMarker(g, { radius: 10, color: '#131416', weight: 2, fillColor: FCOLOR[formOf(s)], fillOpacity: .95 })
       .addTo(m).bindTooltip(`${esc(s.name)} · ${esc(s.sub)}`).on('click', () => perfil(s)));
