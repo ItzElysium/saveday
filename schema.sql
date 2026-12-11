@@ -564,3 +564,193 @@ delete from public.services where category = 'cartas';
 alter table public.services drop constraint if exists services_category_check;
 alter table public.services add constraint services_category_check check (category in
   ('hogar','belleza','cocina','construccion','educacion','eventos','salud','mandados','transporte','automotriz','manualidades','costura','cerrajeria','reciclaje'));
+
+-- =====================================================================
+-- v6 · Chat con cotización, reservas, solicitudes, trabajos y avisos
+-- El chat es gratis; los datos de contacto se ocultan en el servidor
+-- (el WhatsApp sigue saliendo solo con el desbloqueo pagado).
+-- =====================================================================
+create or replace function public.ocultar_contacto(t text) returns text language plpgsql immutable as $$
+declare x text := coalesce(t, ''); n text := '(?:cero|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)';
+        o constant text := '[dato de contacto oculto]';
+begin
+  x := regexp_replace(x, '(?:https?://|www\.)\S+|\m(?:wa\.me|t\.me|instagram\.com|facebook\.com|fb\.me|tiktok\.com|m\.me)/?\S*', o, 'gi');
+  x := regexp_replace(x, '[[:alnum:]_.+-]+\s*(?:@|\(at\)|\marroba\M)\s*[[:alnum:]_-]+\s*(?:\.|\mpunto\M)\s*[a-z]{2,}(?:\.[a-z]{2,})?', o, 'gi');
+  x := regexp_replace(x, '\+?\d(?:[\s.()/-]*\d){6,}', o, 'g');
+  x := regexp_replace(x, '\m' || n || '(?:[\s,.-]+' || n || '){5,}\M', o, 'gi');
+  x := regexp_replace(x, '\m(?:whats?app|whatsap|wsp|wasap|watsap|guasap|telegram|tlgm|insta(?:gram)?|ig|tik\s?tok|facebook|face|fb|signal|messenger)\M\s*(?:es|:|=|->|al|como)?\s*@?[[:alnum:]_.-]{3,}', o, 'gi');
+  x := regexp_replace(x, '@[[:alnum:]_.]{3,}', o, 'g');
+  return x;
+end $$;
+
+create table if not exists public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references public.profiles(id) on delete cascade,
+  provider_id uuid not null references public.profiles(id) on delete cascade,
+  service_id uuid references public.services(id) on delete set null,
+  need_id uuid,
+  urgent boolean not null default false,
+  client_read_at timestamptz not null default now(),
+  provider_read_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  check (client_id <> provider_id)
+);
+create unique index if not exists conv_unica on public.conversations (client_id, provider_id, coalesce(need_id, '00000000-0000-0000-0000-000000000000'::uuid));
+
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  sender_id uuid references public.profiles(id) on delete set null,   -- null = mensaje del sistema
+  kind text not null default 'text' check (kind in ('text','quote','booking','system')),
+  body text,
+  data jsonb,
+  masked boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_conv on public.messages (conversation_id, created_at);
+
+create table if not exists public.needs (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references public.profiles(id) on delete cascade,
+  category text not null, subcategory text, description text not null,
+  photo_path text, audio_path text, budget text, when_txt text, district text,
+  urgent boolean not null default false,
+  status text not null default 'abierta' check (status in ('abierta','cerrada')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid references public.conversations(id) on delete set null,
+  client_id uuid not null references public.profiles(id) on delete cascade,
+  provider_id uuid not null references public.profiles(id) on delete cascade,
+  service_id uuid references public.services(id) on delete set null,
+  date date not null, slot text not null, hours numeric, description text, total numeric,
+  status text not null default 'pendiente' check (status in ('pendiente','confirmada','rechazada','cancelada','hecha')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.works (
+  id uuid primary key default gen_random_uuid(),
+  provider_id uuid not null references public.profiles(id) on delete cascade,
+  service_id uuid references public.services(id) on delete cascade,
+  category text, title text not null, img_path text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.work_likes (
+  work_id uuid references public.works(id) on delete cascade,
+  user_id uuid references public.profiles(id) on delete cascade,
+  primary key (work_id, user_id)
+);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  icon text, title text not null, body text, chat_id uuid,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- Antes de guardar un mensaje: el remitente es quien está conectado y se tapan los datos de contacto.
+create or replace function public.antes_mensaje() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations; limpio text;
+begin
+  select * into c from conversations where id = new.conversation_id;
+  if new.kind <> 'system' then
+    if auth.uid() is null or auth.uid() not in (c.client_id, c.provider_id) then raise exception 'No participas en esta conversación'; end if;
+    new.sender_id := auth.uid();
+    if new.kind = 'quote' and auth.uid() <> c.provider_id then raise exception 'Solo quien ofrece el servicio puede cotizar'; end if;
+  end if;
+  if new.body is not null then limpio := ocultar_contacto(new.body); new.masked := limpio <> new.body; new.body := limpio; end if;
+  if new.kind = 'quote' then
+    new.data := jsonb_build_object('amount', (new.data->>'amount')::numeric, 'detail', ocultar_contacto(new.data->>'detail'), 'status', 'pendiente');
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_antes_mensaje on public.messages;
+create trigger t_antes_mensaje before insert on public.messages for each row execute function public.antes_mensaje();
+
+-- Después: aviso del sistema si se ocultó algo, fecha de la conversación y notificación al otro.
+create or replace function public.despues_mensaje() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations; otro uuid; quien text;
+begin
+  update conversations set updated_at = now() where id = new.conversation_id returning * into c;
+  if new.kind = 'system' then return new; end if;
+  otro := case when new.sender_id = c.client_id then c.provider_id else c.client_id end;
+  select split_part(full_name, ' ', 1) into quien from profiles where id = new.sender_id;
+  if new.masked then
+    insert into messages (conversation_id, kind, body) values (new.conversation_id, 'system', 'SaveDay ocultó un dato de contacto. Para compartir el WhatsApp se usa 1 contacto del plan.');
+  end if;
+  insert into notifications (user_id, icon, title, body, chat_id) values (otro,
+    case new.kind when 'quote' then 'quote' when 'booking' then 'cal' else 'chat' end,
+    case new.kind when 'quote' then 'Nueva cotización de ' || quien when 'booking' then 'Nueva reserva de ' || quien else 'Nuevo mensaje de ' || quien end,
+    case new.kind when 'quote' then 'S/ ' || (new.data->>'amount') else left(coalesce(new.body, ''), 60) end, new.conversation_id);
+  return new;
+end $$;
+drop trigger if exists t_despues_mensaje on public.messages;
+create trigger t_despues_mensaje after insert on public.messages for each row execute function public.despues_mensaje();
+
+-- Aceptar o rechazar una cotización (solo el cliente de esa conversación).
+create or replace function public.responder_cotizacion(p_msg uuid, p_ok boolean) returns void language plpgsql security definer set search_path = public as $$
+declare m public.messages; c public.conversations;
+begin
+  select * into m from messages where id = p_msg and kind = 'quote';
+  select * into c from conversations where id = m.conversation_id;
+  if c.client_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
+  update messages set data = jsonb_set(data, '{status}', to_jsonb(case when p_ok then 'aceptada' else 'rechazada' end)) where id = p_msg;
+  insert into messages (conversation_id, kind, body) values (c.id, 'system', case when p_ok then 'Cotización aceptada. Elige la fecha para reservar.' else 'La cotización no fue aceptada.' end);
+end $$;
+
+-- Cambiar el estado de una reserva (cualquiera de las dos partes).
+create or replace function public.estado_reserva(p_id uuid, p_status text) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings;
+begin
+  select * into b from bookings where id = p_id;
+  if auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if p_status = 'confirmada' and auth.uid() <> b.provider_id then raise exception 'Solo quien ofrece el servicio confirma'; end if;
+  update bookings set status = p_status where id = p_id;
+  if b.conversation_id is not null then
+    insert into messages (conversation_id, kind, body) values (b.conversation_id, 'system',
+      case p_status when 'confirmada' then 'Reserva confirmada.' when 'rechazada' then 'La reserva no se pudo atender. Elige otra fecha.' else 'Reserva ' || p_status || '.' end);
+  end if;
+  insert into notifications (user_id, icon, title, body, chat_id)
+    values (case when auth.uid() = b.client_id then b.provider_id else b.client_id end, 'cal',
+            case p_status when 'confirmada' then 'Reserva confirmada' else 'Reserva ' || p_status end, b.date || ' · ' || b.slot, b.conversation_id);
+end $$;
+
+-- Proveedores ven solicitudes abiertas de las categorías donde tienen anuncio.
+create or replace view public.open_needs with (security_invoker = true) as
+  select n.*, p.full_name, p.gender, p.birth_year, p.avatar_seed from public.needs n join public.profiles p on p.id = n.client_id
+  where n.status = 'abierta';
+
+alter table public.conversations enable row level security;
+alter table public.messages      enable row level security;
+alter table public.needs         enable row level security;
+alter table public.bookings      enable row level security;
+alter table public.works         enable row level security;
+alter table public.work_likes    enable row level security;
+alter table public.notifications enable row level security;
+
+create policy "conv: participantes" on public.conversations for select using (auth.uid() in (client_id, provider_id));
+create policy "conv: crear"        on public.conversations for insert with check (auth.uid() in (client_id, provider_id));
+create policy "conv: leído"        on public.conversations for update using (auth.uid() in (client_id, provider_id));
+create policy "msg: participantes" on public.messages for select using (exists (select 1 from public.conversations c where c.id = conversation_id and auth.uid() in (c.client_id, c.provider_id)));
+create policy "msg: enviar"        on public.messages for insert with check (kind in ('text','quote','booking') and exists (select 1 from public.conversations c where c.id = conversation_id and auth.uid() in (c.client_id, c.provider_id)));
+create policy "needs: mías"        on public.needs for all using (auth.uid() = client_id) with check (auth.uid() = client_id);
+create policy "needs: abiertas para proveedores" on public.needs for select using (status = 'abierta' and exists (select 1 from public.services s where s.provider_id = auth.uid() and s.category = needs.category));
+create policy "book: participantes" on public.bookings for select using (auth.uid() in (client_id, provider_id));
+create policy "book: crear"        on public.bookings for insert with check (auth.uid() = client_id and status = 'pendiente');
+create policy "works: públicos"    on public.works for select using (true);
+create policy "works: míos"        on public.works for all using (auth.uid() = provider_id) with check (auth.uid() = provider_id);
+create policy "likes: públicos"    on public.work_likes for select using (true);
+create policy "likes: míos"        on public.work_likes for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "notis: mías"        on public.notifications for select using (auth.uid() = user_id);
+create policy "notis: leer"        on public.notifications for update using (auth.uid() = user_id);
+
+insert into storage.buckets (id, name, public) values ('trabajos','trabajos', true) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public) values ('solicitudes','solicitudes', false) on conflict (id) do nothing;
+create policy "trabajos: subir los míos" on storage.objects for insert with check (bucket_id = 'trabajos' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "trabajos: ver"            on storage.objects for select using (bucket_id = 'trabajos');
+create policy "solicitudes: subir"       on storage.objects for insert with check (bucket_id = 'solicitudes' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "solicitudes: ver las mías" on storage.objects for select using (bucket_id = 'solicitudes' and (storage.foldername(name))[1] = auth.uid()::text);

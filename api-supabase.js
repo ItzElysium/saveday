@@ -206,4 +206,119 @@
     async getSafety() { try { return JSON.parse(localStorage.getItem('saveday.safety')) } catch (e) { return null } },
     async endSafety() { const s = await this.getSafety(); if (s && s.id) await sb.from('safety_sessions').update({ ended_at: new Date().toISOString() }).eq('id', s.id); try { localStorage.removeItem('saveday.safety') } catch (e) {} }
   };
+
+  // ==== v6: chat, cotizaciones, reservas, solicitudes, trabajos y avisos ====
+  const hhmm = d => new Date(d).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+  const cuando = d => { const t = new Date(d).getTime(), x = (Date.now() - t) / 864e5; return x < 1 ? hhmm(t) : x < 2 ? 'ayer' : new Date(t).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }); };
+  const persona = (p, sub) => p ? { id: p.id, name: p.full_name || 'Usuario', seed: p.avatar_seed, g: p.gender, age: age(p.birth_year), formacion: p.formacion || 'independiente', sub: sub || '' } : { name: 'Usuario', seed: 1, g: 'x', age: 30 };
+  const PCOLS = 'id,full_name,gender,birth_year,avatar_seed,formacion';
+  async function perfiles(ids) { ids = [...new Set(ids.filter(Boolean))]; if (!ids.length) return {}; return Object.fromEntries(ok(await sb.from('profiles').select(PCOLS).in('id', ids)).map(p => [p.id, p])); }
+  async function subsDe(ids) { ids = [...new Set(ids.filter(Boolean))]; if (!ids.length) return {}; return Object.fromEntries(ok(await sb.from('services').select('id,subcategory').in('id', ids)).map(s => [s.id, s.subcategory])); }
+  const need = async () => { const u = await me(); if (!u) throw new Error('Inicia sesión'); return u; };
+  const verBooking = b => ({ id: b.id, chatId: b.conversation_id, clientId: b.client_id, providerId: b.provider_id, serviceId: b.service_id, date: b.date, slot: b.slot, hours: b.hours, desc: b.description, total: +b.total, status: b.status });
+  const verNeed = (n, p) => ({ id: n.id, clientId: n.client_id, clientInfo: persona(p || { full_name: n.full_name, gender: n.gender, birth_year: n.birth_year, avatar_seed: n.avatar_seed }), cat: n.category, sub: n.subcategory, desc: n.description, budget: n.budget, when: n.when_txt, urgent: n.urgent, dist: n.district, ts: new Date(n.created_at).getTime(), status: n.status });
+
+  Object.assign(window.API, {
+    async unreadCount() {
+      const u = await me(); if (!u) return { msgs: 0, notis: 0 };
+      const convs = ok(await sb.from('conversations').select('id,client_id,client_read_at,provider_read_at'));
+      let msgs = 0;
+      await Promise.all(convs.map(async c => { const desde = c.client_id === u.id ? c.client_read_at : c.provider_read_at;
+        const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).gt('created_at', desde).or(`sender_id.is.null,sender_id.neq.${u.id}`); msgs += count || 0; }));
+      const { count: notis } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('read', false);
+      return { msgs, notis: notis || 0 };
+    },
+    async listChats() {
+      const u = await need();
+      const convs = ok(await sb.from('conversations').select('*').order('updated_at', { ascending: false }));
+      const ps = await perfiles(convs.map(c => c.client_id === u.id ? c.provider_id : c.client_id)), subs = await subsDe(convs.map(c => c.service_id));
+      return Promise.all(convs.map(async c => {
+        const soyCliente = c.client_id === u.id, desde = soyCliente ? c.client_read_at : c.provider_read_at;
+        const lm = ok(await sb.from('messages').select('*').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1))[0];
+        const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).gt('created_at', desde).or(`sender_id.is.null,sender_id.neq.${u.id}`);
+        return { id: c.id, other: persona(ps[soyCliente ? c.provider_id : c.client_id], soyCliente ? subs[c.service_id] : 'Cliente'), unread: count || 0, when: lm ? cuando(lm.created_at) : '',
+          last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : (lm.sender_id === u.id ? 'Tú: ' : '') + (lm.body || '') };
+      }));
+    },
+    async openChat(serviceId, needId) {
+      const u = await need();
+      const s = ok(await sb.from('services').select('id,provider_id').eq('id', serviceId).single());
+      let q = sb.from('conversations').select('id').eq('client_id', u.id).eq('provider_id', s.provider_id);
+      q = needId ? q.eq('need_id', needId) : q.is('need_id', null);
+      const ya = ok(await q.maybeSingle()); if (ya) return ya.id;
+      return ok(await sb.from('conversations').insert({ client_id: u.id, provider_id: s.provider_id, service_id: s.id, need_id: needId || null }).select('id').single()).id;
+    },
+    async getChat(id) {
+      const u = await need();
+      const c = ok(await sb.from('conversations').select('*').eq('id', id).maybeSingle()); if (!c) return null;
+      const soyProv = c.provider_id === u.id;
+      sb.from('conversations').update(soyProv ? { provider_read_at: new Date().toISOString() } : { client_read_at: new Date().toISOString() }).eq('id', id).then(() => {});
+      const [msgs, ps, subs] = await Promise.all([sb.from('messages').select('*').eq('conversation_id', id).order('created_at').then(ok), perfiles([soyProv ? c.client_id : c.provider_id]), subsDe([c.service_id])]);
+      const bids = msgs.filter(m => m.kind === 'booking').map(m => m.data && m.data.id).filter(Boolean);
+      const bk = bids.length ? Object.fromEntries(ok(await sb.from('bookings').select('*').in('id', bids)).map(b => [b.id, verBooking(b)])) : {};
+      return { id: c.id, serviceId: c.service_id, iAmProvider: soyProv, urgent: c.urgent, other: persona(ps[soyProv ? c.client_id : c.provider_id], soyProv ? 'Cliente' : subs[c.service_id]),
+        msgs: msgs.map(m => ({ id: m.id, mine: m.sender_id === u.id, kind: m.kind, text: m.body, data: m.kind === 'booking' ? (bk[m.data.id] || m.data) : m.data, time: hhmm(m.created_at) })) };
+    },
+    async sendMessage(id, text) {
+      await need();
+      const m = ok(await sb.from('messages').insert({ conversation_id: id, kind: 'text', body: text }).select('masked').single());
+      if (/urgente/i.test(text)) sb.from('conversations').update({ urgent: true }).eq('id', id).then(() => {});
+      return { oculto: m.masked };
+    },
+    async sendQuote(id, q) { await need(); ok(await sb.from('messages').insert({ conversation_id: id, kind: 'quote', data: { amount: +q.amount, detail: q.detail } })) },
+    async answerQuote(chatId, msgId, yes) { ok(await sb.rpc('responder_cotizacion', { p_msg: msgId, p_ok: !!yes })) },
+    async createBooking(b) {
+      const u = await need();
+      const s = ok(await sb.from('services').select('id,provider_id').eq('id', b.serviceId).single());
+      const chatId = b.chatId || await this.openChat(b.serviceId);
+      const r = ok(await sb.from('bookings').insert({ conversation_id: chatId, client_id: u.id, provider_id: s.provider_id, service_id: s.id, date: b.date, slot: b.slot, hours: b.hours || null, description: b.desc || null, total: b.total }).select('id').single());
+      ok(await sb.from('messages').insert({ conversation_id: chatId, kind: 'booking', data: { id: r.id } }));
+      return { id: r.id, chatId };
+    },
+    async updateBooking(id, status) { ok(await sb.rpc('estado_reserva', { p_id: id, p_status: status })) },
+    async myBookings() {
+      const u = await need();
+      const rows = ok(await sb.from('bookings').select('*').order('date'));
+      const ps = await perfiles(rows.map(b => b.client_id === u.id ? b.provider_id : b.client_id)), subs = await subsDe(rows.map(b => b.service_id));
+      return rows.map(b => ({ ...verBooking(b), other: persona(ps[b.client_id === u.id ? b.provider_id : b.client_id], b.client_id === u.id ? subs[b.service_id] : 'Cliente') }));
+    },
+    async createNeed(n) {
+      const u = await need();
+      const photo = n.photo ? await upload('solicitudes', u.id, 'foto.jpg', n.photo) : null;
+      const audio = n.audio ? await upload('solicitudes', u.id, 'audio', n.audio) : null;
+      return ok(await sb.from('needs').insert({ client_id: u.id, category: n.cat, subcategory: n.sub, description: n.desc, budget: n.budget, when_txt: n.when, urgent: !!n.urgent, district: n.dist, photo_path: photo, audio_path: audio }).select('id').single()).id;
+    },
+    async myNeeds() { const u = await need(); return ok(await sb.from('needs').select('*').eq('client_id', u.id).order('created_at', { ascending: false })).map(n => verNeed(n, {})) },
+    async openNeeds() { const u = await need(); return ok(await sb.from('open_needs').select('*').neq('client_id', u.id).order('created_at', { ascending: false })).map(n => verNeed(n)) },
+    async chatForNeed(needId) {
+      const u = await need();
+      const n = ok(await sb.from('needs').select('*').eq('id', needId).single());
+      const mios = ok(await sb.from('services').select('id,category').eq('provider_id', u.id));
+      const s = mios.find(x => x.category === n.category) || mios[0]; if (!s) throw new Error('Primero publica tu anuncio');
+      const ya = ok(await sb.from('conversations').select('id').eq('provider_id', u.id).eq('need_id', needId).maybeSingle()); if (ya) return ya.id;
+      return ok(await sb.from('conversations').insert({ client_id: n.client_id, provider_id: u.id, service_id: s.id, need_id: needId, urgent: n.urgent }).select('id').single()).id;
+    },
+    async listWorks(serviceId) {
+      const u = await me();
+      let q = sb.from('works').select('*, work_likes(user_id)').order('created_at', { ascending: false }).limit(40);
+      if (serviceId) q = q.eq('service_id', serviceId);
+      return ok(await q).map(w => ({ id: w.id, serviceId: w.service_id, providerId: w.provider_id, cat: w.category, title: w.title, ts: new Date(w.created_at).getTime(), when: cuando(w.created_at),
+        img: w.img_path ? sb.storage.from('trabajos').getPublicUrl(w.img_path).data.publicUrl : null,
+        likes: (w.work_likes || []).length, liked: !!(u && (w.work_likes || []).some(l => l.user_id === u.id)) }));
+    },
+    async addWork({ title, img }) {
+      const u = await need();
+      const s = ok(await sb.from('services').select('id,category').eq('provider_id', u.id).limit(1))[0]; if (!s) throw new Error('Primero publica tu anuncio');
+      ok(await sb.from('works').insert({ provider_id: u.id, service_id: s.id, category: s.category, title, img_path: img ? await upload('trabajos', u.id, 'trabajo.jpg', img) : null }));
+    },
+    async likeWork(id) {
+      const u = await need();
+      const ya = ok(await sb.from('work_likes').select('work_id').eq('work_id', id).eq('user_id', u.id).maybeSingle());
+      if (ya) ok(await sb.from('work_likes').delete().eq('work_id', id).eq('user_id', u.id)); else ok(await sb.from('work_likes').insert({ work_id: id, user_id: u.id }));
+      const { count } = await sb.from('work_likes').select('work_id', { count: 'exact', head: true }).eq('work_id', id);
+      return { liked: !ya, likes: count || 0 };
+    },
+    async notifications() { await need(); return ok(await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30)).map(n => ({ id: n.id, icon: n.icon, title: n.title, text: n.body, chatId: n.chat_id, read: n.read, ts: new Date(n.created_at).getTime(), when: cuando(n.created_at) })) },
+    async markNotificationsRead() { const u = await me(); if (u) await sb.from('notifications').update({ read: true }).eq('user_id', u.id).eq('read', false) }
+  });
 })();

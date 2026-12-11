@@ -512,12 +512,124 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 .cats{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 @media (max-width:600px){.cats{grid-template-columns:1fr 1fr}}
 
+/* =================== v6: rediseño y nuevas funciones =================== */
+.page.wide{max-width:1180px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
+.topbar h1{margin:0;font-size:clamp(24px,4vw,34px);display:flex;align-items:center;gap:10px}
+.iconbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;flex:none;cursor:pointer}
+.iconbtn:disabled{opacity:.35;cursor:default}
+.bellbtn{position:relative}
+.bellbtn .dot,.themebtn .dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:99px;background:var(--bad);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+.ic-round{width:40px;height:40px;border-radius:12px;background:var(--cs,var(--sunk));color:var(--c,var(--fg));display:grid;place-items:center;flex:none}
+/* tarjetas suaves con borde y leve degradado */
+.card,.panel,.lcard,.post,.ucard,.qcard,.tile,.rk,.pod{background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 100%,transparent),color-mix(in srgb,var(--surface) 92%,var(--bg)));border:1px solid var(--line)}
+/* accesos rápidos */
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 6px}
+.qcard{display:flex;gap:12px;align-items:center;text-align:left;border-radius:18px;padding:14px;color:var(--fg);cursor:pointer}
+.qcard .ic{width:42px;height:42px;border-radius:12px;background:var(--aji);color:var(--aji-ink);display:grid;place-items:center;flex:none}
+.qcard b{display:block;font-size:15px}.qcard small{color:var(--muted);font-size:12.5px}
+.qcard.urgent .ic{background:var(--bad);color:#fff}
+@media (max-width:700px){.quick{grid-template-columns:1fr}}
+/* botón flotante */
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:14px 20px 14px 16px;background:var(--aji);color:var(--aji-ink);font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,.35);cursor:pointer}
+.fab svg.i{width:22px;height:22px}
+@media (max-width:760px){.fab{bottom:calc(84px + env(safe-area-inset-bottom,0px));padding:14px}.fab span{display:none}}
+/* scroll horizontal */
+.hscroll{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}
+.hscroll>*{scroll-snap-align:start;flex:none}
+.hcard{width:min(300px,82vw)}
+.hscroll.thumbs .wthumb{width:180px;margin:0;border-radius:14px;overflow:hidden;background:var(--sunk)}
+.wthumb svg,.wthumb img{display:block;width:100%;height:120px;object-fit:cover}
+.wthumb figcaption{font-size:12px;padding:6px 8px;color:var(--muted)}
+.hscroll.revs .rev{width:min(280px,78vw);margin:0}
+/* podio */
+.podio{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end;margin-bottom:12px}
+.pod{border-radius:20px;padding:14px 10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:var(--fg);cursor:pointer;overflow:hidden;position:relative}
+.pod .avw{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid var(--fc);display:block}
+.pod.p1 .avw{width:82px;height:82px}
+.pod .avw svg{width:100%;height:100%;display:block}
+.pod b{font-size:14px}.pod small{color:var(--muted);font-size:12px}
+.pod .medal{position:absolute;top:8px;left:10px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:#C9CED6;color:#131416}
+.pod.p1 .medal{background:var(--aji);color:var(--aji-ink)}.pod.p3 .medal{background:#D39467;color:#131416}
+.pod .base{display:block;width:100%;margin-top:8px;height:26px;background:color-mix(in srgb,var(--aji) 22%,transparent)}
+.pod.p1 .base{height:44px;background:color-mix(in srgb,var(--aji) 40%,transparent)}
+/* lista de resultados estilo tarjeta horizontal */
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.lcard{border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.lhead{all:unset;display:flex;gap:12px;align-items:center;cursor:pointer}
+.lhead .avw{width:58px;height:58px;border-radius:50%;overflow:hidden;border:3px solid var(--fc);flex:none;position:relative}
+.lhead .avw svg{width:100%;height:100%;display:block}
+.lmeta{display:flex;flex-direction:column;gap:2px;min-width:0}.lmeta b{display:flex;gap:4px;align-items:center}.lmeta small{color:var(--muted)}
+.linfo{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}.linfo span{display:flex;gap:5px;align-items:center}.linfo b{color:var(--fg)}
+.lact{display:flex;gap:8px}.lact .btn{flex:1}
+/* categorías en mosaico */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;color:var(--fg);cursor:pointer;min-height:118px}
+.tile .ic{width:44px;height:44px;border-radius:14px;background:var(--cs);color:var(--c);display:grid;place-items:center}
+.tile b{font-size:14px;line-height:1.2}.tile small{color:var(--muted);font-size:12px;margin-top:auto}
+/* conmutador lista/mapa */
+.seg{display:inline-flex;background:var(--sunk);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;color:var(--muted);padding:7px 12px;border-radius:9px;font-weight:700;display:flex;gap:6px;align-items:center;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.search.solid{box-shadow:none;border:1px solid var(--line);margin-bottom:10px;max-width:none}
+.mapa{height:min(56vh,460px);border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--sunk);margin-top:8px}
+.mapa-svg{width:100%;height:100%;display:block}.mapa-bg{fill:var(--sunk)}.mapa-grid{stroke:var(--line);stroke-width:1}
+/* feed de trabajos */
+.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.post{border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.post header{padding:10px 12px}
+.phd{all:unset;display:flex;gap:10px;align-items:center;cursor:pointer}.phd b{display:block;font-size:14px}.phd small{color:var(--muted);font-size:12px}
+.phd .av{width:40px;height:40px}
+.pimg{aspect-ratio:16/11;background:var(--sunk)}.pimg svg,.pimg img{width:100%;height:100%;display:block;object-fit:cover}
+.pbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}.pbody p{margin:0;font-size:14px}
+.likebtn{border:0;background:none;color:var(--muted);display:flex;gap:6px;align-items:center;font-weight:700;cursor:pointer;padding:6px 4px}
+.likebtn[aria-pressed="true"]{color:#E11D48}.likebtn[aria-pressed="true"] svg{fill:currentColor}
+/* perfil: botones de chat y reserva */
+.cta2{display:flex;gap:8px;width:100%}.cta2 .btn{flex:1}
+/* chat */
+.chat{display:flex;flex-direction:column;height:min(88vh,760px)}
+.chathd{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chathd .av{width:42px;height:42px}
+.msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:78%;align-self:flex-start;background:var(--sunk);border-radius:16px 16px 16px 4px;padding:9px 12px;font-size:14.5px;overflow-wrap:anywhere}
+.bub.mio{align-self:flex-end;background:var(--aji);color:var(--aji-ink);border-radius:16px 16px 4px 16px}
+.bub small{display:block;font-size:10.5px;opacity:.65;margin-top:3px;text-align:right}
+.bub.card-q{background:var(--surface);border:1px solid var(--line);color:var(--fg);display:flex;flex-direction:column;gap:6px;min-width:240px}
+.bub.card-q .lbl{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.bub.card-q .amt{font-family:var(--font-display);font-size:24px}
+.bub.card-q p{margin:0;font-size:13.5px;color:var(--muted)}
+.sysmsg{align-self:center;font-size:12px;color:var(--muted);background:var(--sunk);border-radius:99px;padding:4px 12px;text-align:center}
+.masked{display:inline-flex;gap:4px;align-items:center;background:rgba(0,0,0,.18);border-radius:6px;padding:0 6px;font-size:12px}
+.masked svg.i{width:13px;height:13px}
+.chatfoot{border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+.send{display:flex;gap:8px}.send input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:12px 14px}
+.qform{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;background:var(--sunk);border-radius:14px;padding:10px}.qform .field{flex:1 1 140px;margin:0}
+.chatrow{all:unset;cursor:pointer}
+/* calendario */
+.calhd{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.cal .dh{text-align:center;font-size:12px;color:var(--muted);font-weight:700;padding:4px 0}
+.dd{aspect-ratio:1;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;font-weight:700;cursor:pointer}
+.dd:disabled{opacity:.3;cursor:default}.dd[aria-pressed="true"]{background:var(--aji);color:var(--aji-ink);border-color:var(--aji)}
+.chip small{opacity:.7;font-weight:500;margin-left:4px}
+.totbox{display:flex;justify-content:space-between;align-items:center;background:var(--sunk);border-radius:14px;padding:12px 14px;margin:12px 0}
+.totbox b{font-family:var(--font-display);font-size:22px}
+/* urgencias */
+.urg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ucard{border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.uh{display:flex;gap:12px;align-items:center}.uh .ic{width:46px;height:46px;border-radius:14px;background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad);display:grid;place-items:center;flex:none}
+.urow{display:flex;gap:10px;align-items:center}.urow .av{width:40px;height:40px}
+.cal{max-width:420px;margin-left:auto;margin-right:auto}
+.dd{aspect-ratio:auto;height:42px}
+.chathd{padding-right:60px}
+
 </style>
 
 <header class="top"><div class="wrap">
   <button class="logo sd" id="home" aria-label="SaveDay, inicio"><svg viewBox="20 -1344 7747 1760" aria-hidden="true"><path fill="currentColor" d="M581 -1344Q706 -1344 802.5 -1316.5Q899 -1289 958.0 -1258.5Q1017 -1228 1030 -1218L864 -938Q848 -951 809.0 -973.0Q770 -995 719.5 -1012.5Q669 -1030 619 -1030Q555 -1030 514.5 -1009.5Q474 -989 474 -946Q474 -916 496.0 -892.0Q518 -868 566.5 -844.0Q615 -820 695 -792Q770 -766 834.5 -729.0Q899 -692 947.0 -641.0Q995 -590 1022.5 -524.0Q1050 -458 1050 -375Q1050 -269 1006.5 -193.5Q963 -118 889.5 -70.0Q816 -22 724.0 1.0Q632 24 536 24Q394 24 282.5 -7.5Q171 -39 102.5 -76.0Q34 -113 20 -127L191 -418Q202 -409 238.0 -389.0Q274 -369 324.5 -347.0Q375 -325 431.0 -310.0Q487 -295 537 -295Q613 -295 650.0 -320.5Q687 -346 687 -391Q687 -424 664.0 -450.5Q641 -477 589.0 -503.5Q537 -530 450 -563Q364 -596 288.5 -645.5Q213 -695 165.5 -773.0Q118 -851 118 -967Q118 -1084 183.5 -1168.5Q249 -1253 355.0 -1298.5Q461 -1344 581 -1344Z M1828 0V-123Q1818 -104 1783.0 -68.5Q1748 -33 1690.5 -4.5Q1633 24 1556 24Q1434 24 1345.0 -36.0Q1256 -96 1207.5 -195.0Q1159 -294 1159 -410Q1159 -526 1207.5 -625.0Q1256 -724 1345.0 -784.5Q1434 -845 1556 -845Q1629 -845 1683.5 -823.0Q1738 -801 1773.5 -771.0Q1809 -741 1824 -714V-821H2176V0ZM1506 -410Q1506 -366 1527.0 -329.5Q1548 -293 1584.0 -272.0Q1620 -251 1666 -251Q1712 -251 1747.5 -272.0Q1783 -293 1803.5 -329.5Q1824 -366 1824 -410Q1824 -454 1803.5 -490.5Q1783 -527 1747.5 -548.5Q1712 -570 1666 -570Q1620 -570 1584.0 -548.5Q1548 -527 1527.0 -490.5Q1506 -454 1506 -410Z M2262 -821H2641L2812 -320L2984 -821H3361L3020 0H2605Z M3741 -339Q3745 -306 3767.5 -281.5Q3790 -257 3827.5 -243.5Q3865 -230 3916 -230Q3966 -230 4010.0 -237.5Q4054 -245 4088.5 -258.0Q4123 -271 4143 -287L4274 -67Q4252 -48 4208.0 -27.0Q4164 -6 4087.5 9.0Q4011 24 3892 24Q3754 24 3644.0 -25.0Q3534 -74 3470.0 -172.5Q3406 -271 3406 -419Q3406 -539 3460.0 -635.5Q3514 -732 3616.0 -788.5Q3718 -845 3863 -845Q4002 -845 4104.0 -796.5Q4206 -748 4261.0 -650.0Q4316 -552 4316 -402Q4316 -394 4315.5 -370.0Q4315 -346 4313 -339ZM3983 -499Q3982 -532 3968.5 -558.0Q3955 -584 3930.0 -599.0Q3905 -614 3869 -614Q3834 -614 3807.0 -600.0Q3780 -586 3765.0 -560.5Q3750 -535 3748 -499Z M4442 -1320H4872Q5083 -1320 5222.5 -1235.5Q5362 -1151 5432.0 -1002.0Q5502 -853 5502 -661Q5502 -468 5432.0 -319.0Q5362 -170 5222.5 -85.0Q5083 0 4872 0H4442ZM4790 -1013V-307H4841Q4937 -307 5001.5 -353.5Q5066 -400 5099.5 -480.0Q5133 -560 5133 -659Q5133 -759 5100.0 -839.0Q5067 -919 5002.0 -966.0Q4937 -1013 4841 -1013Z M6272 0V-123Q6262 -104 6227.0 -68.5Q6192 -33 6134.5 -4.5Q6077 24 6000 24Q5878 24 5789.0 -36.0Q5700 -96 5651.5 -195.0Q5603 -294 5603 -410Q5603 -526 5651.5 -625.0Q5700 -724 5789.0 -784.5Q5878 -845 6000 -845Q6073 -845 6127.5 -823.0Q6182 -801 6217.5 -771.0Q6253 -741 6268 -714V-821H6620V0ZM5950 -410Q5950 -366 5971.0 -329.5Q5992 -293 6028.0 -272.0Q6064 -251 6110 -251Q6156 -251 6191.5 -272.0Q6227 -293 6247.5 -329.5Q6268 -366 6268 -410Q6268 -454 6247.5 -490.5Q6227 -527 6191.5 -548.5Q6156 -570 6110 -570Q6064 -570 6028.0 -548.5Q5992 -527 5971.0 -490.5Q5950 -454 5950 -410Z M7220 -304 7421 -821H7767L7198 416H6845L7036 0L6692 -821H7043Z"/></svg></button>
   <span class="tag-demo" id="modeTag">Demo</span>
   <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+  <button class="themebtn bellbtn" id="bellBtn" type="button" aria-label="Notificaciones"></button>
   <button class="themebtn" id="themeBtn" type="button" aria-label="Cambiar a modo claro"></button>
   <button class="wallet" id="wallet" hidden aria-label="Mis contactos disponibles"></button>
 </div></header>
@@ -827,7 +939,7 @@ window.SAVEDAY_CONFIG = {
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.SAVEDAY_CONFIG;
-  const KEY = 'saveday.demo.v4';
+  const KEY = 'saveday.demo.v5';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -1107,6 +1219,149 @@ window.SAVEDAY_CONFIG = {
     async getSafety() { return DB.safety },
     async endSafety() { DB.safety = null; save() }
   };
+  // ==== v6 demo ====
+  // Chat, cotizaciones, reservas, solicitudes, trabajos y notificaciones (modo demo, en este navegador).
+  const hhmm = ts => new Date(ts).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+  const cuando = ts => { const d = (Date.now() - ts) / 864e5; return d < 1 ? hhmm(ts) : d < 2 ? 'ayer' : new Date(ts).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }); };
+  const svcByProv = pid => DB.services.find(s => s.providerId === pid);
+  const proteger = t => (window.protegerTexto ? window.protegerTexto(t) : { texto: t, oculto: false });
+  const personaSvc = s => s && ({ id: s.providerId, name: s.name, seed: s.seed, g: s.g, age: s.age, formacion: s.formacion, sub: s.sub });
+  const otroCliente = c => { const u = Object.values(DB.users).find(x => x.id === c.clientId) || DB.fans.find(f => f.id === c.clientId) || c.clientInfo || {};
+    return { id: c.clientId, name: u.name || 'Cliente', seed: u.seed || 1, g: u.g || 'x', age: u.age || 30, sub: c.needSub ? 'Solicitud: ' + c.needSub : 'Cliente' }; };
+  const esSeed = pid => !Object.values(DB.users).some(u => u.id === pid);
+  const notificar = (uid, n) => { (DB.notis ||= []).unshift({ id: uid_(), uid, ts: Date.now(), read: false, ...n }); };
+  const uid_ = () => uid();
+  const pushMsg = (c, from, kind, text, data) => { const m = { id: uid(), from, kind, text, data, ts: Date.now() }; c.msgs.push(m); c.updated = m.ts; return m; };
+
+  function v6seed(){
+    if (DB.chats) return;
+    const now = Date.now(), h = 36e5;
+    DB.chats = []; DB.needs = []; DB.bookings = []; DB.works = []; DB.likes = {}; DB.notis = [];
+    const W = [['p17','Limpieza profunda post mudanza: cocina, baños y ventanas',3],['p15','Cambio de grifería y sellado del lavadero',5],['p14','Tablero nuevo con llaves térmicas y diferencial',8],
+      ['p23','Sala pintada en dos colores con empaste',20],['p29','Basta y entallado de terno para graduación',26],['p27','Lavado y encerado de camioneta en cochera',30],
+      ['p28','Maqueta del sistema solar para 3.º de primaria',40],['p21','Uñas acrílicas con diseño francés',46],['p26','Mudanza de departamento en 3 horas',52],['p19','Menú de la semana: ají de gallina, seco y causa',60]];
+    W.forEach(([pid, title, hh], i) => { const s = svcByProv(pid); if (s) DB.works.push({ id: 'w' + i, serviceId: s.id, providerId: pid, cat: s.cat, title, img: null, ts: now - hh * h, likes: 12 + (i * 7) % 40 }); });
+    // Cliente demo: una conversación con cotización pendiente
+    const m = svcByProv('p17');
+    if (m) { const c = { id: 'chat1', clientId: 'demo-cliente', providerId: 'p17', serviceId: m.id, msgs: [], read: {}, updated: now - 2 * h };
+      c.msgs.push({ id: 'm1', from: 'demo-cliente', kind: 'text', text: 'Hola Marleny, necesito limpieza de un departamento de 2 cuartos este sábado.', ts: now - 3 * h });
+      c.msgs.push({ id: 'm2', from: 'p17', kind: 'text', text: '¡Hola! Claro, el sábado tengo la mañana libre. Te mando la cotización.', ts: now - 2.5 * h });
+      c.msgs.push({ id: 'm3', from: 'p17', kind: 'quote', data: { amount: 120, detail: 'Limpieza profunda de 2 cuartos, sala, cocina y baño. Llevo mis productos. 5 horas.', status: 'pendiente' }, ts: now - 2 * h });
+      DB.chats.push(c); notificar('demo-cliente', { icon: 'quote', title: 'Nueva cotización de Marleny', text: 'S/ 120 · Limpieza profunda', chatId: 'chat1' }); }
+    // Proveedor demo: un cliente que escribió y una solicitud abierta para cotizar
+    const l = svcByProv('demo-proveedor');
+    if (l) { const c = { id: 'chat2', clientId: 'c1', providerId: 'demo-proveedor', serviceId: l.id, msgs: [], read: {}, updated: now - h };
+      c.msgs.push({ id: 'm4', from: 'c1', kind: 'text', text: 'Hola Luis, quiero un ropero de melamina de 2 m para el dormitorio. ¿Cuánto saldría?', ts: now - h });
+      DB.chats.push(c); notificar('demo-proveedor', { icon: 'chat', title: 'Andrés te escribió', text: 'Ropero de melamina de 2 m', chatId: 'chat2' }); }
+    DB.needs.push({ id: 'n1', clientId: 'c2', clientInfo: { name: 'Lucía Prado', seed: 3202, g: 'f', age: 24 }, cat: 'construccion', sub: 'Carpintería', desc: 'Se salió la bisagra de la puerta del closet y la puerta no cierra.', budget: 'Hasta S/ 50', when: 'Esta semana', urgent: false, dist: 'Surquillo', ts: now - 5 * h, status: 'abierta' });
+    DB.needs.push({ id: 'n2', clientId: 'c3', clientInfo: { name: 'Mario Huerta', seed: 3303, g: 'm', age: 41 }, cat: 'construccion', sub: 'Electricista', desc: 'Salta la llave cuando prendo la terma.', budget: 'A convenir', when: 'Hoy, es urgente', urgent: true, dist: 'Lince', ts: now - 2 * h, status: 'abierta' });
+    save();
+  }
+  v6seed();
+
+  function chatView(c, u){
+    const iAmProvider = c.providerId === u.id;
+    const s = DB.services.find(x => x.id === c.serviceId);
+    const other = iAmProvider ? otroCliente(c) : personaSvc(s);
+    return { id: c.id, serviceId: c.serviceId, iAmProvider, other, urgent: !!c.urgent,
+      msgs: c.msgs.map(m => ({ id: m.id, mine: m.from === u.id, kind: m.kind, text: m.text, data: m.kind === 'booking' ? (DB.bookings.find(b => b.id === m.data.id) || m.data) : m.data, time: hhmm(m.ts) })) };
+  }
+  const misChats = u => DB.chats.filter(c => c.clientId === u.id || c.providerId === u.id);
+  const noLeidos = (c, u) => c.msgs.filter(m => m.from !== u.id && m.ts > ((c.read || {})[u.id] || 0)).length;
+  function autoRespuesta(c){
+    if (!esSeed(c.providerId)) return;
+    const s = DB.services.find(x => x.id === c.serviceId); if (!s) return;
+    const delCliente = c.msgs.filter(m => m.from === c.clientId && m.kind === 'text').length;
+    setTimeout(() => {
+      if (delCliente === 1) pushMsg(c, c.providerId, 'text', c.urgent ? `¡Hola! Sí, puedo ir hoy. Estoy ${Math.round(5 + Math.random() * 20)} minutos lejos. ¿En qué distrito estás?` : `¡Hola! Gracias por escribir. ¿Para qué día lo necesitas y en qué distrito?`);
+      else if (delCliente === 2) { const monto = /hora/.test(s.unit) ? s.price * 3 : s.price;
+        pushMsg(c, c.providerId, 'text', 'Perfecto, te paso mi cotización:');
+        pushMsg(c, c.providerId, 'quote', null, { amount: monto, detail: `${s.sub}${/hora/.test(s.unit) ? ' · 3 horas' : ''}. Incluye movilidad en Lima.`, status: 'pendiente' });
+        notificar(c.clientId, { icon: 'quote', title: `Nueva cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${s.sub}`, chatId: c.id }); }
+      else pushMsg(c, c.providerId, 'text', 'Anotado 👍 Cualquier duda me escribes por aquí.');
+      save();
+    }, 1500);
+  }
+
+  Object.assign(window.API, {
+    async unreadCount() { const u = me(); if (!u) return { msgs: 0, notis: 0 };
+      return { msgs: misChats(u).reduce((a, c) => a + noLeidos(c, u), 0), notis: (DB.notis || []).filter(n => n.uid === u.id && !n.read).length }; },
+    async listChats() { const u = need();
+      return misChats(u).sort((a, b) => (b.updated || 0) - (a.updated || 0)).map(c => { const v = chatView(c, u); const lm = c.msgs[c.msgs.length - 1];
+        return { id: c.id, other: v.other, unread: noLeidos(c, u), when: lm ? cuando(lm.ts) : '', last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'system' ? lm.text : (lm.from === u.id ? 'Tú: ' : '') + lm.text }; }); },
+    async openChat(serviceId) { const u = need(); const s = DB.services.find(x => x.id === serviceId);
+      if (s.providerId === u.id) throw new Error('Este es tu propio anuncio');
+      let c = DB.chats.find(x => x.clientId === u.id && x.serviceId === serviceId && !x.needId);
+      if (!c) { c = { id: uid(), clientId: u.id, providerId: s.providerId, serviceId, msgs: [], read: {}, updated: Date.now() }; DB.chats.push(c); save(); }
+      return c.id; },
+    async getChat(id) { const u = need(); const c = DB.chats.find(x => x.id === id); if (!c) return null;
+      (c.read ||= {})[u.id] = Date.now(); save(); return chatView(c, u); },
+    async sendMessage(id, text) { const u = need(); const c = DB.chats.find(x => x.id === id); const p = proteger(text);
+      if (/urgente/i.test(text) && c.clientId === u.id) c.urgent = true;
+      pushMsg(c, u.id, 'text', p.texto);
+      if (p.oculto) pushMsg(c, 'sistema', 'system', 'SaveDay ocultó un dato de contacto. Para compartir el WhatsApp se usa 1 contacto del plan.');
+      const otro = c.clientId === u.id ? c.providerId : c.clientId;
+      if (!esSeed(otro)) notificar(otro, { icon: 'chat', title: `Nuevo mensaje de ${u.name.split(' ')[0]}`, text: p.texto.slice(0, 60), chatId: c.id });
+      save(); if (c.clientId === u.id) autoRespuesta(c); return { oculto: p.oculto }; },
+    async sendQuote(id, q) { const u = need(); const c = DB.chats.find(x => x.id === id);
+      pushMsg(c, u.id, 'quote', null, { amount: +q.amount, detail: q.detail, status: 'pendiente' });
+      notificar(c.clientId, { icon: 'quote', title: `Nueva cotización de ${u.name.split(' ')[0]}`, text: `S/ ${q.amount}`, chatId: c.id });
+      if (c.needId) { const n = DB.needs.find(x => x.id === c.needId); if (n) n.quotes = (n.quotes || 0) + 1; }
+      save(); },
+    async answerQuote(chatId, msgId, ok) { const c = DB.chats.find(x => x.id === chatId); const m = c.msgs.find(x => x.id === msgId);
+      m.data.status = ok ? 'aceptada' : 'rechazada'; pushMsg(c, 'sistema', 'system', ok ? 'Cotización aceptada. Elige la fecha para reservar.' : 'La cotización no fue aceptada.'); save(); },
+    async createBooking(b) { const u = need(); const s = DB.services.find(x => x.id === b.serviceId);
+      let chatId = b.chatId; if (!chatId) chatId = await API.openChat(b.serviceId);
+      const c = DB.chats.find(x => x.id === chatId);
+      const bk = { id: uid(), chatId, clientId: u.id, providerId: s.providerId, serviceId: s.id, date: b.date, slot: b.slot, hours: b.hours, desc: b.desc, total: b.total, status: 'pendiente', ts: Date.now() };
+      DB.bookings.push(bk); pushMsg(c, u.id, 'booking', null, { id: bk.id });
+      if (esSeed(s.providerId)) setTimeout(() => { bk.status = 'confirmada'; pushMsg(c, s.providerId, 'text', `¡Listo! Confirmo para el ${b.date.split('-').reverse().join('/')} en la ${b.slot.toLowerCase()}. Nos vemos.`);
+        notificar(u.id, { icon: 'cal', title: `${s.name.split(' ')[0]} confirmó tu reserva`, text: `${b.slot} · S/ ${b.total}`, chatId }); save(); }, 3000);
+      else notificar(s.providerId, { icon: 'cal', title: 'Nueva reserva', text: `${u.name} · ${b.date} · ${b.slot}`, chatId });
+      save(); return { id: bk.id, chatId }; },
+    async updateBooking(id, status) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b) return; b.status = status;
+      const c = DB.chats.find(x => x.id === b.chatId); if (c) pushMsg(c, 'sistema', 'system', status === 'confirmada' ? 'Reserva confirmada.' : 'La reserva no se pudo atender. Elige otra fecha.');
+      notificar(b.clientId === u.id ? b.providerId : b.clientId, { icon: 'cal', title: status === 'confirmada' ? 'Reserva confirmada' : 'Reserva no disponible', text: b.date + ' · ' + b.slot, chatId: b.chatId }); save(); },
+    async myBookings() { const u = need();
+      return DB.bookings.filter(b => b.clientId === u.id || b.providerId === u.id).sort((a, b) => a.date.localeCompare(b.date)).map(b => { const c = DB.chats.find(x => x.id === b.chatId);
+        return { ...b, other: b.clientId === u.id ? personaSvc(DB.services.find(x => x.id === b.serviceId)) : otroCliente(c || { clientId: b.clientId }) }; }); },
+    async createNeed(n) { const u = need();
+      const nd = { id: uid(), clientId: u.id, ...n, photo: n.photo ? '(foto)' : null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0 };
+      DB.needs.unshift(nd); save();
+      const cands = DB.services.filter(s => s.active && s.cat === n.cat && s.providerId !== u.id && esSeed(s.providerId)).sort((a, b) => (a.sub === n.sub ? -1 : 0) - (b.sub === n.sub ? -1 : 0)).slice(0, 2);
+      cands.forEach((s, k) => setTimeout(() => {
+        const c = { id: uid(), clientId: u.id, providerId: s.providerId, serviceId: s.id, needId: nd.id, needSub: n.sub, urgent: n.urgent, msgs: [], read: {}, updated: Date.now() };
+        DB.chats.push(c);
+        pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.when}`);
+        pushMsg(c, s.providerId, 'text', `Hola, vi tu solicitud. ${n.urgent ? 'Puedo ir hoy mismo.' : 'Tengo disponibilidad esta semana.'}`);
+        const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * (k ? 1.1 : 1));
+        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: `${n.sub}. Reviso el problema y te confirmo si hace falta material.`, status: 'pendiente' });
+        nd.quotes = (nd.quotes || 0) + 1;
+        notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id });
+        save(); }, 2500 + k * 2500));
+      return nd.id; },
+    async myNeeds() { const u = need(); return DB.needs.filter(n => n.clientId === u.id); },
+    async openNeeds() { const u = need(); const cats = new Set(DB.services.filter(s => s.providerId === u.id).map(s => s.cat));
+      return DB.needs.filter(n => n.status === 'abierta' && n.clientId !== u.id && cats.has(n.cat)); },
+    async chatForNeed(needId) { const u = need(); const n = DB.needs.find(x => x.id === needId);
+      const s = DB.services.find(x => x.providerId === u.id && x.cat === n.cat) || DB.services.find(x => x.providerId === u.id);
+      let c = DB.chats.find(x => x.needId === needId && x.providerId === u.id);
+      if (!c) { c = { id: uid(), clientId: n.clientId, clientInfo: n.clientInfo, providerId: u.id, serviceId: s.id, needId, needSub: n.sub, urgent: n.urgent, msgs: [], read: {}, updated: Date.now() };
+        pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.desc}`); DB.chats.push(c); save(); }
+      return c.id; },
+    async listWorks(serviceId) { const u = me();
+      return DB.works.filter(w => !serviceId || w.serviceId === serviceId).sort((a, b) => b.ts - a.ts)
+        .map(w => ({ ...w, img: w.img || files['work' + w.id] || null, when: cuando(w.ts), liked: !!(u && (DB.likes[w.id] || []).includes(u.id)), likes: (w.likes || 0) + (DB.likes[w.id] || []).length })); },
+    async addWork({ title, img }) { const u = need(); const s = DB.services.find(x => x.providerId === u.id); if (!s) throw new Error('Primero publica tu anuncio');
+      const w = { id: uid(), serviceId: s.id, providerId: u.id, cat: s.cat, title, img: null, ts: Date.now(), likes: 0 };
+      if (img) files['work' + w.id] = img; DB.works.unshift(w); save(); },
+    async likeWork(id) { const u = need(); const l = (DB.likes[id] ||= []); const i = l.indexOf(u.id); if (i >= 0) l.splice(i, 1); else l.push(u.id); save();
+      const w = DB.works.find(x => x.id === id); return { liked: i < 0, likes: (w.likes || 0) + l.length }; },
+    async notifications() { const u = need(); return (DB.notis || []).filter(n => n.uid === u.id).slice(0, 30).map(n => ({ ...n, when: cuando(n.ts) })); },
+    async markNotificationsRead() { const u = me(); if (!u) return; (DB.notis || []).forEach(n => { if (n.uid === u.id) n.read = true; }); save(); }
+  });
+  const _reset = window.API.reset; window.API.reset = async () => { await _reset(); v6seed(); };
+  // ==== /v6 demo ====
 })();
 
 // SaveDay · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.SAVEDAY_CONFIG.
@@ -1250,9 +1505,11 @@ async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API
 function renderNav(){
   const u = S.user;
   $('#tabs').innerHTML = [
-    ['inicio', I('home'), 'Inicio'], ['descubrir', I('compass'), 'Descubrir'], ['guardados', I('heart'), 'Guardados'], ['planes', I('key'), 'Planes'],
-    ['cuenta', u ? `<span class="me">${avatar(u)}</span>` : I('user'), u ? esc(u.name.split(' ')[0]) : 'Ingresar']
-  ].map(([v, ic, l]) => `<button data-view="${v}" aria-current="${S.view===v}">${ic}<span>${l}</span>${v==='guardados'&&S.favs.length?`<span class="dot">${S.favs.length}</span>`:''}</button>`).join('');
+    ['inicio', I('home'), 'Inicio'], ['buscar', I('search'), 'Buscar'], ['mensajes', I('chat'), 'Mensajes'], ['guardados', I('heart'), 'Guardados'],
+    ['cuenta', u ? `<span class="me">${avatar(u)}</span>` : I('user'), u ? 'Perfil' : 'Ingresar']
+  ].map(([v, ic, l]) => `<button data-view="${v}" aria-current="${S.view===v}">${ic}<span>${l}</span>${v==='guardados'&&S.favs.length?`<span class="dot">${S.favs.length}</span>`:''}${v==='mensajes'&&S.unread?.msgs?`<span class="dot">${S.unread.msgs}</span>`:''}</button>`).join('');
+  const bb = $('#bellBtn'); if (bb) { bb.innerHTML = I('bell') + (S.unread?.notis ? `<span class="dot">${S.unread.notis}</span>` : ''); bb.onclick = abrirNotis; }
+  contarNoLeidos().then(n => { const k = JSON.stringify(n || {}); if (k !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } });
   $$('#tabs button').forEach(b => b.onclick = () => go(b.dataset.view));
   $('#wallet').innerHTML = u ? `<span class="k">${I('key')}</span>${S.wallet.credits}<span class="lbl2">&nbsp;${S.wallet.credits===1?'contacto':'contactos'}</span>` : '';
   $('#wallet').hidden = !u;
@@ -1292,7 +1549,7 @@ function bindCards(root = document){
 }
 const FILTERS = [['online','En línea ahora','eye'],['oro','Nivel Oro','crown'],['rapido','Responde rápido','bolt'],['top','Mejor valorados','star'],['barato','Más económicos','key'],['video','Con video','play']];
 VIEWS.inicio = async function(){
-  S.services = await API.listServices();
+  [S.services, S.works] = await Promise.all([API.listServices(), API.listWorks().catch(() => [])]);
   drawInicio();
 };
 function drawInicio(){
@@ -1321,6 +1578,10 @@ function drawInicio(){
     <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Cita segura</span></div>
   </section>
   ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
+  <div class="quick">
+    <button class="qcard urgent" id="gourg"><span class="ic">${I('sos')}</span><span><b>Urgencias hoy</b><small>Cerrajero, fuga de agua, corto circuito</small></span></button>
+    <button class="qcard" id="gopub"><span class="ic">${I('send')}</span><span><b>Publica lo que necesitas</b><small>Recibe cotizaciones en el chat</small></span></button>
+    <button class="qcard" id="gomap"><span class="ic">${I('map')}</span><span><b>Cerca de ti</b><small>Mira quién está en tu distrito</small></span></button></div>
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
   <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span>${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
   ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
@@ -1328,11 +1589,17 @@ function drawInicio(){
   <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
   ${formLegend(S.form)}
   <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}</div>
-  ${!filtering ? `<div class="section-h"><h2>Top de la semana</h2><small>Por nota y número de reseñas</small></div>
-    <div class="rank">${top.map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+1}</span>${av(s)}<span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<br>${lvlBadge(nivel(s))}</span></button>`).join('')}</div>` : ''}
+  ${!filtering && (S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
+  ${!filtering ? `<div class="section-h"><h2>${I('trophy')} Top de la semana</h2><small>Por nota y número de reseñas</small></div>${podio(top)}
+    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<br>${lvlBadge(nivel(s))}</span></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
-  ${legal()}`;
+  ${legal()}
+  <button class="fab" id="fab" aria-label="Publicar necesidad">${I('plus')}<span>Publicar</span></button>`;
+  $('#gourg').onclick = () => go('urgencias'); $('#gopub').onclick = () => publicarNecesidad(); $('#gomap').onclick = () => { S.modo = 'mapa'; go('buscar'); };
+  $('#fab').onclick = () => publicarNecesidad();
+  { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
+  bindPosts($('#app'));
   let k = 0; rotTimer = setInterval(() => { const r = $('#rot'); if (!r) return clearInterval(rotTimer); k = (k+1) % ROT.length; [...r.children].forEach((x,i)=>{ x.classList.toggle('on', i===k); if (i===k) x.removeAttribute('aria-hidden'); else x.setAttribute('aria-hidden','true'); }); }, 2400);
   const q = $('#q'); q.oninput = e => { S.q = e.target.value; const p = q.selectionStart; drawInicio(); const n = $('#q'); n.focus(); n.setSelectionRange(p,p); };
   $('#dist').onchange = e => { S.dist = e.target.value; drawInicio(); };
@@ -1351,7 +1618,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-act]
 // ---------------- Modal ----------------
 function openModal(html, cat){ $('#modal').innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" ${cat?`data-cat="${cat}"`:''}><button class="x" aria-label="Cerrar">${I('x')}</button>${html}</div></div>`;
   const sc = $('.scrim'); sc.onclick = e => { if (e.target === sc) close(); }; $$('.x').forEach(x => x.onclick = close); }
-function close(){ if (typeof stopCam === 'function') stopCam(); if (typeof payPoll !== 'undefined') clearInterval(payPoll); $('#modal').innerHTML = ''; }
+function close(){ if (typeof stopCam === 'function') stopCam(); try { clearInterval(chatPoll); } catch (e) {} if (typeof payPoll !== 'undefined') clearInterval(payPoll); $('#modal').innerHTML = ''; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
 // ---------------- Perfil ----------------
@@ -1359,7 +1626,7 @@ async function perfil(s){
   if (!s) return;
   API.addView(s.id);
   const c = catOf(s.cat); const lv = nivel(s);
-  const [ct, revs] = await Promise.all([API.getContact(s.providerId), API.reviews(s.providerId)]);
+  const [ct, revs, wks] = await Promise.all([API.getContact(s.providerId), API.reviews(s.providerId), API.listWorks(s.id).catch(() => [])]);
   const pct = k => s.n ? Math.round((s.tags?.[k]||0) / s.n * 100) : 0;
   const fav = S.favs.includes(s.id);
   openModal(`
@@ -1373,11 +1640,12 @@ async function perfil(s){
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px">${fstars(s,true)}${formChip(s)}</div></div>
       </div>
       <div class="stat-row">
-        <div><b>${s.n?s.rating.toFixed(1):'—'}</b><span>Nota (${s.n} reseñas)</span></div>
-        <div><b>${s.n?pct('rapido')+'%':'—'}</b><span>Dicen que responde rápido</span></div>
-        <div><b>${s.n?pct('puntual')+'%':'—'}</b><span>Dicen que es puntual</span></div>
-        <div><b>${s.views||0}</b><span>Visitas al perfil</span></div>
+        <div><b>${s.n?Math.round(s.rating/5*100)+'%':'—'}</b><span>Satisfacción (${s.n} reseñas)</span></div>
+        <div><b>${s.n?'+'+Math.round(s.n*1.4):'—'}</b><span>Trabajos hechos</span></div>
+        <div><b>${s.n?pct('rapido')+'%':'—'}</b><span>Responde rápido</span></div>
+        <div><b>S/ ${s.price}</b><span>Desde, por ${esc(s.unit)}</span></div>
       </div>
+      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="note">${I('pin')} ${distTxt(s)}</span>${s.respMin?`<span class="note">${I('clock')} Responde en ~${s.respMin} min</span>`:''}</div>
       <h3 style="font-size:20px;margin-top:14px">${esc(s.title)}</h3>
       <p style="margin:8px 0 0">${esc(s.desc)}</p>
       ${s.video?`<div class="block"><h4>Video de presentación</h4><video class="video" src="${esc(s.video)}" controls playsinline></video></div>`:''}
@@ -1393,7 +1661,8 @@ async function perfil(s){
         ${s.sub==='Niñera'?`<div class="alert" style="margin:6px 0"><b>Cuidado de niños:</b> exigimos CUL sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
         <div>${I('doc')} CUL sin antecedentes${s.culVence?` · vence en ${Math.max(0,daysTo(s.culVence))} días`:''}</div>
         ${s.colegiatura?`<div>${I('verified')} ${esc(s.colegiatura)}</div>`:`<div>${I('shield')} Cita segura disponible</div>`}</div></div>
-      <div class="block"><h4>Reseñas</h4>${revs.length?revs.slice(0,6).map(r=>`<div class="rev"><div class="h"><b style="color:var(--fg)">${esc(r.author)}</b><span>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)} · ${esc(r.date)}</span></div>${r.comment?esc(r.comment):''}<div class="badges">${(r.tags||[]).filter(t=>TAGS[t]).map(t=>bdg(TAGS[t])).join('')}</div></div>`).join(''):'<span class="note">Aún no tiene reseñas.</span>'}</div>
+      ${wks.length ? `<div class="block"><h4>Fotos de trabajos anteriores</h4><div class="hscroll thumbs">${wks.map(w=>`<figure class="wthumb">${trabajoImg(w)}<figcaption>${esc(w.title)}</figcaption></figure>`).join('')}</div></div>` : ''}
+      <div class="block"><h4>Reseñas</h4>${revs.length?'<div class="hscroll revs">'+revs.slice(0,6).map(r=>`<div class="rev"><div class="h"><b style="color:var(--fg)">${esc(r.author)}</b><span>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)} · ${esc(r.date)}</span></div>${r.comment?esc(r.comment):''}<div class="badges">${(r.tags||[]).filter(t=>TAGS[t]).map(t=>bdg(TAGS[t])).join('')}</div></div>`).join('')+'</div>':'<span class="note">Aún no tiene reseñas.</span>'}</div>
       <div class="row" style="margin-top:12px"><button class="btn line sm" id="pfav">${I('heart')} ${fav?'Guardado':'Guardar'}</button><button class="btn line sm" id="prep">${I('flag')} Reportar</button></div>
     </div>
     <div class="cta" id="cta"></div>`, s.cat);
@@ -1403,6 +1672,14 @@ async function perfil(s){
 }
 const waLink = (num, s) => `https://wa.me/51${String(num).replace(/\D/g,'').slice(-9)}?text=${encodeURIComponent(`Hola ${s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0]}, te vi en SaveDay (${s.sub}). ¿Tienes disponibilidad?`)}`;
 function drawCta(s, ct){
+  const box = $('#cta'); if (!box) return;
+  drawCta0(s, ct);
+  const mine = S.user && s.providerId === S.user.id;
+  if (!mine) box.insertAdjacentHTML('afterbegin', `<div class="cta2"><button class="btn line" id="pchat">${I('chat')} Chatear</button><button class="btn aji" id="pbook">${I('cal')} Reservar servicio</button></div>`);
+  const pc = $('#pchat'); if (pc) pc.onclick = () => abrirChatCon(s);
+  const pb = $('#pbook'); if (pb) pb.onclick = () => reservar(s);
+}
+function drawCta0(s, ct){
   const box = $('#cta'); if (!box) return;
   if (ct.unlocked) {
     box.innerHTML = `<div class="contact-open grow"><span class="lbl">WhatsApp de ${esc(s.name.split(' ')[0])}</span><span class="num">${esc(ct.whatsapp)}</span><span class="note" style="overflow-wrap:anywhere">${esc(ct.email)}</span></div>
@@ -1674,6 +1951,7 @@ async function panelCliente(){
         <div class="row"><input id="tn" placeholder="Nombre" value="${esc(tc.name||'')}" aria-label="Nombre del contacto"><input id="tp" placeholder="9XX XXX XXX" inputmode="tel" value="${esc(tc.phone||'')}" aria-label="Celular del contacto"></div>
         <button class="btn sm ghost" id="ts" style="align-self:flex-start">Guardar</button></div>
     </div>
+    <div id="misres"></div>
     <div class="section-h"><h2>Mis contactos</h2><small>${unl.length} desbloqueados</small></div>
     ${unl.length ? `<div class="list">${unl.map(x=>{ const s=x.service; if(!s) return ''; return `<div class="row-item" data-cat="${s.cat}">${av(s)}<div class="info"><b>${esc(s.name)}</b> ${lvlBadge(nivel(s))}<br><span class="note">${esc(s.sub)} · desbloqueado ${esc(x.date)}</span></div>
       <div class="row" style="flex:0 1 auto"><button class="btn sm wa" data-ver="${s.id}">${I('wa')} Ver contacto</button>${x.reviewed?'<span class="pill ok">Reseñado</span>':`<button class="btn sm ghost" data-rv="${s.id}">${I('star')} Calificar</button>`}</div></div>`; }).join('')}</div>`
@@ -1688,6 +1966,21 @@ async function panelCliente(){
   $$('[data-rv]').forEach(b => b.onclick = () => calificar(S.services.find(s => s.id === b.dataset.rv)));
   $('#bp').onclick = () => panelProveedor();
   bindFoot();
+  pintarReservasYSolicitudes(false);
+}
+async function pintarReservasYSolicitudes(soyProv){
+  const box = $('#misres'); if (!box) return;
+  const [bks, needs] = await Promise.all([API.myBookings(), soyProv ? API.openNeeds() : API.myNeeds()]);
+  const est = { pendiente:['','Por confirmar'], confirmada:['ok','Confirmada'], rechazada:['bad','No disponible'], cancelada:['bad','Cancelada'], hecha:['ok','Realizada'] };
+  box.innerHTML = `<div class="section-h"><h2>${I('cal')} ${soyProv ? 'Reservas de mis clientes' : 'Mis reservas'}</h2></div>
+    ${bks.length ? `<div class="list">${bks.map(b=>`<div class="row-item">${av(b.other)}<div class="info"><b>${esc(b.other.name)}</b> <span class="pill ${est[b.status][0]}">${est[b.status][1]}</span><br><span class="note">${esc(fechaLarga(b.date))} · ${esc(b.slot)} · ${soles(b.total)}</span></div><button class="btn sm ghost" data-rcid="${b.chatId}">${I('chat')} Chat</button></div>`).join('')}</div>` : `<div class="empty">${soyProv ? 'Cuando un cliente reserve, aparecerá aquí.' : 'Aún no reservas. Desde un perfil toca “Reservar servicio”.'}</div>`}
+    <div class="section-h"><h2>${I('send')} ${soyProv ? 'Solicitudes cerca de ti' : 'Mis solicitudes'}</h2>${soyProv ? '' : '<button class="link" id="nueva">Publicar necesidad</button>'}</div>
+    ${needs.length ? `<div class="list">${needs.map(n=>`<div class="row-item" data-cat="${n.cat}"><span class="ic-round">${I((catOf(n.cat)||{}).icon||'send')}</span><div class="info"><b>${esc(n.sub)}</b> ${n.urgent?'<span class="pill bad">Urgente</span>':''}<br><span class="note">${esc(n.desc)}</span><br><span class="note">${esc(n.dist)} · ${esc(n.budget)} · ${esc(n.when)}${soyProv?'':` · ${n.quotes||0} ${n.quotes===1?'cotización':'cotizaciones'}`}</span></div>
+      ${soyProv ? `<button class="btn sm aji" data-cot="${n.id}">${I('quote')} Cotizar</button>` : `<button class="btn sm ghost" data-vern="1">${I('chat')} Ver</button>`}</div>`).join('')}</div>` : `<div class="empty">${soyProv ? 'No hay solicitudes abiertas en tu categoría ahora.' : 'Publica lo que necesitas y recibe cotizaciones.'}</div>`}`;
+  box.querySelectorAll('[data-rcid]').forEach(b => b.onclick = () => abrirChat(b.dataset.rcid));
+  box.querySelectorAll('[data-vern]').forEach(b => b.onclick = () => go('mensajes'));
+  box.querySelectorAll('[data-cot]').forEach(b => b.onclick = run(async () => { const id = await API.chatForNeed(b.dataset.cot); await abrirChat(id); formCotizacion(id, () => abrirChat(id)); }));
+  const nv = $('#nueva'); if (nv) nv.onclick = () => publicarNecesidad();
 }
 function trusted(v){ try { if (v) localStorage.setItem('saveday.trusted', JSON.stringify(v)); return JSON.parse(localStorage.getItem('saveday.trusted')) || {}; } catch (e) { return v || {}; } }
 
@@ -1718,7 +2011,8 @@ async function panelProveedor(){
       <div class="kpi"><b style="color:${culD!==null&&culD<15?'var(--bad)':'inherit'}">${culD===null?'—':Math.max(0,culD)+' d'}</b><span>Para que venza tu CUL</span></div>
     </div>
     ${culD !== null && culD < 15 ? `<div class="alert bad" style="margin-top:10px">Tu CUL vence ${culD<=0?'hoy':'en '+culD+' días'}. Descarga uno nuevo en empleosperu.gob.pe y súbelo para no perder la insignia "CUL vigente".</div>` : ''}
-    <div class="section-h"><h2>Mis anuncios</h2></div>
+    <div id="misres"></div>
+    <div class="section-h"><h2>Mis anuncios</h2><button class="link" id="pubw2">${I('img')} Publicar un trabajo</button></div>
     <div class="list">${mine.map(s=>`<div class="row-item" data-cat="${s.cat}">${av(s)}<div class="info"><b>${esc(s.title)}</b><br><span class="note">${esc(s.sub)} · S/ ${s.price}/${esc(s.unit)} · ${s.views||0} visitas</span><br>
       <span class="pill ${s.active?'ok':'warn'}">${s.active?'Publicado':'Esperando verificación'}</span> ${s.boosted?'<span class="pill bad">Boost activo</span>':''} ${s.featured?'<span class="pill m">Destacado</span>':''}</div>
       ${s.active?`<div class="row" style="flex:0 1 auto">${C.IMPULSOS.map(p=>`<button class="btn sm ${p.id==='boost'?'aji':'ghost'}" data-imp="${p.id}" data-sid="${s.id}">${I(p.id==='boost'?'flame':'star')} ${esc(p.nombre)} · ${soles(p.precio)}</button>`).join('')}</div>`:''}</div>`).join('')}</div>
@@ -1735,6 +2029,8 @@ async function panelProveedor(){
   $$('[data-imp]').forEach(b => b.onclick = () => comprar(C.IMPULSOS.find(p => p.id === b.dataset.imp), b.dataset.sid));
   $$('[data-rc]').forEach(b => b.onclick = () => calificarCliente(fans.find(f => f.id === b.dataset.rc)));
   bindFoot();
+  { const pw = $('#pubw2'); if (pw) pw.onclick = publicarTrabajo; }
+  if (mine.length) pintarReservasYSolicitudes(true);
 }
 function calificarCliente(f){
   openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">¿Cómo fue ${esc(f.name.split(' ')[0])} como cliente?</h2>
@@ -2019,6 +2315,379 @@ function confetti(){
   let f = 0; (function step(){ ctx.clearRect(0,0,W,H); ps.forEach(p => { p.vy += .45; p.x += p.vx; p.y += p.vy; p.a += .2; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6); ctx.restore(); });
     if (++f < 90) requestAnimationFrame(step); else cv.remove(); })();
 }
+
+// ==== v6 ====
+// SaveDay v6: búsqueda con mapa, trabajos (feed), chat protegido con cotizaciones, reservas con calendario,
+// publicar necesidad, podio del Top y modo exprés (urgencias). Todo funciona en demo y en Supabase.
+
+// ---------- Ubicación aproximada por distrito ----------
+const GEO = {
+  'Miraflores':[-12.1211,-77.0297],'San Isidro':[-12.0970,-77.0365],'Barranco':[-12.1497,-77.0216],'Santiago de Surco':[-12.1459,-76.9915],'Surco':[-12.1459,-76.9915],
+  'San Borja':[-12.1080,-77.0025],'Jesús María':[-12.0780,-77.0450],'Pueblo Libre':[-12.0740,-77.0630],'San Miguel':[-12.0770,-77.0900],'Los Olivos':[-11.9700,-77.0700],
+  'La Molina':[-12.0790,-76.9420],'Chorrillos':[-12.1690,-77.0150],'Callao':[-12.0560,-77.1180],'Lince':[-12.0850,-77.0350],'Surquillo':[-12.1120,-77.0200],
+  'San Juan de Lurigancho':[-11.9800,-77.0000],'Comas':[-11.9330,-77.0500],'Cercado de Lima':[-12.0464,-77.0428],'Villa El Salvador':[-12.2130,-76.9370],
+  'Breña':[-12.0590,-77.0510],'Ate':[-12.0260,-76.9200],'La Victoria':[-12.0730,-77.0160],'Magdalena':[-12.0910,-77.0690],
+  'Arequipa · Cercado':[-16.3989,-71.5350],'Cusco · Wanchaq':[-13.5260,-71.9670],'Trujillo · Centro':[-8.1116,-79.0288]
+};
+const jit = (seed, k) => (((seed * (k ? 9301 : 4973) + 49297) % 233280) / 233280 - .5) * 0.012;
+function geoOf(s){ const g = GEO[s.dist]; if (!g) return null; return [g[0] + jit(s.seed||1, 0), g[1] + jit(s.seed||1, 1)]; }
+function kmEntre(a, b){ const R = 6371, r = x => x * Math.PI / 180; const dLa = r(b[0]-a[0]), dLo = r(b[1]-a[1]);
+  return 2 * R * Math.asin(Math.sqrt(Math.sin(dLa/2)**2 + Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2)); }
+function miLugar(){ return S.loc || GEO['Miraflores']; }
+function distTxt(s){ const g = geoOf(s); if (!g) return s.dist === 'Online' ? 'En línea' : esc(s.dist); const k = kmEntre(miLugar(), g); return k < 1 ? 'a menos de 1 km' : `a ${k < 10 ? k.toFixed(1) : Math.round(k)} km`; }
+function pedirUbicacion(after){
+  if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
+  navigator.geolocation.getCurrentPosition(p => { S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true; toast('Usando tu ubicación'); after && after(); },
+    () => toast('No pudimos obtener tu ubicación. Usamos Miraflores como referencia.'), { timeout: 8000 });
+}
+
+// ---------- Protección de datos de contacto en el chat ----------
+// Oculta teléfonos, correos, usuarios (@), enlaces y nombres de apps con su usuario. El servidor hace lo mismo.
+const NUM_PAL = '(?:cero|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)';
+function protegerTexto(t){
+  let x = String(t || ''), oculto = false;
+  const tapar = re => { x = x.replace(re, () => { oculto = true; return '[dato de contacto oculto]'; }); };
+  tapar(/(?:https?:\/\/|www\.)\S+|\b(?:wa\.me|t\.me|instagram\.com|facebook\.com|fb\.me|tiktok\.com|m\.me)\/?\S*/gi);
+  tapar(/[\w.+-]+\s*(?:@|\(at\)|\barroba\b)\s*[\w-]+\s*(?:\.|\bpunto\b)\s*[a-z]{2,}(?:\.[a-z]{2,})?/gi);
+  tapar(/\+?\d(?:[\s.\-()\/]*\d){6,}/g);
+  tapar(new RegExp('\\b' + NUM_PAL + '(?:[\\s,.-]+' + NUM_PAL + '){5,}\\b', 'gi'));
+  tapar(/\b(?:whats?app|whatsap|wsp|wasap|watsap|guasap|telegram|tlgm|insta(?:gram)?|ig|tik\s?tok|facebook|face|fb|signal|messenger)\b\s*(?:es|:|=|->|→|al|como)?\s*@?[\w.\-]{3,}/gi);
+  tapar(/@[\w.]{3,}/g);
+  return { texto: x, oculto };
+}
+window.protegerTexto = protegerTexto;
+
+// ---------- Íconos extra ----------
+Object.assign(P, {
+  chat:'<path d="M4 5h16v11H8l-4 4z"/>',
+  bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  map:'<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  send:'<path d="M4 12 20 4l-6 16-3-7z"/>',
+  bolt2:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-6-6-9 9"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  quote:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/>',
+  back:'<path d="m15 5-7 7 7 7"/>'
+});
+
+// ---------- Ilustración de trabajo (sin fotos de terceros) ----------
+function trabajoImg(w){
+  if (w.img) return `<img src="${esc(w.img)}" alt="${esc(w.title)}">`;
+  const c = catOf(w.cat) || CATS[0];
+  return `<svg viewBox="0 0 320 220" role="img" aria-label="${esc(w.title)}"><defs><linearGradient id="g${w.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.color}"/><stop offset="1" stop-color="#131416"/></linearGradient></defs>
+    <rect width="320" height="220" fill="url(#g${w.id})"/><rect x="0" y="0" width="160" height="220" fill="#000" opacity=".18"/>
+    <text x="16" y="28" fill="#fff" font-size="13" font-weight="700" font-family="sans-serif" opacity=".85">ANTES</text><text x="176" y="28" fill="#fff" font-size="13" font-weight="700" font-family="sans-serif" opacity=".85">DESPUÉS</text>
+    <g transform="translate(118 68) scale(3.5)" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".92">${P[c.icon]||''}</g></svg>`;
+}
+
+// ---------- Navegación inferior: Inicio, Buscar, Mensajes, Guardados, Perfil ----------
+async function contarNoLeidos(){ try { return S.user ? await API.unreadCount() : 0; } catch (e) { return 0; } }
+
+// ---------- Buscar (lista + mapa + categorías) ----------
+VIEWS.buscar = async function(){ S.services = await API.listServices(); drawBuscar(); };
+function resultados(){
+  const all = S.services.filter(s => s.active);
+  let list = all.filter(s => (!S.cat||s.cat===S.cat) && (!S.sub||s.sub===S.sub) && (!S.dist||s.dist===S.dist) &&
+    (!S.q || (s.title+' '+s.desc+' '+s.sub+' '+s.name+' '+(catOf(s.cat)||{}).name).toLowerCase().includes(S.q.toLowerCase())));
+  if (S.form) list = list.filter(s => formOf(s) === S.form);
+  const me = miLugar();
+  const d = s => { const g = geoOf(s); return g ? kmEntre(me, g) : 9999; };
+  list.sort(S.orden === 'cerca' ? (a,b) => d(a) - d(b) : S.orden === 'precio' ? (a,b) => a.price - b.price : (a,b) => score(b) - score(a));
+  return list;
+}
+function filaServicio(s){
+  return `<article class="lcard" data-cat="${s.cat}">
+    <button class="lhead" data-open="${s.id}"><span class="avw f-${formOf(s)}">${avatar(s)}${s.online?'<span class="on-dot"></span>':''}</span>
+      <span class="lmeta"><b>${esc(s.name)} ${s.verified?I('verified'):''}</b><small>${esc(s.sub)}</small>${fstars(s)}</span></button>
+    <div class="linfo"><span>${I('key')} Desde <b>S/ ${s.price}</b>/${esc(s.unit)}</span><span>${I('pin')} ${distTxt(s)}</span>${s.respMin?`<span>${I('clock')} ~${s.respMin} min</span>`:''}</div>
+    <div class="badges">${formChip(s)}<span class="bdg okc">${I('verified')}DNI y antecedentes</span>${nivel(s)==='oro'?lvlBadge('oro'):''}</div>
+    <div class="lact"><button class="btn line sm" data-open="${s.id}">Ver perfil</button><button class="btn sm" data-chat="${s.id}">${I('chat')} Chatear</button></div>
+  </article>`;
+}
+function drawBuscar(){
+  const list = resultados();
+  const c = S.cat && catOf(S.cat);
+  const counts = id => S.services.filter(s => s.active && s.cat === id).length;
+  $('#app').innerHTML = `<div class="page wide">
+    <div class="topbar"><h1>${c ? esc(c.name) : 'Buscar'}</h1>
+      <div class="seg" role="group" aria-label="Vista"><button data-modo="lista" aria-pressed="${S.modo!=='mapa'}">${I('list')} Lista</button><button data-modo="mapa" aria-pressed="${S.modo==='mapa'}">${I('map')} Mapa</button></div></div>
+    <div class="search solid" role="search"><label class="q">${I('search')}<input id="q2" placeholder="Buscar servicios o personas (gasfitería, limpieza, pintura…)" value="${esc(S.q)}" aria-label="Buscar"></label>
+      <select id="dist2" aria-label="Distrito"><option value="">Todo el Perú</option>${Object.keys(GEO).filter(k=>k!=='Surco').map(d=>`<option ${d===S.dist?'selected':''}>${d}</option>`).join('')}</select></div>
+    <div class="chips">${['independiente','egresado','estudiante'].map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i></i>${FORM[f]}s</button>`).join('')}
+      <button class="chip" data-ord="cerca" aria-pressed="${S.orden==='cerca'}">${I('pin')} Más cerca</button><button class="chip" data-ord="precio" aria-pressed="${S.orden==='precio'}">${I('key')} Más económicos</button>
+      <button class="chip" id="miub">${I('pin')} ${S.locReal?'Usando tu ubicación':'Usar mi ubicación'}</button>
+      ${S.cat?`<button class="chip" id="quitacat">${I('x')} Quitar categoría</button>`:''}</div>
+    ${!S.cat && !S.q ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
+    ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
+    ${S.modo === 'mapa' ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div><div class="section-h"><h2>${list.length} cerca de ti</h2></div><div class="hscroll">${list.slice(0,12).map(s=>`<div class="hcard">${filaServicio(s)}</div>`).join('')}</div>`
+      : `<div class="section-h"><h2>${list.length} ${list.length===1?'resultado':'resultados'}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
+         ${list.length ? `<div class="lgrid">${list.map(filaServicio).join('')}</div>` : '<div class="empty">No hay resultados. Prueba otra palabra o quita filtros.</div>'}`}
+  </div>`;
+  const q = $('#q2'); q.oninput = e => { S.q = e.target.value; const p = q.selectionStart; drawBuscar(); const n = $('#q2'); n.focus(); n.setSelectionRange(p,p); };
+  $('#dist2').onchange = e => { S.dist = e.target.value; drawBuscar(); };
+  $$('[data-modo]').forEach(b => b.onclick = () => { S.modo = b.dataset.modo; drawBuscar(); });
+  $$('[data-form]').forEach(b => b.onclick = () => { S.form = S.form===b.dataset.form ? null : b.dataset.form; drawBuscar(); });
+  $$('[data-ord]').forEach(b => b.onclick = () => { S.orden = S.orden===b.dataset.ord ? null : b.dataset.ord; drawBuscar(); });
+  $$('.tile').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; drawBuscar(); });
+  $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawBuscar(); });
+  const qc = $('#quitacat'); if (qc) qc.onclick = () => { S.cat = S.sub = null; drawBuscar(); };
+  $('#miub').onclick = () => pedirUbicacion(drawBuscar);
+  const ds = $('#desliza'); if (ds) ds.onclick = () => go('descubrir');
+  bindCards(); bindChatBtns();
+  if (S.modo === 'mapa') pintarMapa(list);
+}
+function bindChatBtns(root = document){ root.querySelectorAll('[data-chat]').forEach(b => b.onclick = e => { e.stopPropagation(); abrirChatCon(S.services.find(s => s.id === b.dataset.chat)); }); }
+
+// Mapa: Leaflet si carga; si no, un mapa esquemático propio
+let leafletP;
+function cargarLeaflet(){
+  if (window.L) return Promise.resolve(window.L);
+  return leafletP ||= new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; js.onload = () => res(window.L); js.onerror = rej; document.head.appendChild(js);
+    setTimeout(() => rej(new Error('timeout')), 9000);
+  });
+}
+const FCOLOR = { independiente:'#E0A800', egresado:'#13886A', estudiante:'#2C64D6' };
+async function pintarMapa(list){
+  const box = $('#mapa'); if (!box) return;
+  const pts = list.map(s => ({ s, g: geoOf(s) })).filter(p => p.g && Math.abs(p.g[0] + 12.08) < 0.3);
+  try {
+    const L = await cargarLeaflet(); if (!$('#mapa')) return;
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const m = L.map(box, { zoomControl: true, attributionControl: true }).setView(miLugar(), 12);
+    L.tileLayer(dark ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      { maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(m);
+    L.circleMarker(miLugar(), { radius: 8, color: '#fff', weight: 3, fillColor: '#5E30E3', fillOpacity: 1 }).addTo(m).bindTooltip('Tú');
+    pts.forEach(({ s, g }) => L.circleMarker(g, { radius: 10, color: '#131416', weight: 2, fillColor: FCOLOR[formOf(s)], fillOpacity: .95 })
+      .addTo(m).bindTooltip(`${esc(s.name)} · ${esc(s.sub)}`).on('click', () => perfil(s)));
+  } catch (e) {
+    // Mapa esquemático (sin internet o si el mapa no carga)
+    const me = miLugar(); const all = [...pts.map(p => p.g), me];
+    const la = all.map(g => g[0]), lo = all.map(g => g[1]);
+    const [a0, a1, o0, o1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)];
+    const X = g => 20 + (g[1] - o0) / ((o1 - o0) || 1) * 560, Y = g => 20 + (a1 - g[0]) / ((a1 - a0) || 1) * 280;
+    box.innerHTML = `<svg viewBox="0 0 600 320" class="mapa-svg" role="img" aria-label="Mapa esquemático"><rect width="600" height="320" rx="16" class="mapa-bg"/>
+      ${[1,2,3,4,5].map(i=>`<path d="M0 ${i*55} H600 M${i*100} 0 V320" class="mapa-grid"/>`).join('')}
+      <circle cx="${X(me)}" cy="${Y(me)}" r="9" fill="#5E30E3" stroke="#fff" stroke-width="3"/>
+      ${pts.map(({s,g})=>`<circle cx="${X(g)}" cy="${Y(g)}" r="9" fill="${FCOLOR[formOf(s)]}" stroke="#131416" stroke-width="2" data-open="${s.id}" style="cursor:pointer"><title>${esc(s.name)} · ${esc(s.sub)}</title></circle>`).join('')}</svg>
+      <span class="note" style="display:block;margin-top:6px">Mapa simplificado: no pudimos cargar el mapa detallado.</span>`;
+    bindCards(box);
+  }
+}
+
+// ---------- Trabajos (feed social) ----------
+VIEWS.trabajos = async function(){
+  const [works] = await Promise.all([API.listWorks(), S.services.length ? null : API.listServices().then(r => S.services = r)]);
+  $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>Trabajos de hoy</h1>${S.user?'<button class="btn sm" id="pubw">'+I('plus')+' Publicar trabajo</button>':''}</div>
+    <p class="lead">Lo que hicieron las personas de SaveDay. Mira resultados reales antes de contratar.</p>
+    <div class="feed">${works.map(postTrabajo).join('') || '<div class="empty">Aún no hay trabajos publicados.</div>'}</div></div>`;
+  bindPosts(); const pw = $('#pubw'); if (pw) pw.onclick = publicarTrabajo;
+};
+function postTrabajo(w){
+  const s = S.services.find(x => x.id === w.serviceId) || { name: w.name, seed: w.seed, g: w.g, sub: '', cat: w.cat };
+  return `<article class="post" data-cat="${w.cat}"><header><button class="phd" data-open="${s.id||''}">${av(s)}<span><b>${esc(s.name)}</b><small>${esc(s.sub||'')} · ${esc(w.when||'')}</small></span></button></header>
+    <div class="pimg">${trabajoImg(w)}</div>
+    <div class="pbody"><p>${esc(w.title)}</p><div class="row" style="justify-content:space-between;align-items:center">
+      <button class="likebtn" data-like="${w.id}" aria-pressed="${!!w.liked}">${I('heart')} ${w.likes||0}</button>
+      ${s.id?`<button class="btn sm aji" data-chat="${s.id}">${I('chat')} Cotizar igual</button>`:''}</div></div></article>`;
+}
+function bindPosts(root = document){
+  bindCards(root); bindChatBtns(root);
+  root.querySelectorAll('[data-like]').forEach(b => b.onclick = run(async () => { if (!requireLogin(null, 'Inicia sesión para dar me gusta')) return; const r = await API.likeWork(b.dataset.like); b.setAttribute('aria-pressed', r.liked); b.innerHTML = `${I('heart')} ${r.likes}`; }));
+}
+function publicarTrabajo(){
+  openModal(`<div class="pad"><h2>Publicar un trabajo</h2><p class="note">Sube una foto del resultado (o del antes y después). Sin datos personales del cliente.</p>
+    <div class="field"><label for="wt">¿Qué hiciste?</label><input id="wt" maxlength="120" placeholder="Ej.: Cambio de grifería y sellado del lavadero"></div>
+    <div class="upl"><span class="thumb" id="wthumb">${I('img')}</span><input type="file" id="wf" accept="image/*" aria-label="Foto del trabajo"></div>
+    <button class="btn big" id="wsend" style="margin-top:12px">Publicar</button></div>`);
+  let img = null;
+  $('#wf').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 4e6) return toast('La foto pesa más de 4 MB'); img = await readFile(f); $('#wthumb').innerHTML = `<img src="${img}" alt="">`; });
+  $('#wsend').onclick = run(async () => { const t = protegerTexto($('#wt').value.trim()).texto; if (t.length < 5) return toast('Cuéntanos qué hiciste'); await API.addWork({ title: t, img }); close(); toast('Trabajo publicado'); go('trabajos'); });
+}
+
+// ---------- Chat con protección y cotizaciones ----------
+VIEWS.mensajes = async function(){
+  if (!S.user) { $('#app').innerHTML = `<div class="page"><h1>Mensajes</h1><div class="empty">Inicia sesión para chatear con quien ofrece el servicio y recibir cotizaciones.<br><br><button class="btn" id="li">Ingresar</button></div></div>`; $('#li').onclick = () => go('cuenta'); return; }
+  const chats = await API.listChats();
+  if (!S.services.length) S.services = await API.listServices();
+  $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>Mensajes</h1><button class="btn sm line" id="pubn">${I('plus')} Publicar necesidad</button></div>
+    <div class="alert">${I('shield')} En el chat ocultamos teléfonos, correos y usuarios de otras apps. Para ver el WhatsApp, usa 1 contacto de tu plan.</div>
+    ${chats.length ? `<div class="list">${chats.map(c=>`<button class="row-item chatrow" data-cid="${c.id}">${av(c.other)}<div class="info"><b>${esc(c.other.name)}</b> ${c.unread?`<span class="pill">${c.unread}</span>`:''}<br><span class="note">${esc(c.last||'')}</span></div><span class="note">${esc(c.when||'')}</span></button>`).join('')}</div>`
+      : '<div class="empty">Aún no tienes conversaciones. Escribe a alguien desde su perfil o publica lo que necesitas para recibir cotizaciones.</div>'}</div>`;
+  $$('[data-cid]').forEach(b => b.onclick = () => abrirChat(b.dataset.cid));
+  $('#pubn').onclick = publicarNecesidad;
+  renderNav();
+};
+async function abrirChatCon(s, texto){
+  if (!s) return;
+  if (!requireLogin(() => abrirChatCon(s, texto), 'Inicia sesión para chatear')) return;
+  const id = await API.openChat(s.id); close(); abrirChat(id, texto);
+}
+let chatPoll;
+async function abrirChat(id, borrador){
+  const c = await API.getChat(id); if (!c) return;
+  const soyProv = c.iAmProvider; const s = S.services.find(x => x.id === c.serviceId);
+  openModal(`<div class="chat">
+    <header class="chathd"><button class="iconbtn" id="cback" aria-label="Volver">${I('back')}</button>${av(c.other)}<div style="flex:1;min-width:0"><b>${esc(c.other.name)}</b><br><span class="note">${esc(c.other.sub||'')}${c.urgent?' · <b style="color:var(--bad)">Urgente</b>':''}</span></div>
+      ${!soyProv && s ? `<button class="btn sm line" id="cperf">Perfil</button>` : ''}</header>
+    <div class="msgs" id="msgs"></div>
+    <div class="chatfoot">
+      <div class="row" style="gap:6px;flex-wrap:wrap">${soyProv ? `<button class="chip" id="cquote">${I('quote')} Enviar cotización</button>` : `<button class="chip" id="cbook">${I('cal')} Reservar</button>`}
+        ${!soyProv && s ? `<button class="chip" id="cwa">${I('lock')} Ver WhatsApp</button>` : ''}</div>
+      <form class="send" id="sendf"><input id="mtxt" autocomplete="off" placeholder="Escribe un mensaje…" aria-label="Mensaje" value="${esc(borrador||'')}"><button class="btn" aria-label="Enviar">${I('send')}</button></form>
+      <span class="note" id="mwarn"></span></div></div>`);
+  const pintar = async () => {
+    const cc = await API.getChat(id); const box = $('#msgs'); if (!box) return clearInterval(chatPoll);
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    box.innerHTML = cc.msgs.map(m => burbuja(m, cc)).join('') || '<div class="note" style="text-align:center;margin:20px">Saluda y cuenta qué necesitas.</div>';
+    box.querySelectorAll('[data-accept]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.accept, true); if (s) reservar(s, { monto: +b.dataset.amount, chatId: id }); }));
+    box.querySelectorAll('[data-reject]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.reject, false); pintar(); }));
+    box.querySelectorAll('[data-bk]').forEach(b => b.onclick = run(async () => { await API.updateBooking(b.dataset.bk, b.dataset.st); toast(b.dataset.st === 'confirmada' ? 'Reserva confirmada' : 'Reserva actualizada'); pintar(); }));
+    if (atBottom || !box.dataset.ok) { box.scrollTop = box.scrollHeight; box.dataset.ok = 1; }
+    renderNav();
+  };
+  await pintar(); clearInterval(chatPoll); chatPoll = setInterval(pintar, 2500);
+  $('#cback').onclick = () => { clearInterval(chatPoll); close(); if (S.view === 'mensajes') render(); };
+  const cp = $('#cperf'); if (cp) cp.onclick = () => { clearInterval(chatPoll); perfil(s); };
+  const cb = $('#cbook'); if (cb) cb.onclick = () => { if (s) reservar(s, { chatId: id }); };
+  const cw = $('#cwa'); if (cw) cw.onclick = () => { clearInterval(chatPoll); perfil(s); };
+  const cq = $('#cquote'); if (cq) cq.onclick = () => formCotizacion(id, pintar);
+  const inp = $('#mtxt');
+  inp.oninput = () => { const p = protegerTexto(inp.value); $('#mwarn').textContent = p.oculto ? 'Los datos de contacto se ocultarán al enviar.' : ''; };
+  $('#sendf').onsubmit = run(async e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; inp.value = ''; $('#mwarn').textContent = '';
+    const r = await API.sendMessage(id, t); if (r && r.oculto) toast('Ocultamos un dato de contacto. Para compartirlo, desbloquea el contacto.'); pintar(); });
+  inp.focus();
+}
+function burbuja(m, c){
+  const mine = m.mine;
+  if (m.kind === 'quote') { const q = m.data;
+    return `<div class="bub ${mine?'mio':''} card-q"><span class="lbl">${I('quote')} Cotización</span><b class="amt">${soles(q.amount)}</b><p>${esc(q.detail||'')}</p>
+      ${q.status === 'pendiente' && !c.iAmProvider ? `<div class="row"><button class="btn sm aji" data-accept="${m.id}" data-amount="${q.amount}">Aceptar y agendar</button><button class="btn sm ghost" data-reject="${m.id}">No, gracias</button></div>` : `<span class="pill ${q.status==='aceptada'?'ok':q.status==='rechazada'?'bad':''}">${q.status==='pendiente'?'Esperando respuesta':q.status==='aceptada'?'Aceptada':'No aceptada'}</span>`}</div>`; }
+  if (m.kind === 'booking') { const b = m.data;
+    return `<div class="bub ${mine?'mio':''} card-q"><span class="lbl">${I('cal')} Reserva</span><b>${esc(fechaLarga(b.date))} · ${esc(b.slot)}</b><p>${esc(b.desc||'')}</p><b class="amt">${soles(b.total)}</b>
+      ${b.status === 'pendiente' && c.iAmProvider ? `<div class="row"><button class="btn sm aji" data-bk="${b.id}" data-st="confirmada">Confirmar</button><button class="btn sm ghost" data-bk="${b.id}" data-st="rechazada">No puedo</button></div>` : `<span class="pill ${b.status==='confirmada'?'ok':b.status==='rechazada'?'bad':''}">${b.status==='pendiente'?'Por confirmar':b.status==='confirmada'?'Confirmada':b.status==='rechazada'?'No disponible':'Cancelada'}</span>`}</div>`; }
+  if (m.kind === 'system') return `<div class="sysmsg">${esc(m.text)}</div>`;
+  return `<div class="bub ${mine?'mio':''}">${esc(m.text).replace(/\[dato de contacto oculto\]/g, '<span class="masked">'+I('lock')+' dato oculto</span>')}<small>${esc(m.time||'')}</small></div>`;
+}
+function formCotizacion(chatId, after){
+  const wrap = document.createElement('div'); wrap.className = 'qform';
+  wrap.innerHTML = `<div class="field"><label for="qa">Monto (S/)</label><input id="qa" type="number" min="1" step="0.5" inputmode="decimal"></div>
+    <div class="field"><label for="qd">Qué incluye</label><input id="qd" maxlength="160" placeholder="Materiales, horas, garantía…"></div><button class="btn sm aji" id="qs">Enviar cotización</button>`;
+  $('.chatfoot').prepend(wrap);
+  $('#qs').onclick = run(async () => { const a = +$('#qa').value; if (!(a > 0)) return toast('Escribe un monto'); await API.sendQuote(chatId, { amount: a, detail: protegerTexto($('#qd').value.trim()).texto }); wrap.remove(); after(); });
+}
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
+const DIASL = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function fechaLarga(iso){ const d = new Date(iso + 'T12:00'); return `${DIASL[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; }
+
+// ---------- Reservar: calendario y horario ----------
+function reservar(s, opt = {}){
+  if (!requireLogin(() => reservar(s, opt), 'Inicia sesión para reservar')) return;
+  clearInterval(chatPoll);
+  const hoy = new Date(); hoy.setHours(12,0,0,0);
+  let mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1), sel = null, slot = null;
+  const porHora = /hora/i.test(s.unit);
+  const SLOTS = [['Mañana','8 am – 12 m'],['Tarde','12 m – 6 pm'],['Noche','6 pm – 10 pm']];
+  const dibujar = () => {
+    const y = mes.getFullYear(), mo = mes.getMonth(), first = new Date(y, mo, 1).getDay(), dias = new Date(y, mo + 1, 0).getDate();
+    const celdas = [...Array(first).fill(null), ...Array.from({length: dias}, (_, i) => new Date(y, mo, i + 1, 12))];
+    const horas = porHora ? +($('#hrs')?.value || 2) : 1;
+    const total = opt.monto || s.price * horas;
+    $('#calbox').innerHTML = `<div class="calhd"><button class="iconbtn" id="mprev" aria-label="Mes anterior" ${mo===hoy.getMonth()&&y===hoy.getFullYear()?'disabled':''}>${I('back')}</button><b>${MESES[mo][0].toUpperCase()+MESES[mo].slice(1)} ${y}</b><button class="iconbtn" id="mnext" aria-label="Mes siguiente" style="transform:scaleX(-1)">${I('back')}</button></div>
+      <div class="cal">${DIAS.map(d=>`<span class="dh">${d}</span>`).join('')}${celdas.map(d=>{ if(!d) return '<span></span>'; const ok = d >= hoy && (s.days||[0,1,2,3,4,5,6]).includes(d.getDay()); const iso = d.toISOString().slice(0,10);
+        return `<button class="dd" data-d="${iso}" ${ok?'':'disabled'} aria-pressed="${sel===iso}">${d.getDate()}</button>`; }).join('')}</div>
+      <span class="note">${I('clock')} Atiende: ${esc(s.hours||'Por coordinar')}. Los días en gris no atiende.</span>
+      <div class="chips" style="margin-top:10px">${SLOTS.map(([n,h])=>`<button class="chip" data-slot="${n}" aria-pressed="${slot===n}">${n} <small>${h}</small></button>`).join('')}</div>
+      <div class="totbox"><span>${opt.monto ? 'Cotización aceptada' : `S/ ${s.price} /${esc(s.unit)}${porHora?` × ${horas} h`:''}`}</span><b>${soles(total)}</b></div>`;
+    $('#mprev').onclick = () => { mes = new Date(y, mo - 1, 1); dibujar(); }; $('#mnext').onclick = () => { mes = new Date(y, mo + 1, 1); dibujar(); };
+    $$('[data-d]').forEach(b => b.onclick = () => { sel = b.dataset.d; dibujar(); });
+    $$('[data-slot]').forEach(b => b.onclick = () => { slot = b.dataset.slot; dibujar(); });
+  };
+  openModal(`<div class="pad"><div class="phead" style="align-items:center;margin:0 0 10px">${av(s)}<div><h2 style="margin:0">Solicitar servicio</h2><span class="note">${esc(s.name)} · ${esc(s.sub)}</span></div></div>
+    <div id="calbox"></div>
+    ${porHora && !opt.monto ? `<div class="field"><label for="hrs">Duración</label><select id="hrs">${[1,2,3,4,6,8].map(h=>`<option value="${h}" ${h===2?'selected':''}>${h} ${h===1?'hora':'horas'}</option>`).join('')}</select></div>` : ''}
+    <div class="field"><label for="bdesc">Descripción del trabajo</label><textarea id="bdesc" rows="3" maxlength="300" placeholder="Cuéntale qué necesitas, dirección aproximada (sin número de casa) y referencias."></textarea></div>
+    <div class="field"><span class="lbl">Pago</span><label class="check"><input type="radio" name="pg" checked> Pago directo a ${esc(s.name.split(' ')[0])} el día del servicio (efectivo, Yape o Plin)</label>
+      <label class="check" style="opacity:.55"><input type="radio" name="pg" disabled> Pagar en la app (muy pronto)</label></div>
+    <button class="btn big aji" id="bok">${I('cal')} Confirmar solicitud</button>
+    <p class="note" style="margin-top:8px">${esc(s.name.split(' ')[0])} confirma la reserva en el chat. Si no puede, te avisamos para elegir otra fecha.</p></div>`, s.cat);
+  dibujar();
+  const h = $('#hrs'); if (h) h.onchange = dibujar;
+  $('#bok').onclick = run(async () => {
+    if (!sel) return toast('Elige un día'); if (!slot) return toast('Elige un horario');
+    const horas = porHora && !opt.monto ? +$('#hrs').value : 1;
+    const b = await API.createBooking({ serviceId: s.id, date: sel, slot, hours: horas, desc: protegerTexto($('#bdesc').value.trim()).texto, total: opt.monto || s.price * horas, chatId: opt.chatId });
+    close(); confetti(); toast('Solicitud enviada. Te avisamos cuando la confirme.'); abrirChat(b.chatId);
+  });
+}
+
+// ---------- Publicar necesidad (recibe cotizaciones) ----------
+function publicarNecesidad(pre = {}){
+  if (!requireLogin(() => publicarNecesidad(pre), 'Inicia sesión para publicar')) return;
+  const c0 = catOf(pre.cat) || CATS[0];
+  openModal(`<div class="pad"><h2>${pre.urgente ? 'Publicar urgencia' : 'Publicar necesidad'}</h2><p class="note">Cuenta qué necesitas y las personas verificadas de esa categoría te mandan cotizaciones por el chat.</p>
+    <div class="row"><div class="field"><label for="nc">Categoría</label><select id="nc">${CATS.map(c=>`<option value="${c.id}" ${c.id===c0.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="ns">Servicio</label><select id="ns"></select></div></div>
+    <div class="field"><label for="nd">Describe el problema</label><textarea id="nd" rows="3" maxlength="400" placeholder="Ej.: El caño de la cocina gotea desde ayer y no cierra bien.">${esc(pre.desc||'')}</textarea></div>
+    <div class="row"><div class="upl" style="flex:1"><span class="thumb" id="nthumb">${I('img')}</span><input type="file" id="nf" accept="image/*" aria-label="Foto del problema"></div>
+      <div class="upl" style="flex:1"><span class="thumb" id="nathumb">${I('mic')}</span><input type="file" id="na" accept="audio/*" capture aria-label="Nota de voz"></div></div>
+    <div class="row"><div class="field"><label for="nb">Presupuesto</label><select id="nb"><option>Hasta S/ 50</option><option>S/ 50 – 100</option><option>S/ 100 – 300</option><option>Más de S/ 300</option><option selected>A convenir</option></select></div>
+      <div class="field"><label for="nw">¿Cuándo?</label><select id="nw"><option ${pre.urgente?'selected':''}>Hoy, es urgente</option><option ${pre.urgente?'':'selected'}>Esta semana</option><option>Este mes</option></select></div></div>
+    <div class="field"><label for="ndi">Distrito</label><select id="ndi">${Object.keys(GEO).filter(k=>k!=='Surco').map(d=>`<option>${d}</option>`).join('')}</select></div>
+    <button class="btn big aji" id="nsend">${I('send')} Recibir cotizaciones</button>
+    <p class="note" style="margin-top:8px">No escribas tu teléfono ni dirección exacta: se comparten solo si tú lo decides.</p></div>`, c0.id);
+  const sync = () => { const c = catOf($('#nc').value); $('#ns').innerHTML = c.subs.map(x=>`<option ${x===pre.sub?'selected':''}>${esc(x)}</option>`).join(''); };
+  sync(); $('#nc').onchange = sync;
+  let foto = null, audio = null;
+  $('#nf').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 4e6) return toast('La foto pesa más de 4 MB'); foto = await readFile(f); $('#nthumb').innerHTML = `<img src="${foto}" alt="">`; });
+  $('#na').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); audio = await readFile(f); $('#nathumb').innerHTML = I('check'); });
+  $('#nsend').onclick = run(async () => {
+    const d = protegerTexto($('#nd').value.trim()); if (d.texto.length < 10) return toast('Describe un poco más lo que necesitas');
+    await API.createNeed({ cat: $('#nc').value, sub: $('#ns').value, desc: d.texto, budget: $('#nb').value, when: $('#nw').value, urgent: $('#nw').value.startsWith('Hoy'), dist: $('#ndi').value, photo: foto, audio });
+    close(); toast('¡Publicado! Te llegarán cotizaciones al chat.'); go('mensajes');
+  });
+}
+
+// ---------- Modo exprés: urgencias ----------
+const URGENCIAS = [
+  ['cerrajeria', null, 'key', 'Me quedé afuera', 'Cerrajería con verificación de que vives ahí'],
+  ['hogar', 'Gasfitería', 'bolt2', 'Fuga de agua', 'Gasfitería para caños, termas y desagües'],
+  ['construccion', 'Electricista', 'bolt', 'Corto circuito', 'Electricistas para tableros y cables'],
+  ['transporte', null, 'truck', 'Mudanza hoy', 'Ayudantes y carga en el día']
+];
+VIEWS.urgencias = async function(){
+  S.services = await API.listServices();
+  const cerca = (cat, sub) => S.services.filter(s => s.active && s.cat === cat && (!sub || s.sub === sub)).sort((a,b) => (b.online - a.online) || ((kmEntre(miLugar(), geoOf(a)||[0,0])) - kmEntre(miLugar(), geoOf(b)||[0,0])));
+  $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>${I('sos')} Urgencias hoy</h1></div>
+    <p class="lead">Personas verificadas que pueden ir hoy. Las que están en línea aparecen primero.</p>
+    <div class="urg">${URGENCIAS.map(([cat, sub, ic, t, d]) => { const l = cerca(cat, sub).slice(0, 3);
+      return `<div class="ucard" data-cat="${cat}"><div class="uh"><span class="ic">${I(ic)}</span><div><b>${t}</b><br><span class="note">${d}</span></div></div>
+        ${l.map(s=>`<div class="urow">${av(s)}<div style="flex:1;min-width:0"><b>${esc(s.name)}</b><br><span class="note">${s.online?'<b style="color:var(--ok)">En línea</b> · ':''}${distTxt(s)}${s.respMin?` · responde en ~${s.respMin} min`:''}</span></div><button class="btn sm aji" data-urg="${s.id}" data-t="${esc(t)}">Contactar ya</button></div>`).join('') || '<span class="note">Nadie disponible ahora.</span>'}
+        <button class="btn sm line" data-pubu="${cat}" data-sub="${esc(sub||'')}" style="margin-top:8px">Publicar urgencia y recibir cotizaciones</button></div>`; }).join('')}</div></div>`;
+  $$('[data-urg]').forEach(b => b.onclick = () => abrirChatCon(S.services.find(s => s.id === b.dataset.urg), `Hola, es urgente: ${b.dataset.t.toLowerCase()}. ¿Puedes venir hoy?`));
+  $$('[data-pubu]').forEach(b => b.onclick = () => publicarNecesidad({ cat: b.dataset.pubu, sub: b.dataset.sub || undefined, urgente: true }));
+};
+
+// ---------- Notificaciones ----------
+async function abrirNotis(){
+  if (!S.user) return go('cuenta');
+  const ns = await API.notifications();
+  openModal(`<div class="pad"><h2>Notificaciones</h2>${ns.length ? `<div class="list">${ns.map(n=>`<button class="row-item" data-ncid="${n.chatId||''}"><span class="ic-round">${I(n.icon||'bell')}</span><div class="info"><b>${esc(n.title)}</b><br><span class="note">${esc(n.text)}</span></div><span class="note">${esc(n.when||'')}</span></button>`).join('')}</div>` : '<div class="empty">No tienes notificaciones nuevas.</div>'}</div>`);
+  $$('[data-ncid]').forEach(b => b.onclick = () => { if (b.dataset.ncid) { close(); abrirChat(b.dataset.ncid); } });
+  await API.markNotificationsRead(); renderNav();
+}
+
+// ---------- Podio del Top de la semana ----------
+function podio(top){
+  const [a, b, c] = top; if (!a) return '';
+  const col = (s, pos) => s ? `<button class="pod p${pos}" data-cat="${s.cat}" data-open="${s.id}"><span class="medal">${pos}</span><span class="avw f-${formOf(s)}">${avatar(s)}</span><b>${esc(s.name.replace(/^(Ps\.|Lic\.)\s/,'').split(' ').slice(0,2).join(' '))}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="base"></span></button>` : '';
+  return `<div class="podio">${col(b,2)}${col(a,1)}${col(c,3)}</div>`;
+}
+// ==== /v6 ====
 
 // ---------------- Inicio de la app ----------------
 $('#home').onclick = () => { S.cat = S.sub = S.filter = null; S.q = S.dist = ''; go('inicio'); };
