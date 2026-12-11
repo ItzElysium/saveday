@@ -51,7 +51,6 @@ const P = {
   car:'<path d="M5 15v-4l2-5h10l2 5v4"/><path d="M3 15h18v3H3z"/><circle cx="7.5" cy="12.5" r=".8"/><circle cx="16.5" cy="12.5" r=".8"/>',
   scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 18M8.5 16.2 20 6"/>',
   shirt:'<path d="M8 4 3.5 7l2 3.5L8 9.5V20h8V9.5l2.5 1 2-3.5L16 4a4 4 0 0 1-8 0z"/>',
-  cards:'<rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-8 8.5 12.5)"/><rect x="9" y="4" width="11" height="15" rx="2"/><path d="M14.5 9.5l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3z"/>',
   trash:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/>'
 };
 const I = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -70,7 +69,6 @@ const CATS = [
   {id:"manualidades",name:"Manualidades y creatividad",desc:"Maquetas, regalos, detalles",icon:"scissors",color:"#C026D3",subs:["Trabajos escolares y maquetas", "Cartas personalizadas", "Arreglos y detalles", "Regalos personalizados", "Manualidades", "Decoración artesanal"]},
   {id:"costura",name:"Confección y costura",desc:"Arreglos, cierres, a medida",icon:"shirt",color:"#E11D48",subs:["Costura de prendas", "Arreglos de ropa", "Cambio de cierres", "Ajustes y entallados", "Confección personalizada"]},
   {id:"cerrajeria",name:"Cerrajería",desc:"Chapas y llaves",icon:"key",color:"#475569",subs:["Apertura de cerraduras con autorización", "Cambio de chapas", "Reparación de cerraduras", "Duplicado y programación de llaves"]},
-  {id:"cartas",name:"Lectura de cartas",desc:"Tarot y oráculo",icon:"cards",color:"#0F766E",subs:["Tarot","Cartas españolas","Oráculo","Lectura en línea","Lectura presencial"]},
   {id:"reciclaje",name:"Reciclaje y retiro de objetos",desc:"Chatarra, muebles, voluminosos",icon:"trash",color:"#16A34A",subs:["Chatarreros", "Recojo de fierros", "Retiro de electrodomésticos antiguos", "Recojo de muebles en desuso", "Retiro de objetos voluminosos"]}
 ];
 // Colores por categoría (se generan aquí para no repetir 14 bloques de CSS)
@@ -281,7 +279,6 @@ async function perfil(s){
       ${s.limits ? `<div class="block"><h4>Lo que no hago</h4><div class="limits">${esc(s.limits)}</div></div>` : ''}
       <div class="block"><h4>Verificado por SaveDay</h4><div class="trustlist">
         <div>${I('idcard')} DNI validado</div><div>${I('face')} Rostro y prueba de vida</div>
-        ${s.cat==='cartas'?`<div class="alert" style="margin:6px 0"><b>Para tu tranquilidad:</b> la lectura de cartas es orientación y entretenimiento. No reemplaza a un médico, psicólogo, abogado ni asesor financiero.</div>`:''}
         ${s.sub==='Niñera'?`<div class="alert" style="margin:6px 0"><b>Cuidado de niños:</b> exigimos CUL sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
         <div>${I('doc')} CUL sin antecedentes${s.culVence?` · vence en ${Math.max(0,daysTo(s.culVence))} días`:''}</div>
         ${s.colegiatura?`<div>${I('verified')} ${esc(s.colegiatura)}</div>`:`<div>${I('shield')} Cita segura disponible</div>`}</div></div>

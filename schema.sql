@@ -557,3 +557,10 @@ alter table public.services add constraint services_category_check check (catego
 alter table public.services drop constraint if exists services_category_check;
 alter table public.services add constraint services_category_check check (category in
   ('hogar','belleza','cocina','construccion','educacion','eventos','salud','mandados','transporte','automotriz','manualidades','costura','cerrajeria','reciclaje','cartas'));
+
+-- v5.2 · se retira Lectura de cartas
+update public.services set is_active = false where category = 'cartas';
+delete from public.services where category = 'cartas';
+alter table public.services drop constraint if exists services_category_check;
+alter table public.services add constraint services_category_check check (category in
+  ('hogar','belleza','cocina','construccion','educacion','eventos','salud','mandados','transporte','automotriz','manualidades','costura','cerrajeria','reciclaje'));
