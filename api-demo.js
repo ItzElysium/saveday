@@ -439,6 +439,7 @@
   (() => { const c = (DB.chats || []).find(x => x.id === 'chat2'); if (c && !c.msgs.some(m => m.kind === 'image')) {
     c.msgs.push({ id: 'm5', from: 'c1', kind: 'image', data: { src: 'img/x-pared.jpg' }, text: 'Esta es la pared donde iría. Mide 2 m de ancho.', ts: (c.msgs[0] || {}).ts + 6e4 || Date.now() }); } })();
   save();
+  const GEO_DEMO = { 'Lurín':[-12.27,-76.87],'Pachacámac':[-12.23,-76.86],'Villa El Salvador':[-12.21,-76.94],'Villa María del Triunfo':[-12.16,-76.94],'San Juan de Miraflores':[-12.16,-76.97],'Chorrillos':[-12.17,-77.02],'Santiago de Surco':[-12.15,-76.99],'Surquillo':[-12.11,-77.02],'Miraflores':[-12.12,-77.03],'San Isidro':[-12.10,-77.04],'Barranco':[-12.15,-77.02],'San Borja':[-12.11,-77.00],'La Molina':[-12.08,-76.94],'Ate':[-12.03,-76.92],'Santa Anita':[-12.05,-76.97],'El Agustino':[-12.04,-77.00],'San Juan de Lurigancho':[-11.98,-77.00],'San Martín de Porres':[-12.01,-77.09],'Los Olivos':[-11.97,-77.07],'Comas':[-11.93,-77.05],'Independencia':[-11.99,-77.05],'Puente Piedra':[-11.87,-77.08],'Carabayllo':[-11.85,-77.03],'Rímac':[-12.03,-77.04],'Cercado de Lima':[-12.05,-77.04],'Breña':[-12.06,-77.05],'La Victoria':[-12.07,-77.02],'Lince':[-12.09,-77.04],'Jesús María':[-12.08,-77.05],'Pueblo Libre':[-12.07,-77.06],'Magdalena del Mar':[-12.09,-77.07],'San Miguel':[-12.08,-77.09],'San Luis':[-12.08,-77.00],'Punta Hermosa':[-12.34,-76.82],'Cieneguilla':[-12.11,-76.81],'Lurigancho-Chosica':[-11.94,-76.70],'Callao':[-12.06,-77.12],'Bellavista':[-12.06,-77.11],'La Perla':[-12.07,-77.11],'Ventanilla':[-11.88,-77.13] };
   const IMGK = 'saveday.demo.foto.';
   const fotoGuardar = (key, url) => { try { localStorage.setItem(IMGK + key, url); } catch (e) { files[IMGK + key] = url; } };
   const fotoLeer = d => d && (d.src || (() => { try { return localStorage.getItem(IMGK + d.key); } catch (e) { return null; } })() || files[IMGK + (d && d.key)]) || null;
@@ -504,6 +505,7 @@
       if (c.needId) { const n = DB.needs.find(x => x.id === c.needId); if (n) n.quotes = (n.quotes || 0) + 1; }
       save(); },
     async answerQuote(chatId, msgId, ok) { const c = DB.chats.find(x => x.id === chatId); const m = c.msgs.find(x => x.id === msgId);
+      if (ok && c.needId) { const n = DB.needs.find(x => x.id === c.needId); if (n && n.status === 'abierta') return API.chooseQuote(c.needId, chatId, msgId); }
       m.data.status = ok ? 'aceptada' : 'rechazada'; pushMsg(c, 'sistema', 'system', ok ? 'Cotización aceptada. Elige la fecha para reservar.' : 'La cotización no fue aceptada.'); save(); },
     async createBooking(b) { const u = need(); const s = DB.services.find(x => x.id === b.serviceId);
       let chatId = b.chatId; if (!chatId) chatId = await API.openChat(b.serviceId);
@@ -521,23 +523,41 @@
       return DB.bookings.filter(b => b.clientId === u.id || b.providerId === u.id).sort((a, b) => a.date.localeCompare(b.date)).map(b => { const c = DB.chats.find(x => x.id === b.chatId);
         return { ...b, other: b.clientId === u.id ? personaSvc(DB.services.find(x => x.id === b.serviceId)) : otroCliente(c || { clientId: b.clientId }) }; }); },
     async createNeed(n) { const u = need();
-      const fotoKey = n.photo ? uid() : null; if (fotoKey) fotoGuardar(fotoKey, n.photo);
-      const nd = { id: uid(), clientId: u.id, ...n, fotoKey, photo: n.photo ? '(foto)' : null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0 };
+      const fotos = (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3).map(url => { const k = uid(); fotoGuardar(k, url); return k; });
+      const nd = { id: uid(), clientId: u.id, cat: n.cat, sub: n.sub, desc: n.desc, budget: n.budget, when: n.when, date: n.date || null, slot: n.slot || '', urgent: !!n.urgent, dist: n.dist,
+        fotoKeys: fotos, fotoKey: fotos[0] || null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0, chosenChat: null };
       DB.needs.unshift(nd); save();
-      const cands = DB.services.filter(s => s.active && s.cat === n.cat && s.providerId !== u.id && esSeed(s.providerId)).sort((a, b) => (a.sub === n.sub ? -1 : 0) - (b.sub === n.sub ? -1 : 0)).slice(0, 2);
+      const lejos = s => { const a = GEO_DEMO[s.dist], b = GEO_DEMO[n.dist]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 9; };
+      const cands = DB.services.filter(s => s.active && s.cat === n.cat && s.providerId !== u.id && esSeed(s.providerId))
+        .sort((a, b) => ((b.sub === n.sub) - (a.sub === n.sub)) || (lejos(a) - lejos(b))).slice(0, 3);
       cands.forEach((s, k) => setTimeout(() => {
-        const c = { id: uid(), clientId: u.id, providerId: s.providerId, serviceId: s.id, needId: nd.id, needSub: n.sub, urgent: n.urgent, msgs: [], read: {}, updated: Date.now() };
+        if (nd.status !== 'abierta') return;
+        const c = { id: uid(), clientId: u.id, providerId: s.providerId, serviceId: s.id, needId: nd.id, needSub: n.sub, urgent: nd.urgent, msgs: [], read: {}, updated: Date.now() };
         DB.chats.push(c);
-        pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.when}`);
-        if (fotoKey) pushMsg(c, u.id, 'image', n.desc || '', { key: fotoKey });
-        pushMsg(c, s.providerId, 'text', `Hola, vi tu solicitud. ${n.urgent ? 'Puedo ir hoy mismo.' : 'Tengo disponibilidad esta semana.'}`);
-        const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * (k ? 1.1 : 1));
-        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: `${n.sub}. Reviso el problema y te confirmo si hace falta material.`, status: 'pendiente' });
+        pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.when}${nd.slot ? ' · ' + nd.slot : ''}`);
+        fotos.forEach((key, x) => pushMsg(c, u.id, 'image', x ? '' : (n.desc || ''), { key }));
+        if (!fotos.length) pushMsg(c, u.id, 'text', n.desc || '');
+        pushMsg(c, s.providerId, 'text', `Hola, vi tu solicitud. ${nd.urgent ? 'Puedo ir hoy mismo.' : 'Tengo disponibilidad esta semana.'}`);
+        const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * [1, 1.12, 0.92][k]);
+        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
         nd.quotes = (nd.quotes || 0) + 1;
-        notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id });
-        save(); }, 2500 + k * 2500));
+        notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id, needId: nd.id });
+        save(); }, 2500 + k * 2200));
       return nd.id; },
-    async myNeeds() { const u = need(); return DB.needs.filter(n => n.clientId === u.id); },
+    async myNeeds() { const u = need();
+      return DB.needs.filter(n => n.clientId === u.id).map(n => ({ ...n, quotes: DB.chats.filter(c => c.needId === n.id && c.msgs.some(m => m.kind === 'quote')).length,
+        foto: fotoLeer({ key: n.fotoKey }) })); },
+    async needQuotes(needId) { const u = need();
+      return DB.chats.filter(c => c.needId === needId && c.clientId === u.id).map(c => { const q = [...c.msgs].reverse().find(m => m.kind === 'quote'); if (!q) return null;
+        return { chatId: c.id, msgId: q.id, serviceId: c.serviceId, amount: q.data.amount, detail: q.data.detail, status: q.data.status, when: cuando(q.ts) }; }).filter(Boolean)
+        .sort((a, b) => a.amount - b.amount); },
+    async chooseQuote(needId, chatId, msgId) { const u = need(); const n = DB.needs.find(x => x.id === needId && x.clientId === u.id); if (!n) return;
+      DB.chats.filter(c => c.needId === needId).forEach(c => { const q = [...c.msgs].reverse().find(m => m.kind === 'quote');
+        if (c.id === chatId) { if (q) q.data.status = 'aceptada'; pushMsg(c, 'sistema', 'system', 'Elegiste esta cotización. Ahora elige la fecha para reservar.'); }
+        else { if (q && q.data.status === 'pendiente') q.data.status = 'rechazada'; pushMsg(c, 'sistema', 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!'); } });
+      n.status = 'cerrada'; n.chosenChat = chatId; save(); },
+    async closeNeed(needId) { const u = need(); const n = DB.needs.find(x => x.id === needId && x.clientId === u.id); if (!n) return;
+      n.status = 'cerrada'; DB.chats.filter(c => c.needId === needId).forEach(c => pushMsg(c, 'sistema', 'system', 'El cliente cerró esta solicitud.')); save(); },
     async openNeeds() { const u = need(); const cats = new Set(DB.services.filter(s => s.providerId === u.id).map(s => s.cat));
       return DB.needs.filter(n => n.status === 'abierta' && n.clientId !== u.id && cats.has(n.cat)); },
     async chatForNeed(needId) { const u = need(); const n = DB.needs.find(x => x.id === needId);

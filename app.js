@@ -212,17 +212,14 @@ function drawInicio(){
     <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Cita segura</span></div>
   </section>
   ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.slice(0,14).map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
-  <div class="quick">
-    <button class="qcard urgent" id="gourg"><span class="ic">${I('sos')}</span><span><b>Urgencias hoy</b><small>Cerrajero, fuga de agua, corto circuito</small></span></button>
-    <button class="qcard" id="gopub"><span class="ic">${I('send')}</span><span><b>Publica lo que necesitas</b><small>Recibe cotizaciones en el chat</small></span></button>
-    <button class="qcard" id="gomap"><span class="ic">${I('map')}</span><span><b>Cerca de ti</b><small>Mira quién está en tu distrito</small></span></button></div>
+  <div id="pidebox">${cajaPedir()}</div>
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
   <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
   ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
   ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
   <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
   ${formLegend(S.form)}
-  <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}</div>
+  <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}<button class="chip" id="gourg">${I('bolt2')}Para hoy</button></div>
   ${!filtering && (S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
   ${!filtering ? `<div class="section-h"><h2>${I('trophy')} Top de la semana</h2><small>Por nota y número de reseñas</small></div>${podio(top)}
     <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
@@ -230,7 +227,7 @@ function drawInicio(){
   ${list.length ? `<div class="grid">${list.slice(0, 24).map(card).join('')}</div>${list.length > 24 ? `<button class="btn line" id="vermas" style="margin:14px auto 0;display:flex">Ver las ${list.length} personas en Buscar</button>` : ''}` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}
   <button class="fab" id="fab" aria-label="Publicar necesidad">${I('plus')}<span>Publicar</span></button>`;
-  $('#gourg').onclick = () => go('urgencias'); $('#gopub').onclick = () => publicarNecesidad(); $('#gomap').onclick = () => { S.modo = 'mapa'; go('buscar'); };
+  pintarCajaPedir(); $('#gourg').onclick = () => go('urgencias');
   $('#fab').onclick = () => publicarNecesidad();
   { const vm = $('#vermas'); if (vm) vm.onclick = () => go('buscar'); }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
@@ -614,9 +611,9 @@ async function pintarReservasYSolicitudes(soyProv){
     ${bks.length ? `<div class="list">${bks.map(b=>`<div class="row-item">${av(b.other)}<div class="info"><b>${esc(b.other.name)}</b> <span class="pill ${est[b.status][0]}">${est[b.status][1]}</span><br><span class="note">${esc(fechaLarga(b.date))} · ${esc(b.slot)} · ${soles(b.total)}</span></div><button class="btn sm ghost" data-rcid="${b.chatId}">${I('chat')} Chat</button></div>`).join('')}</div>` : `<div class="empty">${soyProv ? 'Cuando un cliente reserve, aparecerá aquí.' : 'Aún no reservas. Desde un perfil toca “Reservar servicio”.'}</div>`}
     <div class="section-h"><h2>${I('send')} ${soyProv ? 'Solicitudes cerca de ti' : 'Mis solicitudes'}</h2>${soyProv ? '' : '<button class="link" id="nueva">Publicar necesidad</button>'}</div>
     ${needs.length ? `<div class="list">${needs.map(n=>`<div class="row-item" data-cat="${n.cat}"><span class="ic-round">${I((catOf(n.cat)||{}).icon||'send')}</span><div class="info"><b>${esc(n.sub)}</b> ${n.urgent?'<span class="pill bad">Urgente</span>':''}<br><span class="note">${esc(n.desc)}</span><br><span class="note">${esc(n.dist)} · ${esc(n.budget)} · ${esc(n.when)}${soyProv?'':` · ${n.quotes||0} ${n.quotes===1?'cotización':'cotizaciones'}`}</span></div>
-      ${soyProv ? `<button class="btn sm aji" data-cot="${n.id}">${I('quote')} Cotizar</button>` : `<button class="btn sm ghost" data-vern="1">${I('chat')} Ver</button>`}</div>`).join('')}</div>` : `<div class="empty">${soyProv ? 'No hay solicitudes abiertas en tu categoría ahora.' : 'Publica lo que necesitas y recibe cotizaciones.'}</div>`}`;
+      ${soyProv ? `<button class="btn sm aji" data-cot="${n.id}">${I('quote')} Cotizar</button>` : `<button class="btn sm ghost" data-vern="${n.id}">${I('quote')} Ver cotizaciones</button>`}</div>`).join('')}</div>` : `<div class="empty">${soyProv ? 'No hay solicitudes abiertas en tu categoría ahora.' : 'Publica lo que necesitas y recibe cotizaciones.'}</div>`}`;
   box.querySelectorAll('[data-rcid]').forEach(b => b.onclick = () => abrirChat(b.dataset.rcid));
-  box.querySelectorAll('[data-vern]').forEach(b => b.onclick = () => go('mensajes'));
+  box.querySelectorAll('[data-vern]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.vern; go('solicitudes'); });
   box.querySelectorAll('[data-cot]').forEach(b => b.onclick = run(async () => { const id = await API.chatForNeed(b.dataset.cot); await abrirChat(id); formCotizacion(id, () => abrirChat(id)); }));
   const nv = $('#nueva'); if (nv) nv.onclick = () => publicarNecesidad();
 }
@@ -1209,12 +1206,12 @@ VIEWS.mensajes = async function(){
   if (!S.user) { $('#app').innerHTML = `<div class="page"><h1>Mensajes</h1><div class="empty">Inicia sesión para chatear con quien ofrece el servicio y recibir cotizaciones.<br><br><button class="btn" id="li">Ingresar</button></div></div>`; $('#li').onclick = () => go('cuenta'); return; }
   const chats = await API.listChats();
   if (!S.services.length) S.services = await API.listServices();
-  $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>Mensajes</h1><button class="btn sm line" id="pubn">${I('plus')} Publicar necesidad</button></div>
+  $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>Mensajes</h1><div class="row" style="gap:8px"><button class="btn sm line" id="missol">${I('quote')} Mis solicitudes</button><button class="btn sm line" id="pubn">${I('plus')} Pedir cotizaciones</button></div></div>
     <div class="alert">${I('shield')} En el chat ocultamos teléfonos, correos y usuarios de otras apps. Para ver el WhatsApp, usa 1 contacto de tu plan.</div>
     ${chats.length ? `<div class="list">${chats.map(c=>`<button class="row-item chatrow" data-cid="${c.id}">${av(c.other)}<div class="info"><b>${esc(c.other.name)}</b> ${c.unread?`<span class="pill">${c.unread}</span>`:''}<br><span class="note">${esc(c.last||'')}</span></div><span class="note">${esc(c.when||'')}</span></button>`).join('')}</div>`
       : '<div class="empty">Aún no tienes conversaciones. Escribe a alguien desde su perfil o publica lo que necesitas para recibir cotizaciones.</div>'}</div>`;
   $$('[data-cid]').forEach(b => b.onclick = () => abrirChat(b.dataset.cid));
-  $('#pubn').onclick = publicarNecesidad;
+  $('#pubn').onclick = () => publicarNecesidad(); $('#missol').onclick = () => go('solicitudes');
   renderNav();
 };
 async function abrirChatCon(s, texto){
@@ -1343,29 +1340,132 @@ function reservar(s, opt = {}){
 
 // ---------- Publicar necesidad (recibe cotizaciones) ----------
 function publicarNecesidad(pre = {}){
-  if (!requireLogin(() => publicarNecesidad(pre), 'Inicia sesión para publicar')) return;
-  const c0 = catOf(pre.cat) || CATS[0];
-  openModal(`<div class="pad"><h2>${pre.urgente ? 'Publicar urgencia' : 'Publicar necesidad'}</h2><p class="note">Cuenta qué necesitas y las personas verificadas de esa categoría te mandan cotizaciones por el chat.</p>
-    <div class="row"><div class="field"><label for="nc">Categoría</label><select id="nc">${CATS.map(c=>`<option value="${c.id}" ${c.id===c0.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
-      <div class="field"><label for="ns">Servicio</label><select id="ns"></select></div></div>
-    <div class="field"><label for="nd">Describe el problema</label><textarea id="nd" rows="3" maxlength="400" placeholder="Ej.: El caño de la cocina gotea desde ayer y no cierra bien.">${esc(pre.desc||'')}</textarea></div>
-    <div class="row"><div class="upl" style="flex:1"><span class="thumb" id="nthumb">${I('img')}</span><input type="file" id="nf" accept="image/*" aria-label="Foto del problema"></div>
-      <div class="upl" style="flex:1"><span class="thumb" id="nathumb">${I('mic')}</span><input type="file" id="na" accept="audio/*" capture aria-label="Nota de voz"></div></div>
-    <div class="row"><div class="field"><label for="nb">Presupuesto</label><select id="nb"><option>Hasta S/ 50</option><option>S/ 50 – 100</option><option>S/ 100 – 300</option><option>Más de S/ 300</option><option selected>A convenir</option></select></div>
-      <div class="field"><label for="nw">¿Cuándo?</label><select id="nw"><option ${pre.urgente?'selected':''}>Hoy, es urgente</option><option ${pre.urgente?'':'selected'}>Esta semana</option><option>Este mes</option></select></div></div>
-    <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(S.user && S.user.dist || 'Miraflores', false)}</select></div>
-    <button class="btn big aji" id="nsend">${I('send')} Recibir cotizaciones</button>
-    <p class="note" style="margin-top:8px">No escribas tu teléfono ni dirección exacta: se comparten solo si tú lo decides.</p></div>`, c0.id);
-  const sync = () => { const c = catOf($('#nc').value); $('#ns').innerHTML = c.subs.map(x=>`<option ${x===pre.sub?'selected':''}>${esc(x)}</option>`).join(''); };
-  sync(); $('#nc').onchange = sync;
-  let foto = null, audio = null;
-  $('#nf').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (!/^image\//.test(f.type)) return toast('Elige una foto'); foto = await achicarFoto(f); $('#nthumb').innerHTML = `<img src="${foto}" alt="">`; });
-  $('#na').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); audio = await readFile(f); $('#nathumb').innerHTML = I('check'); });
-  $('#nsend').onclick = run(async () => {
-    const d = protegerTexto($('#nd').value.trim()); if (d.texto.length < 10) return toast('Describe un poco más lo que necesitas');
-    await API.createNeed({ cat: $('#nc').value, sub: $('#ns').value, desc: d.texto, budget: $('#nb').value, when: $('#nw').value, urgent: $('#nw').value.startsWith('Hoy'), dist: $('#ndi').value, photo: foto, audio });
-    close(); toast('¡Publicado! Te llegarán cotizaciones al chat.'); go('mensajes');
-  });
+  if (!requireLogin(() => publicarNecesidad(pre), 'Inicia sesión para pedir cotizaciones')) return;
+  const d = { cat: pre.cat || null, sub: pre.sub || null, desc: pre.desc || '', fotos: [], audio: null, when: pre.urgente ? 'hoy' : 'semana', date: '', slot: 'Cualquier hora',
+    dist: (S.user && S.user.dist) || (S.dist && !S.dist.startsWith('@') ? S.dist : 'Miraflores'), budget: 'A convenir' };
+  let paso = d.cat && d.sub ? 2 : 1;
+  const WHEN = [['hoy','Hoy, es urgente'],['semana','Esta semana'],['fecha','Elegir fecha'],['flexible','Cuando puedan']];
+  const BUD = ['Hasta S/ 50','S/ 50 – 100','S/ 100 – 300','Más de S/ 300','A convenir'];
+  const dibujar = () => {
+    const c = catOf(d.cat);
+    const cab = `<div class="wz-top"><span class="wz-step">Paso ${paso} de 3</span><div class="wz-bar"><i style="width:${paso*33.4}%"></i></div></div>`;
+    let cuerpo = '';
+    if (paso === 1) cuerpo = `<h2>¿Qué necesitas?</h2><p class="note">Elige el tipo de servicio. Te cotizan hasta 5 personas verificadas, gratis.</p>
+      <div class="wz-cats">${CATS.map(k=>`<button class="wz-cat" data-cat="${k.id}" data-wc="${k.id}" aria-pressed="${d.cat===k.id}"><span class="ic">${I(k.icon)}</span>${esc(k.name)}</button>`).join('')}</div>
+      ${c ? `<h3 class="wz-h">¿Qué servicio de ${esc(c.name.toLowerCase())}?</h3><div class="chips wrap">${c.subs.map(x=>`<button class="chip" data-ws="${esc(x)}" aria-pressed="${d.sub===x}">${esc(x)}</button>`).join('')}</div>` : ''}`;
+    if (paso === 2) cuerpo = `<h2>Cuéntanos más</h2><p class="note">${esc(c.name)} · <b>${esc(d.sub)}</b> <button class="link" data-paso="1">Cambiar</button></p>
+      <div class="field"><label for="nd">Describe lo que necesitas</label><textarea id="nd" rows="4" maxlength="500" placeholder="${esc(ejemploNecesidad(d.sub))}">${esc(d.desc)}</textarea></div>
+      <span class="lbl">Fotos del problema <span class="note">(opcional, hasta 3: ayudan a cotizar mejor)</span></span>
+      <div class="wz-fotos">${d.fotos.map((f,i)=>`<span class="wz-foto"><img src="${f}" alt=""><button data-quitaf="${i}" aria-label="Quitar foto">${I('x')}</button></span>`).join('')}
+        ${d.fotos.length < 3 ? `<label class="wz-add">${I('img')}<span>Agregar</span><input type="file" id="nf" accept="image/*" multiple hidden></label>` : ''}
+        <label class="wz-add ${d.audio?'ok':''}">${I(d.audio?'check':'mic')}<span>${d.audio?'Audio listo':'Nota de voz'}</span><input type="file" id="na" accept="audio/*" capture hidden></label></div>`;
+    if (paso === 3) cuerpo = `<h2>¿Cuándo y dónde?</h2>
+      <span class="lbl">Cuándo</span><div class="chips wrap">${WHEN.map(([k,l])=>`<button class="chip" data-ww="${k}" aria-pressed="${d.when===k}">${k==='hoy'?I('bolt2'):''}${l}</button>`).join('')}</div>
+      ${d.when === 'fecha' ? `<div class="field"><input type="date" id="nfe" min="${new Date().toISOString().slice(0,10)}" value="${d.date}"></div>` : ''}
+      <span class="lbl">Horario</span><div class="chips wrap">${['Mañana','Tarde','Noche','Cualquier hora'].map(x=>`<button class="chip" data-wh="${x}" aria-pressed="${d.slot===x}">${x}</button>`).join('')}</div>
+      <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(d.dist, false)}</select></div>
+      <span class="lbl">Presupuesto <span class="note">(opcional)</span></span><div class="chips wrap">${BUD.map(x=>`<button class="chip" data-wb="${x}" aria-pressed="${d.budget===x}">${x}</button>`).join('')}</div>
+      <div class="wz-res">${I('shield')}<span>Solo se muestra tu distrito. Tu dirección y teléfono se comparten cuando tú lo decidas.</span></div>`;
+    const pie = `<div class="wz-foot">${paso > 1 ? `<button class="btn line" data-paso="${paso-1}">Atrás</button>` : '<span></span>'}
+      ${paso < 3 ? `<button class="btn aji" id="wsig" ${paso===1 && !d.sub ? 'disabled' : ''}>Continuar</button>` : `<button class="btn aji" id="nsend">${I('send')} Pedir cotizaciones</button>`}</div>`;
+    openModal(`<div class="pad wz">${cab}${cuerpo}${pie}</div>`, d.cat || undefined);
+    $$('[data-wc]').forEach(b => b.onclick = () => { d.cat = b.dataset.wc; d.sub = null; dibujar(); });
+    $$('[data-ws]').forEach(b => b.onclick = () => { d.sub = b.dataset.ws; paso = 2; dibujar(); });
+    $$('[data-paso]').forEach(b => b.onclick = () => { guardar(); paso = +b.dataset.paso; dibujar(); });
+    $$('[data-ww]').forEach(b => b.onclick = () => { guardar(); d.when = b.dataset.ww; dibujar(); });
+    $$('[data-wh]').forEach(b => b.onclick = () => { d.slot = b.dataset.wh; $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $$('[data-wb]').forEach(b => b.onclick = () => { d.budget = b.dataset.wb; $$('[data-wb]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $$('[data-quitaf]').forEach(b => b.onclick = () => { guardar(); d.fotos.splice(+b.dataset.quitaf, 1); dibujar(); });
+    const nf = $('#nf'); if (nf) nf.onchange = run(async e => { guardar(); for (const f of [...e.target.files].slice(0, 3 - d.fotos.length)) if (/^image\//.test(f.type)) d.fotos.push(await achicarFoto(f, 1024, .75)); dibujar(); });
+    const na = $('#na'); if (na) na.onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); guardar(); d.audio = await readFile(f); dibujar(); });
+    const sg = $('#wsig'); if (sg) sg.onclick = () => { guardar(); if (paso === 2 && protegerTexto(d.desc).texto.trim().length < 10) return toast('Describe un poco más lo que necesitas'); paso++; dibujar(); };
+    const ns = $('#nsend'); if (ns) ns.onclick = run(async () => {
+      guardar(); if (d.when === 'fecha' && !d.date) return toast('Elige la fecha');
+      const cuando = d.when === 'fecha' ? fechaLarga(d.date) : WHEN.find(w => w[0] === d.when)[1];
+      const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: d.budget, when: cuando, date: d.date || null, slot: d.slot,
+        urgent: d.when === 'hoy', dist: d.dist, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
+      close(); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; go('solicitudes');
+    });
+  };
+  const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di) d.dist = di.value; const fe = $('#nfe'); if (fe) d.date = fe.value; };
+  dibujar();
+}
+function ejemploNecesidad(sub){
+  const E = { 'Gasfitería':'Ej.: El caño de la cocina gotea desde ayer y no cierra bien.', 'Manicure y pedicure':'Ej.: Manicure y pedicure semipermanente para el sábado en la mañana.',
+    'Electricista':'Ej.: Salta la llave cuando prendo la terma. Departamento de 2 cuartos.', 'Limpieza del hogar':'Ej.: Limpieza de departamento de 2 cuartos, 4 horas, tengo productos.',
+    'Cuidado de niños':'Ej.: Necesito quien cuide a mi hijo de 5 años de 2 a 7 pm, lunes a viernes.', 'Ayudantes de mudanza':'Ej.: Mudanza de un depa de 1 cuarto, del 3.er piso sin ascensor.' };
+  return E[sub] || 'Ej.: Qué necesitas, medidas o cantidades, y cualquier detalle que ayude a cotizar.';
+}
+
+// ---------- Caja de "Pedir cotizaciones" en Inicio ----------
+function cajaPedir(){
+  return `<div class="pide"><div class="pide-tx"><b>¿No sabes a quién elegir?</b><span>Cuenta qué necesitas y recibe cotizaciones de personas verificadas. Compáralas y elige. Es gratis.</span></div>
+    <button class="btn aji" id="gopub">${I('send')} Pedir cotizaciones</button></div>`;
+}
+async function pintarCajaPedir(){
+  const bind = () => { const b = $('#gopub'); if (b) b.onclick = () => publicarNecesidad(); $$('[data-solv]').forEach(x => x.onclick = () => { S.solAbierta = x.dataset.solv; go('solicitudes'); }); };
+  bind(); if (!S.user || S.user.role === 'proveedor') return;
+  let abiertas = []; try { abiertas = (await API.myNeeds()).filter(n => n.status === 'abierta'); } catch (e) {}
+  const box = $('#pidebox'); if (!box || !abiertas.length) return;
+  const n = abiertas[0];
+  box.innerHTML = `<div class="pide activa" data-cat="${n.cat}"><span class="ic-round">${I((catOf(n.cat)||{}).icon||'send')}</span><div class="pide-tx"><b>Tu solicitud: ${esc(n.sub)}</b>
+    <span>${n.quotes ? `<b class="ok-t">${n.quotes} ${n.quotes===1?'cotización':'cotizaciones'}</b> para comparar` : 'Esperando cotizaciones…'} · ${esc(n.dist)}${abiertas.length > 1 ? ` · y ${abiertas.length-1} más` : ''}</span></div>
+    <button class="btn ${n.quotes?'aji':'line'}" data-solv="${n.id}">${n.quotes ? 'Comparar' : 'Ver'}</button></div>`;
+  bind();
+}
+
+// ---------- Mis solicitudes: comparar cotizaciones y elegir ----------
+let solPoll;
+VIEWS.solicitudes = async function(){
+  if (!S.user) { $('#app').innerHTML = `<div class="page"><h1>Mis solicitudes</h1><div class="empty">Inicia sesión para pedir cotizaciones.<br><br><button class="btn" id="li">Ingresar</button></div></div>`; $('#li').onclick = () => go('cuenta'); return; }
+  if (!S.services.length) S.services = await API.listServices();
+  const pintar = async () => {
+    if (S.view !== 'solicitudes') return clearInterval(solPoll);
+    const needs = await API.myNeeds(); const sel = needs.find(n => n.id === S.solAbierta) || needs.find(n => n.status === 'abierta') || needs[0];
+    const qs = sel ? await API.needQuotes(sel.id) : [];
+    const est = n => n.status === 'abierta' ? (n.quotes ? ['ok', 'Recibiendo cotizaciones'] : ['', 'Esperando cotizaciones']) : n.chosenChat ? ['ok', 'Elegiste una propuesta'] : ['bad', 'Cerrada'];
+    const svc = id => S.services.find(x => x.id === id) || {};
+    const min = qs.length ? Math.min(...qs.map(q => q.amount)) : 0;
+    $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>Mis solicitudes</h1><button class="btn sm aji" id="nuevasol">${I('plus')} Nueva solicitud</button></div>
+      ${needs.length ? `<div class="chips">${needs.map(n=>`<button class="chip" data-sol="${n.id}" aria-pressed="${sel && n.id===sel.id}">${esc(n.sub)}${n.status==='abierta'&&n.quotes?` <span class="pill">${n.quotes}</span>`:''}</button>`).join('')}</div>` : ''}
+      ${sel ? `<div class="solcard" data-cat="${sel.cat}">
+        <div class="solhd">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="">` : `<span class="ic-round">${I((catOf(sel.cat)||{}).icon||'send')}</span>`}
+          <div style="flex:1;min-width:0"><b>${esc(sel.sub)}</b> <span class="pill ${est(sel)[0]}">${est(sel)[1]}</span><p>${esc(sel.desc||'')}</p>
+          <span class="note">${I('pin')} ${esc(sel.dist)} · ${I('cal')} ${esc(sel.when)}${sel.slot && sel.slot!=='Cualquier hora' ? ' · ' + esc(sel.slot) : ''} · ${esc(sel.budget||'A convenir')}</span></div></div>
+        ${sel.status === 'abierta' ? `<div class="solpasos"><span class="${qs.length?'ok':'on'}">1. Publicada</span><span class="${qs.length?'on':''}">2. Llegan cotizaciones</span><span>3. Eliges y reservas</span></div>` : ''}
+      </div>
+      <div class="section-h"><h2>${qs.length ? `${qs.length} ${qs.length===1?'cotización':'cotizaciones'}` : 'Cotizaciones'}</h2>${qs.length > 1 ? '<small>Ordenadas de menor a mayor precio</small>' : ''}</div>
+      ${qs.length ? `<div class="qgrid">${qs.map(q => { const s = svc(q.serviceId); const elegida = sel.chosenChat === q.chatId;
+        return `<article class="qcard2 ${elegida?'elegida':''}" data-cat="${s.cat||sel.cat}">
+          <button class="lhead" data-open="${s.id||''}"><span class="avw f-${formOf(s)}">${avatar(s)}</span><span class="lmeta"><b>${esc(s.name||'')} ${s.verified?I('verified'):''}</b><small>${esc(s.sub||'')}</small>${s.rating?fstars(s):''}</span></button>
+          <div class="qprecio"><b>${soles(q.amount)}</b>${q.amount===min && qs.length>1 ? '<span class="pill ok">Más económica</span>' : ''}${elegida ? '<span class="pill ok">Elegida</span>' : ''}</div>
+          <p>${esc(q.detail||'')}</p>
+          <div class="linfo"><span>${I('pin')} ${s.dist ? kmDesde(sel.dist, s) : ''}</span>${s.respMin?`<span>${I('clock')} responde ~${s.respMin} min</span>`:''}${s.n?`<span>${s.n} trabajos</span>`:''}</div>
+          <div class="lact"><button class="btn line sm" data-qchat="${q.chatId}">${I('chat')} Preguntar</button>
+            ${sel.status === 'abierta' ? `<button class="btn sm aji" data-elegir="${q.chatId}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir</button>` : elegida ? `<button class="btn sm aji" data-reserva="${q.chatId}" data-amt="${q.amount}" data-svc="${s.id||''}">${I('cal')} Reservar</button>` : ''}</div>
+        </article>`; }).join('')}</div>`
+        : sel.status === 'abierta' ? `<div class="empty esperando"><span class="dots"><i></i><i></i><i></i></span><b>Avisamos a personas verificadas de ${esc(sel.sub.toLowerCase())} cerca de ${esc(sel.dist)}.</b><br>Normalmente las primeras cotizaciones llegan en minutos. Te avisaremos con la campana.</div>` : '<div class="empty">Esta solicitud no recibió cotizaciones.</div>'}
+      ${sel.status === 'abierta' ? `<button class="link" id="cerrarsol" style="margin-top:14px">Ya no lo necesito, cerrar solicitud</button>` : ''}`
+      : `<div class="empty">Aún no has pedido cotizaciones.<br>Cuenta qué necesitas y te cotizan personas verificadas.<br><br><button class="btn aji" id="nuevasol2">${I('send')} Pedir cotizaciones</button></div>`}
+    </div>`;
+    const nv = () => publicarNecesidad(); $('#nuevasol').onclick = nv; { const b = $('#nuevasol2'); if (b) b.onclick = nv; }
+    $$('[data-sol]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.sol; pintar(); });
+    $$('[data-qchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.qchat));
+    $$('[data-elegir]').forEach(b => b.onclick = run(async () => {
+      const s = svc(b.dataset.svc);
+      if (!await confirmar(`¿Elegir a ${(s.name||'esta persona').split(' ')[0]} por ${soles(+b.dataset.amt)}? Avisaremos a los demás que ya elegiste.`, 'Elegir')) return;
+      await API.chooseQuote(sel.id, b.dataset.elegir, b.dataset.msg); toast('¡Elegido! Ahora elige la fecha.');
+      if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.elegir }); else pintar(); }));
+    $$('[data-reserva]').forEach(b => b.onclick = () => { const s = svc(b.dataset.svc); if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.reserva }); });
+    { const c = $('#cerrarsol'); if (c) c.onclick = run(async () => { if (!await confirmar('¿Cerrar esta solicitud? Ya no recibirás cotizaciones.', 'Cerrar solicitud')) return; await API.closeNeed(sel.id); pintar(); }); }
+    bindCards();
+  };
+  await pintar(); clearInterval(solPoll); solPoll = setInterval(() => { if ($('#modal').innerHTML) return; pintar(); }, 3000);
+};
+function kmDesde(dist, s){ const a = GEO[dist], b = geoOf(s); if (!a || !b) return esc(s.dist); const k = kmEntre(a, b); return `${k < 1 ? 'a menos de 1 km' : 'a ' + (k < 10 ? k.toFixed(1) : Math.round(k)) + ' km'} de ${esc(dist)}`; }
+function confirmar(msg, si = 'Sí, continuar'){
+  return new Promise(res => { openModal(`<div class="pad"><h2>¿Confirmas?</h2><p>${esc(msg)}</p><div class="wz-foot"><button class="btn line" id="cfno">Cancelar</button><button class="btn aji" id="cfsi">${esc(si)}</button></div></div>`);
+    const fin = v => { close(); res(v); }; $('#cfno').onclick = () => fin(false); $('#cfsi').onclick = () => fin(true); $('.sheet .x').onclick = () => fin(false); });
 }
 
 // ---------- Modo exprés: urgencias ----------

@@ -770,3 +770,61 @@ create policy "chat: subir mis fotos" on storage.objects for insert with check (
   and exists (select 1 from public.conversations c where c.id::text = (storage.foldername(name))[1] and auth.uid() in (c.client_id, c.provider_id)));
 create policy "chat: ver fotos de mis conversaciones" on storage.objects for select using (
   bucket_id = 'chat' and exists (select 1 from public.conversations c where c.id::text = (storage.foldername(name))[1] and auth.uid() in (c.client_id, c.provider_id)));
+
+-- =====================================================================
+-- v9 · Pedir cotizaciones: varias fotos, fecha/turno y elegir una propuesta
+-- =====================================================================
+alter table public.needs add column if not exists photo_paths text[] not null default '{}';
+alter table public.needs add column if not exists need_date date;
+alter table public.needs add column if not exists slot text;
+alter table public.needs add column if not exists chosen_conversation uuid references public.conversations(id) on delete set null;
+alter table public.needs add column if not exists max_quotes int not null default 5;
+
+-- Máximo de cotizaciones por solicitud (5): la sexta conversación por esa solicitud se rechaza
+create or replace function public.limite_cotizaciones() returns trigger language plpgsql security definer set search_path = public as $$
+declare n public.needs; total int;
+begin
+  if new.need_id is null then return new; end if;
+  select * into n from needs where id = new.need_id;
+  if n.status <> 'abierta' then raise exception 'Esta solicitud ya está cerrada'; end if;
+  select count(*) into total from conversations where need_id = new.need_id;
+  if total >= n.max_quotes then raise exception 'Esta solicitud ya recibió el máximo de cotizaciones'; end if;
+  return new;
+end $$;
+drop trigger if exists t_limite_cotizaciones on public.conversations;
+create trigger t_limite_cotizaciones before insert on public.conversations for each row execute function public.limite_cotizaciones();
+
+-- Elegir una cotización: la acepta, cierra la solicitud y avisa a los demás
+create or replace function public.elegir_cotizacion(p_need uuid, p_msg uuid) returns void language plpgsql security definer set search_path = public as $$
+declare n public.needs; m public.messages; c record;
+begin
+  select * into n from needs where id = p_need;
+  if n.client_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
+  select * into m from messages where id = p_msg and kind = 'quote';
+  if not exists (select 1 from conversations where id = m.conversation_id and need_id = p_need) then raise exception 'La cotización no es de esta solicitud'; end if;
+  update messages set data = jsonb_set(data, '{status}', '"aceptada"') where id = p_msg;
+  update needs set status = 'cerrada', chosen_conversation = m.conversation_id where id = p_need;
+  for c in select id, provider_id from conversations where need_id = p_need loop
+    if c.id = m.conversation_id then
+      insert into messages (conversation_id, kind, body) values (c.id, 'system', 'El cliente eligió tu cotización. Coordinen la fecha para reservar.');
+    else
+      update messages set data = jsonb_set(data, '{status}', '"rechazada"') where conversation_id = c.id and kind = 'quote' and data->>'status' = 'pendiente';
+      insert into messages (conversation_id, kind, body) values (c.id, 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!');
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.cerrar_solicitud(p_need uuid) returns void language plpgsql security definer set search_path = public as $$
+declare c record;
+begin
+  update needs set status = 'cerrada' where id = p_need and client_id = auth.uid();
+  if not found then raise exception 'No autorizado'; end if;
+  for c in select id from conversations where need_id = p_need loop
+    insert into messages (conversation_id, kind, body) values (c.id, 'system', 'El cliente cerró esta solicitud.');
+  end loop;
+end $$;
+
+-- Los proveedores que cotizan pueden ver las fotos de esa solicitud
+create policy "solicitudes: ver fotos si cotizo" on storage.objects for select using (
+  bucket_id = 'solicitudes' and exists (select 1 from public.needs n where n.status = 'abierta' and (n.photo_path = name or name = any(n.photo_paths))
+    and exists (select 1 from public.services s where s.provider_id = auth.uid() and s.category = n.category)));

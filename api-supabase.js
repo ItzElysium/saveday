@@ -293,11 +293,28 @@
     },
     async createNeed(n) {
       const u = await need();
-      const photo = n.photo ? await upload('solicitudes', u.id, 'foto.jpg', n.photo) : null;
+      const fotos = []; for (const f of (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3)) fotos.push(await upload('solicitudes', u.id, 'foto.jpg', f));
       const audio = n.audio ? await upload('solicitudes', u.id, 'audio', n.audio) : null;
-      return ok(await sb.from('needs').insert({ client_id: u.id, category: n.cat, subcategory: n.sub, description: n.desc, budget: n.budget, when_txt: n.when, urgent: !!n.urgent, district: n.dist, photo_path: photo, audio_path: audio }).select('id').single()).id;
+      return ok(await sb.from('needs').insert({ client_id: u.id, category: n.cat, subcategory: n.sub, description: n.desc, budget: n.budget, when_txt: n.when, need_date: n.date || null, slot: n.slot || null,
+        urgent: !!n.urgent, district: n.dist, photo_path: fotos[0] || null, photo_paths: fotos, audio_path: audio }).select('id').single()).id;
     },
-    async myNeeds() { const u = await need(); return ok(await sb.from('needs').select('*').eq('client_id', u.id).order('created_at', { ascending: false })).map(n => verNeed(n, {})) },
+    async myNeeds() {
+      const u = await need();
+      const rows = ok(await sb.from('needs').select('*, conversations(id, messages(kind))').eq('client_id', u.id).order('created_at', { ascending: false }));
+      const fotos = rows.map(n => n.photo_path).filter(Boolean);
+      const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('solicitudes').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
+      return rows.map(n => ({ ...verNeed(n, {}), slot: n.slot, date: n.need_date, chosenChat: n.chosen_conversation, foto: firm[n.photo_path] || null,
+        quotes: (n.conversations || []).filter(c => (c.messages || []).some(m => m.kind === 'quote')).length }));
+    },
+    async needQuotes(needId) {
+      await need();
+      const convs = ok(await sb.from('conversations').select('id, service_id, messages(id, kind, data, created_at)').eq('need_id', needId));
+      return convs.map(c => { const q = (c.messages || []).filter(m => m.kind === 'quote').sort((a, b) => b.created_at.localeCompare(a.created_at))[0]; if (!q) return null;
+        return { chatId: c.id, msgId: q.id, serviceId: c.service_id, amount: +q.data.amount, detail: q.data.detail, status: q.data.status, when: cuando(q.created_at) }; })
+        .filter(Boolean).sort((a, b) => a.amount - b.amount);
+    },
+    async chooseQuote(needId, chatId, msgId) { ok(await sb.rpc('elegir_cotizacion', { p_need: needId, p_msg: msgId })) },
+    async closeNeed(needId) { ok(await sb.rpc('cerrar_solicitud', { p_need: needId })) },
     async openNeeds() { const u = await need(); return ok(await sb.from('open_needs').select('*').neq('client_id', u.id).order('created_at', { ascending: false })).map(n => verNeed(n)) },
     async chatForNeed(needId) {
       const u = await need();

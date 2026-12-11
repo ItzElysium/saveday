@@ -672,3 +672,58 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 /* v7.1: mapa OpenStreetMap oscurecido en modo oscuro (sin clave) */
 .mapa.osm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.6)}
 .note.cerca{display:flex;gap:6px;align-items:center;background:var(--sunk);padding:10px 12px;border-radius:12px;margin:0 0 12px}
+
+/* =================== v9: Inicio más tranquilo y flujo de cotizaciones =================== */
+.rot{overflow:clip;padding-bottom:.06em}
+@keyframes rot-in{from{transform:translateY(28%);opacity:0}}
+.pide{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;margin:18px 0 6px}
+.pide-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pide-tx b{font-size:16px}.pide-tx span{color:var(--muted);font-size:14px}
+.pide .btn{flex:none}
+.pide.activa{border-color:color-mix(in srgb,var(--c,var(--aji)) 45%,var(--line))}
+.ok-t{color:var(--ok)}
+@media (max-width:600px){.pide{flex-wrap:wrap}.pide .btn{width:100%;justify-content:center}}
+/* Asistente de 3 pasos */
+.wz{display:flex;flex-direction:column;gap:12px}
+.wz-top{display:flex;flex-direction:column;gap:6px;padding-right:44px}
+.wz-step{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.wz-bar{height:6px;border-radius:9px;background:var(--sunk);overflow:hidden}.wz-bar i{display:block;height:100%;background:var(--aji);border-radius:9px;transition:width .3s}
+.wz h2{margin:4px 0 0}.wz-h{font-size:15px;margin:6px 0 0}
+.wz-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wz-cat{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:10px;font-weight:700;font-size:13px;line-height:1.2;cursor:pointer;min-height:56px}
+.wz-cat .ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--cs);color:var(--c)}
+.wz-cat[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 2px var(--c) inset}
+.chips.wrap{flex-wrap:wrap;overflow:visible;padding-top:4px}
+.wz .lbl{font-weight:800;font-size:14px;display:block;margin-top:4px}
+.wz-fotos{display:flex;gap:10px;flex-wrap:wrap}
+.wz-foto,.wz-add{width:96px;height:96px;border-radius:14px;overflow:hidden;position:relative;flex:none}
+.wz-foto img{width:100%;height:100%;object-fit:cover}
+.wz-foto button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;display:grid;place-items:center;cursor:pointer}
+.wz-foto button svg{width:14px;height:14px}
+.wz-add{border:1.5px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;background:var(--surface)}
+.wz-add.ok{border-style:solid;color:var(--ok)}
+.wz-res{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);background:var(--sunk);border-radius:12px;padding:10px 12px}
+.wz-res svg{flex:none;width:18px;height:18px}
+.wz-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;position:sticky;bottom:0;background:var(--bg-sheet,var(--surface));padding-top:8px}
+.wz-foot .btn{min-width:120px;justify-content:center}
+.wz-foot .btn:disabled{opacity:.4}
+/* Mis solicitudes */
+.solcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.solhd{display:flex;gap:14px;align-items:flex-start}
+.solhd p{margin:6px 0;font-size:14px}
+.solimg{width:84px;height:84px;border-radius:14px;object-fit:cover;flex:none}
+.solpasos{display:flex;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.solpasos span{flex:1;padding:7px 8px;border-radius:10px;background:var(--sunk);text-align:center}
+.solpasos .ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.solpasos .on{background:color-mix(in srgb,var(--aji) 25%,transparent);color:var(--fg)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.qcard2{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.qcard2.elegida{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
+.qcard2 p{margin:0;font-size:14px;color:var(--muted);min-height:2.8em}
+.qprecio{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.qprecio b{font-family:var(--font-display);font-size:28px}
+.qcard2 .lact{margin-top:auto}
+.esperando{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.dots{display:flex;gap:6px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--aji);animation:dot 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+@media (max-width:600px){.section-h small{display:none}}
