@@ -217,7 +217,7 @@ function drawInicio(){
     <button class="qcard" id="gopub"><span class="ic">${I('send')}</span><span><b>Publica lo que necesitas</b><small>Recibe cotizaciones en el chat</small></span></button>
     <button class="qcard" id="gomap"><span class="ic">${I('map')}</span><span><b>Cerca de ti</b><small>Mira quién está en tu distrito</small></span></button></div>
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
-  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span>${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
+  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
   ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
   ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
   <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
@@ -225,7 +225,7 @@ function drawInicio(){
   <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}</div>
   ${!filtering && (S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
   ${!filtering ? `<div class="section-h"><h2>${I('trophy')} Top de la semana</h2><small>Por nota y número de reseñas</small></div>${podio(top)}
-    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<br>${lvlBadge(nivel(s))}</span></button>`).join('')}</div>` : ''}
+    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}
@@ -1009,7 +1009,7 @@ Object.assign(P, {
 
 // ---------- Ilustración de trabajo (sin fotos de terceros) ----------
 function trabajoImg(w){
-  if (w.img) return `<img src="${esc(w.img)}" alt="${esc(w.title)}">`;
+  if (w.img) return `<img src="${esc(w.img)}" alt="${esc(w.title)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'imgfail'}))">`;
   const c = catOf(w.cat) || CATS[0];
   return `<svg viewBox="0 0 320 220" role="img" aria-label="${esc(w.title)}"><defs><linearGradient id="g${w.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.color}"/><stop offset="1" stop-color="#131416"/></linearGradient></defs>
     <rect width="320" height="220" fill="url(#g${w.id})"/><rect x="0" y="0" width="160" height="220" fill="#000" opacity=".18"/>
@@ -1054,7 +1054,7 @@ function drawBuscar(){
       <button class="chip" data-ord="cerca" aria-pressed="${S.orden==='cerca'}">${I('pin')} Más cerca</button><button class="chip" data-ord="precio" aria-pressed="${S.orden==='precio'}">${I('key')} Más económicos</button>
       <button class="chip" id="miub">${I('pin')} ${S.locReal?'Usando tu ubicación':'Usar mi ubicación'}</button>
       ${S.cat?`<button class="chip" id="quitacat">${I('x')} Quitar categoría</button>`:''}</div>
-    ${!S.cat && !S.q ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
+    ${!S.cat && !S.q ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
     ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
     ${S.modo === 'mapa' ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div><div class="section-h"><h2>${list.length} cerca de ti</h2></div><div class="hscroll">${list.slice(0,12).map(s=>`<div class="hcard">${filaServicio(s)}</div>`).join('')}</div>`
       : `<div class="section-h"><h2>${list.length} ${list.length===1?'resultado':'resultados'}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
@@ -1171,15 +1171,16 @@ async function abrirChat(id, borrador){
     <div class="msgs" id="msgs"></div>
     <div class="chatfoot">
       <div class="row" style="gap:6px;flex-wrap:wrap">${soyProv ? `<button class="chip" id="cquote">${I('quote')} Enviar cotización</button>` : `<button class="chip" id="cbook">${I('cal')} Reservar</button>`}
-        ${!soyProv && s ? `<button class="chip" id="cwa">${I('lock')} Ver WhatsApp</button>` : ''}</div>
-      <form class="send" id="sendf"><input id="mtxt" autocomplete="off" placeholder="Escribe un mensaje…" aria-label="Mensaje" value="${esc(borrador||'')}"><button class="btn" aria-label="Enviar">${I('send')}</button></form>
-      <span class="note" id="mwarn"></span></div></div>`);
+        ${!soyProv && s ? `<button class="chip" id="cwa">${I('lock')} Ver WhatsApp</button>` : ''}${soyProv ? `<button class="chip" id="cpide">${I('img')} Pedir fotos</button>` : ''}</div>
+      <form class="send" id="sendf"><label class="iconbtn attach" title="Adjuntar foto" aria-label="Adjuntar foto">${I('img')}<input type="file" id="mfoto" accept="image/*" multiple hidden></label><input id="mtxt" autocomplete="off" placeholder="Escribe un mensaje…" aria-label="Mensaje" value="${esc(borrador||'')}"><button class="btn" aria-label="Enviar">${I('send')}</button></form>
+      <span class="note" id="mwarn">${soyProv ? '' : 'Adjunta fotos del problema para recibir una cotización más exacta.'}</span></div></div>`);
   const pintar = async () => {
     const cc = await API.getChat(id); const box = $('#msgs'); if (!box) return clearInterval(chatPoll);
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     box.innerHTML = cc.msgs.map(m => burbuja(m, cc)).join('') || '<div class="note" style="text-align:center;margin:20px">Saluda y cuenta qué necesitas.</div>';
     box.querySelectorAll('[data-accept]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.accept, true); if (s) reservar(s, { monto: +b.dataset.amount, chatId: id }); }));
     box.querySelectorAll('[data-reject]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.reject, false); pintar(); }));
+    box.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => verFoto(b.dataset.zoom));
     box.querySelectorAll('[data-bk]').forEach(b => b.onclick = run(async () => { await API.updateBooking(b.dataset.bk, b.dataset.st); toast(b.dataset.st === 'confirmada' ? 'Reserva confirmada' : 'Reserva actualizada'); pintar(); }));
     if (atBottom || !box.dataset.ok) { box.scrollTop = box.scrollHeight; box.dataset.ok = 1; }
     renderNav();
@@ -1190,6 +1191,11 @@ async function abrirChat(id, borrador){
   const cb = $('#cbook'); if (cb) cb.onclick = () => { if (s) reservar(s, { chatId: id }); };
   const cw = $('#cwa'); if (cw) cw.onclick = () => { clearInterval(chatPoll); perfil(s); };
   const cq = $('#cquote'); if (cq) cq.onclick = () => formCotizacion(id, pintar);
+  const cpd = $('#cpide'); if (cpd) cpd.onclick = run(async () => { await API.sendMessage(id, '¿Me puedes enviar fotos del problema? Así te doy una cotización más exacta.'); pintar(); });
+  $('#mfoto').onchange = run(async e => { const fs = [...e.target.files].slice(0, 4); e.target.value = ''; if (!fs.length) return;
+    toast(fs.length > 1 ? 'Enviando fotos…' : 'Enviando foto…');
+    for (const f of fs) { if (!/^image\//.test(f.type)) continue; await API.sendPhoto(id, await achicarFoto(f)); }
+    pintar(); });
   const inp = $('#mtxt');
   inp.oninput = () => { const p = protegerTexto(inp.value); $('#mwarn').textContent = p.oculto ? 'Los datos de contacto se ocultarán al enviar.' : ''; };
   $('#sendf').onsubmit = run(async e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; inp.value = ''; $('#mwarn').textContent = '';
@@ -1205,6 +1211,8 @@ function burbuja(m, c){
     return `<div class="bub ${mine?'mio':''} card-q"><span class="lbl">${I('cal')} Reserva</span><b>${esc(fechaLarga(b.date))} · ${esc(b.slot)}</b><p>${esc(b.desc||'')}</p><b class="amt">${soles(b.total)}</b>
       ${b.status === 'pendiente' && c.iAmProvider ? `<div class="row"><button class="btn sm aji" data-bk="${b.id}" data-st="confirmada">Confirmar</button><button class="btn sm ghost" data-bk="${b.id}" data-st="rechazada">No puedo</button></div>` : `<span class="pill ${b.status==='confirmada'?'ok':b.status==='rechazada'?'bad':''}">${b.status==='pendiente'?'Por confirmar':b.status==='confirmada'?'Confirmada':b.status==='rechazada'?'No disponible':'Cancelada'}</span>`}</div>`; }
   if (m.kind === 'system') return `<div class="sysmsg">${esc(m.text)}</div>`;
+  if (m.kind === 'image') { const u = m.data && m.data.url;
+    return `<div class="bub ${mine?'mio':''} bimg">${u ? `<button class="zoom" data-zoom="${esc(u)}" aria-label="Ver foto"><img src="${esc(u)}" alt="Foto enviada"></button>` : `<span class="note">Foto no disponible</span>`}${m.text?`<p>${esc(m.text)}</p>`:''}<small>${esc(m.time||'')}</small></div>`; }
   return `<div class="bub ${mine?'mio':''}">${esc(m.text).replace(/\[dato de contacto oculto\]/g, '<span class="masked">'+I('lock')+' dato oculto</span>')}<small>${esc(m.time||'')}</small></div>`;
 }
 function formCotizacion(chatId, after){
@@ -1217,6 +1225,19 @@ function formCotizacion(chatId, after){
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
 const DIASL = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function fechaLarga(iso){ const d = new Date(iso + 'T12:00'); return `${DIASL[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; }
+
+// ---------- Fotos en el chat ----------
+async function achicarFoto(file, max = 1280, q = .78){
+  const url = await readFile(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const k = Math.min(1, max / Math.max(img.width, img.height)); const cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', q);   // se vuelve a dibujar: así también se borran los datos EXIF (ubicación GPS)
+}
+function verFoto(u){
+  const d = document.createElement('div'); d.className = 'lightbox'; d.innerHTML = `<img src="${esc(u)}" alt="Foto"><button class="iconbtn" aria-label="Cerrar">${I('x')}</button>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d);
+}
 
 // ---------- Reservar: calendario y horario ----------
 function reservar(s, opt = {}){
@@ -1277,7 +1298,7 @@ function publicarNecesidad(pre = {}){
   const sync = () => { const c = catOf($('#nc').value); $('#ns').innerHTML = c.subs.map(x=>`<option ${x===pre.sub?'selected':''}>${esc(x)}</option>`).join(''); };
   sync(); $('#nc').onchange = sync;
   let foto = null, audio = null;
-  $('#nf').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 4e6) return toast('La foto pesa más de 4 MB'); foto = await readFile(f); $('#nthumb').innerHTML = `<img src="${foto}" alt="">`; });
+  $('#nf').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (!/^image\//.test(f.type)) return toast('Elige una foto'); foto = await achicarFoto(f); $('#nthumb').innerHTML = `<img src="${foto}" alt="">`; });
   $('#na').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); audio = await readFile(f); $('#nathumb').innerHTML = I('check'); });
   $('#nsend').onclick = run(async () => {
     const d = protegerTexto($('#nd').value.trim()); if (d.texto.length < 10) return toast('Describe un poco más lo que necesitas');

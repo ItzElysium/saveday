@@ -237,7 +237,7 @@
         const lm = ok(await sb.from('messages').select('*').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1))[0];
         const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).gt('created_at', desde).or(`sender_id.is.null,sender_id.neq.${u.id}`);
         return { id: c.id, other: persona(ps[soyCliente ? c.provider_id : c.client_id], soyCliente ? subs[c.service_id] : 'Cliente'), unread: count || 0, when: lm ? cuando(lm.created_at) : '',
-          last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : (lm.sender_id === u.id ? 'Tú: ' : '') + (lm.body || '') };
+          last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'image' ? (lm.sender_id === u.id ? 'Tú: ' : '') + '📷 Foto' : (lm.sender_id === u.id ? 'Tú: ' : '') + (lm.body || '') };
       }));
     },
     async openChat(serviceId, needId) {
@@ -254,16 +254,25 @@
       const soyProv = c.provider_id === u.id;
       sb.from('conversations').update(soyProv ? { provider_read_at: new Date().toISOString() } : { client_read_at: new Date().toISOString() }).eq('id', id).then(() => {});
       const [msgs, ps, subs] = await Promise.all([sb.from('messages').select('*').eq('conversation_id', id).order('created_at').then(ok), perfiles([soyProv ? c.client_id : c.provider_id]), subsDe([c.service_id])]);
+      const fotos = msgs.filter(m => m.kind === 'image' && m.data && m.data.path).map(m => m.data.path);
+      const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('chat').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
       const bids = msgs.filter(m => m.kind === 'booking').map(m => m.data && m.data.id).filter(Boolean);
       const bk = bids.length ? Object.fromEntries(ok(await sb.from('bookings').select('*').in('id', bids)).map(b => [b.id, verBooking(b)])) : {};
       return { id: c.id, serviceId: c.service_id, iAmProvider: soyProv, urgent: c.urgent, other: persona(ps[soyProv ? c.client_id : c.provider_id], soyProv ? 'Cliente' : subs[c.service_id]),
-        msgs: msgs.map(m => ({ id: m.id, mine: m.sender_id === u.id, kind: m.kind, text: m.body, data: m.kind === 'booking' ? (bk[m.data.id] || m.data) : m.data, time: hhmm(m.created_at) })) };
+        msgs: msgs.map(m => ({ id: m.id, mine: m.sender_id === u.id, kind: m.kind, text: m.body, data: m.kind === 'booking' ? (bk[m.data.id] || m.data) : m.kind === 'image' ? { url: firm[m.data.path] || null } : m.data, time: hhmm(m.created_at) })) };
     },
     async sendMessage(id, text) {
       await need();
       const m = ok(await sb.from('messages').insert({ conversation_id: id, kind: 'text', body: text }).select('masked').single());
       if (/urgente/i.test(text)) sb.from('conversations').update({ urgent: true }).eq('id', id).then(() => {});
       return { oculto: m.masked };
+    },
+    async sendPhoto(id, dataUrl, caption) {
+      const u = await need();
+      const blob = await (await fetch(dataUrl)).blob();
+      const path = `${id}/${u.id}/${Date.now()}.jpg`;
+      ok(await sb.storage.from('chat').upload(path, blob, { contentType: 'image/jpeg' }));
+      ok(await sb.from('messages').insert({ conversation_id: id, kind: 'image', body: caption || null, data: { path } }));
     },
     async sendQuote(id, q) { await need(); ok(await sb.from('messages').insert({ conversation_id: id, kind: 'quote', data: { amount: +q.amount, detail: q.detail } })) },
     async answerQuote(chatId, msgId, yes) { ok(await sb.rpc('responder_cotizacion', { p_msg: msgId, p_ok: !!yes })) },

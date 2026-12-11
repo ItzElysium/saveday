@@ -683,9 +683,9 @@ begin
     insert into messages (conversation_id, kind, body) values (new.conversation_id, 'system', 'SaveDay ocultó un dato de contacto. Para compartir el WhatsApp se usa 1 contacto del plan.');
   end if;
   insert into notifications (user_id, icon, title, body, chat_id) values (otro,
-    case new.kind when 'quote' then 'quote' when 'booking' then 'cal' else 'chat' end,
-    case new.kind when 'quote' then 'Nueva cotización de ' || quien when 'booking' then 'Nueva reserva de ' || quien else 'Nuevo mensaje de ' || quien end,
-    case new.kind when 'quote' then 'S/ ' || (new.data->>'amount') else left(coalesce(new.body, ''), 60) end, new.conversation_id);
+    case new.kind when 'quote' then 'quote' when 'booking' then 'cal' when 'image' then 'img' else 'chat' end,
+    case new.kind when 'quote' then 'Nueva cotización de ' || quien when 'booking' then 'Nueva reserva de ' || quien when 'image' then quien || ' envió una foto' else 'Nuevo mensaje de ' || quien end,
+    case new.kind when 'quote' then 'S/ ' || (new.data->>'amount') when 'image' then 'Toca para verla' else left(coalesce(new.body, ''), 60) end, new.conversation_id);
   return new;
 end $$;
 drop trigger if exists t_despues_mensaje on public.messages;
@@ -754,3 +754,19 @@ create policy "trabajos: subir los míos" on storage.objects for insert with che
 create policy "trabajos: ver"            on storage.objects for select using (bucket_id = 'trabajos');
 create policy "solicitudes: subir"       on storage.objects for insert with check (bucket_id = 'solicitudes' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "solicitudes: ver las mías" on storage.objects for select using (bucket_id = 'solicitudes' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- =====================================================================
+-- v7 · Fotos en el chat (para cotizar viendo el estado del problema)
+-- Ruta en el bucket privado "chat": <conversación>/<remitente>/<archivo>.jpg
+-- Solo las dos personas de la conversación pueden subir y ver las fotos.
+-- =====================================================================
+alter table public.messages drop constraint if exists messages_kind_check;
+alter table public.messages add constraint messages_kind_check check (kind in ('text','quote','booking','system','image'));
+drop policy if exists "msg: enviar" on public.messages;
+create policy "msg: enviar" on public.messages for insert with check (kind in ('text','quote','booking','image') and exists (select 1 from public.conversations c where c.id = conversation_id and auth.uid() in (c.client_id, c.provider_id)));
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('chat','chat', false, 3145728, array['image/jpeg','image/png','image/webp']) on conflict (id) do nothing;
+create policy "chat: subir mis fotos" on storage.objects for insert with check (
+  bucket_id = 'chat' and (storage.foldername(name))[2] = auth.uid()::text
+  and exists (select 1 from public.conversations c where c.id::text = (storage.foldername(name))[1] and auth.uid() in (c.client_id, c.provider_id)));
+create policy "chat: ver fotos de mis conversaciones" on storage.objects for select using (
+  bucket_id = 'chat' and exists (select 1 from public.conversations c where c.id::text = (storage.foldername(name))[1] and auth.uid() in (c.client_id, c.provider_id)));

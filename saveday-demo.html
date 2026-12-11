@@ -623,6 +623,58 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 .dd{aspect-ratio:auto;height:42px}
 .chathd{padding-right:60px}
 
+/* =================== v7: fotos reales y todo alineado =================== */
+/* Categorías: foto arriba, misma altura en todas */
+.cats{align-items:stretch}
+.cat{padding:0;min-height:0;justify-content:flex-start;gap:0;background:var(--surface)}
+.cat .cimg{display:block;height:112px;background:var(--cs);position:relative;overflow:hidden}
+.cat .cimg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.cat .cimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.35))}
+.cat:hover .cimg img{transform:scale(1.05)}
+.cat .ic{top:auto;bottom:auto;right:12px;top:84px;width:44px;height:44px;z-index:1;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.cat b{margin:14px 64px 0 16px;font-size:17px;line-height:1.2;min-height:calc(2 * 1.2em);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cat .cd{margin:4px 16px 16px;font-size:12.5px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:600px){.cat .cimg{height:90px}.cat .ic{top:66px;width:38px;height:38px}.cat .ic svg{width:21px;height:21px}.cat b{font-size:15px;margin-right:12px;margin-top:16px}.cat .cd{-webkit-line-clamp:2;min-height:calc(2 * 1.35em)}}
+/* Buscar: mosaicos con foto */
+.tile{padding:0;overflow:hidden;position:relative;gap:0;min-height:0}
+.tile .cimg{display:block;width:100%;height:84px;background:var(--cs);overflow:hidden}
+.tile .cimg img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .ic{position:absolute;top:60px;left:12px;width:38px;height:38px;background:var(--surface);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.tile b{margin:22px 12px 0;min-height:calc(2 * 1.2em);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile small{padding:4px 12px 12px}
+/* Trabajos de hoy: tarjetas de igual alto, botones a la misma altura */
+.hscroll{align-items:stretch}
+.hcard{display:flex}.hcard>.post{flex:1}
+.post .pbody{flex:1}
+.post .pbody p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.8em;line-height:1.4}
+.post .pbody .row{margin-top:auto}
+.post header small,.post header b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post .phd>span{min-width:0}
+.imgfail{display:block;width:100%;height:100%;background:linear-gradient(135deg,var(--cs),var(--sunk))}
+.wthumb .pimg,.wthumb img{aspect-ratio:4/3;width:100%;object-fit:cover;display:block}
+/* Podio: el 2 y el 3 a la misma altura y el 1 un escalón más arriba */
+.podio{align-items:end}
+.pod{min-height:220px;justify-content:flex-start}
+.pod.p1{min-height:250px}
+.pod b,.pod small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod .base{margin-top:auto}
+/* Ranking 4.º en adelante: misma estructura y altura */
+.rank{align-items:stretch}
+.rk{height:118px;align-items:center}
+.rk .av{flex:none}
+.rkt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.rkt b,.rkt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.rkt .rkb{margin-top:4px;min-height:22px}
+/* Fotos en el chat */
+.attach{flex:none;cursor:pointer;align-self:center}
+.bub.bimg{padding:4px;max-width:min(260px,70%)}
+.bub.bimg .zoom{display:block;padding:0;border:0;background:none;cursor:zoom-in}
+.bub.bimg img{display:block;width:100%;max-height:300px;object-fit:cover;border-radius:12px}
+.bub.bimg p{margin:6px 8px 0}.bub.bimg small{padding:0 6px 2px}
+.lightbox{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:20px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:100%;border-radius:12px}
+.lightbox .iconbtn{position:absolute;top:14px;right:14px;background:#fff;color:#131416}
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -1258,13 +1310,22 @@ window.SAVEDAY_CONFIG = {
     save();
   }
   v6seed();
+  // v7: fotos reales de trabajos (Unsplash, licencia libre) y foto en el chat semilla
+  const WIMG = ['limpieza','plomero','electrico','pintura','costura','auto','maqueta','unas','mudanza','comida'];
+  (DB.works || []).forEach(w => { const k = /^w(\d+)$/.exec(w.id); if (!w.img && k && WIMG[+k[1]]) w.img = 'img/w-' + WIMG[+k[1]] + '.jpg'; });
+  (() => { const c = (DB.chats || []).find(x => x.id === 'chat2'); if (c && !c.msgs.some(m => m.kind === 'image')) {
+    c.msgs.push({ id: 'm5', from: 'c1', kind: 'image', data: { src: 'img/x-pared.jpg' }, text: 'Esta es la pared donde iría. Mide 2 m de ancho.', ts: (c.msgs[0] || {}).ts + 6e4 || Date.now() }); } })();
+  save();
+  const IMGK = 'saveday.demo.foto.';
+  const fotoGuardar = (key, url) => { try { localStorage.setItem(IMGK + key, url); } catch (e) { files[IMGK + key] = url; } };
+  const fotoLeer = d => d && (d.src || (() => { try { return localStorage.getItem(IMGK + d.key); } catch (e) { return null; } })() || files[IMGK + (d && d.key)]) || null;
 
   function chatView(c, u){
     const iAmProvider = c.providerId === u.id;
     const s = DB.services.find(x => x.id === c.serviceId);
     const other = iAmProvider ? otroCliente(c) : personaSvc(s);
     return { id: c.id, serviceId: c.serviceId, iAmProvider, other, urgent: !!c.urgent,
-      msgs: c.msgs.map(m => ({ id: m.id, mine: m.from === u.id, kind: m.kind, text: m.text, data: m.kind === 'booking' ? (DB.bookings.find(b => b.id === m.data.id) || m.data) : m.data, time: hhmm(m.ts) })) };
+      msgs: c.msgs.map(m => ({ id: m.id, mine: m.from === u.id, kind: m.kind, text: m.text, data: m.kind === 'booking' ? (DB.bookings.find(b => b.id === m.data.id) || m.data) : m.kind === 'image' ? { url: fotoLeer(m.data) } : m.data, time: hhmm(m.ts) })) };
   }
   const misChats = u => DB.chats.filter(c => c.clientId === u.id || c.providerId === u.id);
   const noLeidos = (c, u) => c.msgs.filter(m => m.from !== u.id && m.ts > ((c.read || {})[u.id] || 0)).length;
@@ -1288,7 +1349,7 @@ window.SAVEDAY_CONFIG = {
       return { msgs: misChats(u).reduce((a, c) => a + noLeidos(c, u), 0), notis: (DB.notis || []).filter(n => n.uid === u.id && !n.read).length }; },
     async listChats() { const u = need();
       return misChats(u).sort((a, b) => (b.updated || 0) - (a.updated || 0)).map(c => { const v = chatView(c, u); const lm = c.msgs[c.msgs.length - 1];
-        return { id: c.id, other: v.other, unread: noLeidos(c, u), when: lm ? cuando(lm.ts) : '', last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'system' ? lm.text : (lm.from === u.id ? 'Tú: ' : '') + lm.text }; }); },
+        return { id: c.id, other: v.other, unread: noLeidos(c, u), when: lm ? cuando(lm.ts) : '', last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'image' ? (lm.from === u.id ? 'Tú: ' : '') + '📷 Foto' : lm.kind === 'system' ? lm.text : (lm.from === u.id ? 'Tú: ' : '') + lm.text }; }); },
     async openChat(serviceId) { const u = need(); const s = DB.services.find(x => x.id === serviceId);
       if (s.providerId === u.id) throw new Error('Este es tu propio anuncio');
       let c = DB.chats.find(x => x.clientId === u.id && x.serviceId === serviceId && !x.needId);
@@ -1303,6 +1364,17 @@ window.SAVEDAY_CONFIG = {
       const otro = c.clientId === u.id ? c.providerId : c.clientId;
       if (!esSeed(otro)) notificar(otro, { icon: 'chat', title: `Nuevo mensaje de ${u.name.split(' ')[0]}`, text: p.texto.slice(0, 60), chatId: c.id });
       save(); if (c.clientId === u.id) autoRespuesta(c); return { oculto: p.oculto }; },
+    async sendPhoto(id, dataUrl, caption) { const u = need(); const c = DB.chats.find(x => x.id === id); const key = uid();
+      fotoGuardar(key, dataUrl); pushMsg(c, u.id, 'image', caption ? proteger(caption).texto : '', { key });
+      const otro = c.clientId === u.id ? c.providerId : c.clientId;
+      if (!esSeed(otro)) notificar(otro, { icon: 'img', title: `${u.name.split(' ')[0]} envió una foto`, text: 'Toca para verla', chatId: c.id });
+      else if (c.clientId === u.id) setTimeout(() => { const s = DB.services.find(x => x.id === c.serviceId); if (!s) return;
+        const yaCotizo = c.msgs.some(m => m.kind === 'quote' && m.data.status === 'pendiente');
+        pushMsg(c, c.providerId, 'text', yaCotizo ? 'Gracias por la foto, con eso confirmo la cotización que te pasé.' : 'Gracias por la foto, ya veo el problema. Te paso mi cotización:');
+        if (!yaCotizo) { const monto = /hora/.test(s.unit) ? s.price * 2 : s.price; pushMsg(c, c.providerId, 'quote', null, { amount: monto, detail: `${s.sub}. Según la foto, incluye revisión y mano de obra.`, status: 'pendiente' });
+          notificar(c.clientId, { icon: 'quote', title: `Nueva cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${s.sub}`, chatId: c.id }); }
+        save(); }, 1800);
+      save(); },
     async sendQuote(id, q) { const u = need(); const c = DB.chats.find(x => x.id === id);
       pushMsg(c, u.id, 'quote', null, { amount: +q.amount, detail: q.detail, status: 'pendiente' });
       notificar(c.clientId, { icon: 'quote', title: `Nueva cotización de ${u.name.split(' ')[0]}`, text: `S/ ${q.amount}`, chatId: c.id });
@@ -1326,13 +1398,15 @@ window.SAVEDAY_CONFIG = {
       return DB.bookings.filter(b => b.clientId === u.id || b.providerId === u.id).sort((a, b) => a.date.localeCompare(b.date)).map(b => { const c = DB.chats.find(x => x.id === b.chatId);
         return { ...b, other: b.clientId === u.id ? personaSvc(DB.services.find(x => x.id === b.serviceId)) : otroCliente(c || { clientId: b.clientId }) }; }); },
     async createNeed(n) { const u = need();
-      const nd = { id: uid(), clientId: u.id, ...n, photo: n.photo ? '(foto)' : null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0 };
+      const fotoKey = n.photo ? uid() : null; if (fotoKey) fotoGuardar(fotoKey, n.photo);
+      const nd = { id: uid(), clientId: u.id, ...n, fotoKey, photo: n.photo ? '(foto)' : null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0 };
       DB.needs.unshift(nd); save();
       const cands = DB.services.filter(s => s.active && s.cat === n.cat && s.providerId !== u.id && esSeed(s.providerId)).sort((a, b) => (a.sub === n.sub ? -1 : 0) - (b.sub === n.sub ? -1 : 0)).slice(0, 2);
       cands.forEach((s, k) => setTimeout(() => {
         const c = { id: uid(), clientId: u.id, providerId: s.providerId, serviceId: s.id, needId: nd.id, needSub: n.sub, urgent: n.urgent, msgs: [], read: {}, updated: Date.now() };
         DB.chats.push(c);
         pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.when}`);
+        if (fotoKey) pushMsg(c, u.id, 'image', n.desc || '', { key: fotoKey });
         pushMsg(c, s.providerId, 'text', `Hola, vi tu solicitud. ${n.urgent ? 'Puedo ir hoy mismo.' : 'Tengo disponibilidad esta semana.'}`);
         const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * (k ? 1.1 : 1));
         pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: `${n.sub}. Reviso el problema y te confirmo si hace falta material.`, status: 'pendiente' });
@@ -1347,7 +1421,7 @@ window.SAVEDAY_CONFIG = {
       const s = DB.services.find(x => x.providerId === u.id && x.cat === n.cat) || DB.services.find(x => x.providerId === u.id);
       let c = DB.chats.find(x => x.needId === needId && x.providerId === u.id);
       if (!c) { c = { id: uid(), clientId: n.clientId, clientInfo: n.clientInfo, providerId: u.id, serviceId: s.id, needId, needSub: n.sub, urgent: n.urgent, msgs: [], read: {}, updated: Date.now() };
-        pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.desc}`); DB.chats.push(c); save(); }
+        pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.desc}`); if (n.fotoKey) pushMsg(c, n.clientId, 'image', '', { key: n.fotoKey }); DB.chats.push(c); save(); }
       return c.id; },
     async listWorks(serviceId) { const u = me();
       return DB.works.filter(w => !serviceId || w.serviceId === serviceId).sort((a, b) => b.ts - a.ts)
@@ -1583,7 +1657,7 @@ function drawInicio(){
     <button class="qcard" id="gopub"><span class="ic">${I('send')}</span><span><b>Publica lo que necesitas</b><small>Recibe cotizaciones en el chat</small></span></button>
     <button class="qcard" id="gomap"><span class="ic">${I('map')}</span><span><b>Cerca de ti</b><small>Mira quién está en tu distrito</small></span></button></div>
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
-  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span>${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
+  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
   ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
   ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
   <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
@@ -1591,7 +1665,7 @@ function drawInicio(){
   <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}</div>
   ${!filtering && (S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
   ${!filtering ? `<div class="section-h"><h2>${I('trophy')} Top de la semana</h2><small>Por nota y número de reseñas</small></div>${podio(top)}
-    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<br>${lvlBadge(nivel(s))}</span></button>`).join('')}</div>` : ''}
+    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}
@@ -2375,7 +2449,7 @@ Object.assign(P, {
 
 // ---------- Ilustración de trabajo (sin fotos de terceros) ----------
 function trabajoImg(w){
-  if (w.img) return `<img src="${esc(w.img)}" alt="${esc(w.title)}">`;
+  if (w.img) return `<img src="${esc(w.img)}" alt="${esc(w.title)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'imgfail'}))">`;
   const c = catOf(w.cat) || CATS[0];
   return `<svg viewBox="0 0 320 220" role="img" aria-label="${esc(w.title)}"><defs><linearGradient id="g${w.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.color}"/><stop offset="1" stop-color="#131416"/></linearGradient></defs>
     <rect width="320" height="220" fill="url(#g${w.id})"/><rect x="0" y="0" width="160" height="220" fill="#000" opacity=".18"/>
@@ -2420,7 +2494,7 @@ function drawBuscar(){
       <button class="chip" data-ord="cerca" aria-pressed="${S.orden==='cerca'}">${I('pin')} Más cerca</button><button class="chip" data-ord="precio" aria-pressed="${S.orden==='precio'}">${I('key')} Más económicos</button>
       <button class="chip" id="miub">${I('pin')} ${S.locReal?'Usando tu ubicación':'Usar mi ubicación'}</button>
       ${S.cat?`<button class="chip" id="quitacat">${I('x')} Quitar categoría</button>`:''}</div>
-    ${!S.cat && !S.q ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
+    ${!S.cat && !S.q ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
     ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
     ${S.modo === 'mapa' ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div><div class="section-h"><h2>${list.length} cerca de ti</h2></div><div class="hscroll">${list.slice(0,12).map(s=>`<div class="hcard">${filaServicio(s)}</div>`).join('')}</div>`
       : `<div class="section-h"><h2>${list.length} ${list.length===1?'resultado':'resultados'}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
@@ -2537,15 +2611,16 @@ async function abrirChat(id, borrador){
     <div class="msgs" id="msgs"></div>
     <div class="chatfoot">
       <div class="row" style="gap:6px;flex-wrap:wrap">${soyProv ? `<button class="chip" id="cquote">${I('quote')} Enviar cotización</button>` : `<button class="chip" id="cbook">${I('cal')} Reservar</button>`}
-        ${!soyProv && s ? `<button class="chip" id="cwa">${I('lock')} Ver WhatsApp</button>` : ''}</div>
-      <form class="send" id="sendf"><input id="mtxt" autocomplete="off" placeholder="Escribe un mensaje…" aria-label="Mensaje" value="${esc(borrador||'')}"><button class="btn" aria-label="Enviar">${I('send')}</button></form>
-      <span class="note" id="mwarn"></span></div></div>`);
+        ${!soyProv && s ? `<button class="chip" id="cwa">${I('lock')} Ver WhatsApp</button>` : ''}${soyProv ? `<button class="chip" id="cpide">${I('img')} Pedir fotos</button>` : ''}</div>
+      <form class="send" id="sendf"><label class="iconbtn attach" title="Adjuntar foto" aria-label="Adjuntar foto">${I('img')}<input type="file" id="mfoto" accept="image/*" multiple hidden></label><input id="mtxt" autocomplete="off" placeholder="Escribe un mensaje…" aria-label="Mensaje" value="${esc(borrador||'')}"><button class="btn" aria-label="Enviar">${I('send')}</button></form>
+      <span class="note" id="mwarn">${soyProv ? '' : 'Adjunta fotos del problema para recibir una cotización más exacta.'}</span></div></div>`);
   const pintar = async () => {
     const cc = await API.getChat(id); const box = $('#msgs'); if (!box) return clearInterval(chatPoll);
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     box.innerHTML = cc.msgs.map(m => burbuja(m, cc)).join('') || '<div class="note" style="text-align:center;margin:20px">Saluda y cuenta qué necesitas.</div>';
     box.querySelectorAll('[data-accept]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.accept, true); if (s) reservar(s, { monto: +b.dataset.amount, chatId: id }); }));
     box.querySelectorAll('[data-reject]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.reject, false); pintar(); }));
+    box.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => verFoto(b.dataset.zoom));
     box.querySelectorAll('[data-bk]').forEach(b => b.onclick = run(async () => { await API.updateBooking(b.dataset.bk, b.dataset.st); toast(b.dataset.st === 'confirmada' ? 'Reserva confirmada' : 'Reserva actualizada'); pintar(); }));
     if (atBottom || !box.dataset.ok) { box.scrollTop = box.scrollHeight; box.dataset.ok = 1; }
     renderNav();
@@ -2556,6 +2631,11 @@ async function abrirChat(id, borrador){
   const cb = $('#cbook'); if (cb) cb.onclick = () => { if (s) reservar(s, { chatId: id }); };
   const cw = $('#cwa'); if (cw) cw.onclick = () => { clearInterval(chatPoll); perfil(s); };
   const cq = $('#cquote'); if (cq) cq.onclick = () => formCotizacion(id, pintar);
+  const cpd = $('#cpide'); if (cpd) cpd.onclick = run(async () => { await API.sendMessage(id, '¿Me puedes enviar fotos del problema? Así te doy una cotización más exacta.'); pintar(); });
+  $('#mfoto').onchange = run(async e => { const fs = [...e.target.files].slice(0, 4); e.target.value = ''; if (!fs.length) return;
+    toast(fs.length > 1 ? 'Enviando fotos…' : 'Enviando foto…');
+    for (const f of fs) { if (!/^image\//.test(f.type)) continue; await API.sendPhoto(id, await achicarFoto(f)); }
+    pintar(); });
   const inp = $('#mtxt');
   inp.oninput = () => { const p = protegerTexto(inp.value); $('#mwarn').textContent = p.oculto ? 'Los datos de contacto se ocultarán al enviar.' : ''; };
   $('#sendf').onsubmit = run(async e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; inp.value = ''; $('#mwarn').textContent = '';
@@ -2571,6 +2651,8 @@ function burbuja(m, c){
     return `<div class="bub ${mine?'mio':''} card-q"><span class="lbl">${I('cal')} Reserva</span><b>${esc(fechaLarga(b.date))} · ${esc(b.slot)}</b><p>${esc(b.desc||'')}</p><b class="amt">${soles(b.total)}</b>
       ${b.status === 'pendiente' && c.iAmProvider ? `<div class="row"><button class="btn sm aji" data-bk="${b.id}" data-st="confirmada">Confirmar</button><button class="btn sm ghost" data-bk="${b.id}" data-st="rechazada">No puedo</button></div>` : `<span class="pill ${b.status==='confirmada'?'ok':b.status==='rechazada'?'bad':''}">${b.status==='pendiente'?'Por confirmar':b.status==='confirmada'?'Confirmada':b.status==='rechazada'?'No disponible':'Cancelada'}</span>`}</div>`; }
   if (m.kind === 'system') return `<div class="sysmsg">${esc(m.text)}</div>`;
+  if (m.kind === 'image') { const u = m.data && m.data.url;
+    return `<div class="bub ${mine?'mio':''} bimg">${u ? `<button class="zoom" data-zoom="${esc(u)}" aria-label="Ver foto"><img src="${esc(u)}" alt="Foto enviada"></button>` : `<span class="note">Foto no disponible</span>`}${m.text?`<p>${esc(m.text)}</p>`:''}<small>${esc(m.time||'')}</small></div>`; }
   return `<div class="bub ${mine?'mio':''}">${esc(m.text).replace(/\[dato de contacto oculto\]/g, '<span class="masked">'+I('lock')+' dato oculto</span>')}<small>${esc(m.time||'')}</small></div>`;
 }
 function formCotizacion(chatId, after){
@@ -2583,6 +2665,19 @@ function formCotizacion(chatId, after){
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
 const DIASL = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function fechaLarga(iso){ const d = new Date(iso + 'T12:00'); return `${DIASL[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; }
+
+// ---------- Fotos en el chat ----------
+async function achicarFoto(file, max = 1280, q = .78){
+  const url = await readFile(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const k = Math.min(1, max / Math.max(img.width, img.height)); const cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', q);   // se vuelve a dibujar: así también se borran los datos EXIF (ubicación GPS)
+}
+function verFoto(u){
+  const d = document.createElement('div'); d.className = 'lightbox'; d.innerHTML = `<img src="${esc(u)}" alt="Foto"><button class="iconbtn" aria-label="Cerrar">${I('x')}</button>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d);
+}
 
 // ---------- Reservar: calendario y horario ----------
 function reservar(s, opt = {}){
@@ -2643,7 +2738,7 @@ function publicarNecesidad(pre = {}){
   const sync = () => { const c = catOf($('#nc').value); $('#ns').innerHTML = c.subs.map(x=>`<option ${x===pre.sub?'selected':''}>${esc(x)}</option>`).join(''); };
   sync(); $('#nc').onchange = sync;
   let foto = null, audio = null;
-  $('#nf').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 4e6) return toast('La foto pesa más de 4 MB'); foto = await readFile(f); $('#nthumb').innerHTML = `<img src="${foto}" alt="">`; });
+  $('#nf').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (!/^image\//.test(f.type)) return toast('Elige una foto'); foto = await achicarFoto(f); $('#nthumb').innerHTML = `<img src="${foto}" alt="">`; });
   $('#na').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); audio = await readFile(f); $('#nathumb').innerHTML = I('check'); });
   $('#nsend').onclick = run(async () => {
     const d = protegerTexto($('#nd').value.trim()); if (d.texto.length < 10) return toast('Describe un poco más lo que necesitas');
