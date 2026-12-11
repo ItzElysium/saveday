@@ -727,3 +727,31 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
 @media (max-width:600px){.section-h small{display:none}}
+
+/* =================== v10: pestaña Cotizaciones (cliente y proveedor) =================== */
+@media (max-width:760px){nav.tabs button[data-view="guardados"]{display:none}}
+.accesos{gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.seg.big{display:flex;width:100%;margin:4px 0 10px}
+.seg.big button{flex:1;justify-content:center;padding:11px 10px;font-size:14px}
+.seg.big .pill{margin-left:4px}
+.aviso-prov{display:flex;gap:12px;align-items:flex-start;background:color-mix(in srgb,var(--aji) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--aji) 45%,var(--line));border-radius:16px;padding:12px 14px;margin:6px 0 4px}
+.aviso-prov>svg{flex:none;width:22px;height:22px;margin-top:2px}
+.aviso-prov div{display:flex;flex-direction:column;gap:2px}.aviso-prov span{font-size:13px;color:var(--muted)}
+.needlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:6px}
+.needcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.needcard header{display:flex;gap:10px;align-items:center}
+.needcard header .av{width:44px;height:44px;flex:none}
+.needcard p{margin:0;font-size:14.5px}
+.nfotos{display:flex;gap:8px;overflow-x:auto}
+.nfotos .zoom{padding:0;border:0;background:none;cursor:zoom-in;flex:none}
+.nfotos img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
+.cupo{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.cupobar{height:6px;background:var(--sunk);border-radius:9px;overflow:hidden}.cupobar i{display:block;height:100%;background:var(--aji)}
+.miq{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:14px}
+.needcard .lact{margin-top:auto}
+.qform.inline{display:flex;flex-direction:column;gap:8px;background:var(--sunk);border-radius:14px;padding:12px}
+.qform.inline .row{gap:8px}.qform.inline .field{flex:1;margin:0}
+@media (max-width:420px){.needlist{grid-template-columns:1fr}.seg.big button{font-size:13px;padding:10px 6px}}
+.seg.big button{display:flex;align-items:center;gap:6px}
+.l-mv{display:none}
+@media (max-width:520px){.seg.big .l-pc{display:none}.seg.big .l-mv{display:inline}}

@@ -226,7 +226,12 @@
       await Promise.all(convs.map(async c => { const desde = c.client_id === u.id ? c.client_read_at : c.provider_read_at;
         const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).gt('created_at', desde).or(`sender_id.is.null,sender_id.neq.${u.id}`); msgs += count || 0; }));
       const { count: notis } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('read', false);
-      return { msgs, notis: notis || 0 };
+      let cotMePiden = 0, cotPedi = 0;
+      try { cotMePiden = (await this.providerNeeds()).filter(n => n.nueva && n.status === 'abierta').length; } catch (e) {}
+      try { const p = ok(await sb.from('profiles').select('quotes_seen_at').eq('id', u.id).single());
+        const mias = ok(await sb.from('conversations').select('id').eq('client_id', u.id).not('need_id', 'is', null)).map(c => c.id);
+        if (mias.length) { const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).in('conversation_id', mias).eq('kind', 'quote').gt('created_at', p.quotes_seen_at); cotPedi = count || 0; } } catch (e) {}
+      return { msgs, notis: notis || 0, cotMePiden, cotPedi, cot: cotMePiden + cotPedi };
     },
     async listChats() {
       const u = await need();
@@ -313,6 +318,20 @@
         return { chatId: c.id, msgId: q.id, serviceId: c.service_id, amount: +q.data.amount, detail: q.data.detail, status: q.data.status, when: cuando(q.created_at) }; })
         .filter(Boolean).sort((a, b) => a.amount - b.amount);
     },
+    async providerNeeds() {
+      await need();
+      const rows = ok(await sb.rpc('solicitudes_para_mi')) || [];
+      const fotos = rows.flatMap(r => r.photos || []);
+      const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('solicitudes').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
+      return rows.map(r => ({ id: r.id, cat: r.cat, sub: r.sub, desc: r.desc, budget: r.budget, when: r.when, slot: r.slot, urgent: r.urgent, dist: r.dist, status: r.status,
+        ts: new Date(r.created_at).getTime(), when2: (m => m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`)(Math.max(1, Math.round((Date.now() - new Date(r.created_at)) / 6e4))), nueva: r.nueva && !r.chat, km: null, maxQuotes: r.max || 5, quotesCount: r.quotes || 0,
+        clientInfo: { name: r.client.name, seed: r.client.seed, g: r.client.g, age: age(r.client.birth_year) }, fotos: (r.photos || []).map(p => firm[p]).filter(Boolean), chatId: r.chat,
+        myQuote: r.my_quote ? { amount: +r.my_quote.amount, detail: r.my_quote.detail, chatId: r.chat,
+          status: r.chosen ? (r.chosen === r.chat ? 'elegida' : 'no elegida') : r.my_quote.status === 'rechazada' ? 'no elegida' : 'pendiente' } : null }));
+    },
+    async quoteNeed(needId, q) { const chatId = await this.chatForNeed(needId); await this.sendQuote(chatId, q); return chatId; },
+    async markNeedsSeen() { const u = await me(); if (u) await sb.from('profiles').update({ needs_seen_at: new Date().toISOString() }).eq('id', u.id); },
+    async markQuotesSeen() { const u = await me(); if (u) await sb.from('profiles').update({ quotes_seen_at: new Date().toISOString() }).eq('id', u.id); },
     async chooseQuote(needId, chatId, msgId) { ok(await sb.rpc('elegir_cotizacion', { p_need: needId, p_msg: msgId })) },
     async closeNeed(needId) { ok(await sb.rpc('cerrar_solicitud', { p_need: needId })) },
     async openNeeds() { const u = await need(); return ok(await sb.from('open_needs').select('*').neq('client_id', u.id).order('created_at', { ascending: false })).map(n => verNeed(n)) },
@@ -344,7 +363,7 @@
       const { count } = await sb.from('work_likes').select('work_id', { count: 'exact', head: true }).eq('work_id', id);
       return { liked: !ya, likes: count || 0 };
     },
-    async notifications() { await need(); return ok(await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30)).map(n => ({ id: n.id, icon: n.icon, title: n.title, text: n.body, chatId: n.chat_id, read: n.read, ts: new Date(n.created_at).getTime(), when: cuando(n.created_at) })) },
+    async notifications() { await need(); return ok(await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30)).map(n => ({ id: n.id, icon: n.icon, title: n.title, text: n.body, chatId: n.chat_id, read: n.read, ts: new Date(n.created_at).getTime(), when: cuando(n.created_at), needId: n.need_id })) },
     async markNotificationsRead() { const u = await me(); if (u) await sb.from('notifications').update({ read: true }).eq('user_id', u.id).eq('read', false) }
   });
 })();

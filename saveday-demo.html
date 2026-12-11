@@ -733,6 +733,34 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 @keyframes dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
 @media (max-width:600px){.section-h small{display:none}}
 
+/* =================== v10: pestaña Cotizaciones (cliente y proveedor) =================== */
+@media (max-width:760px){nav.tabs button[data-view="guardados"]{display:none}}
+.accesos{gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.seg.big{display:flex;width:100%;margin:4px 0 10px}
+.seg.big button{flex:1;justify-content:center;padding:11px 10px;font-size:14px}
+.seg.big .pill{margin-left:4px}
+.aviso-prov{display:flex;gap:12px;align-items:flex-start;background:color-mix(in srgb,var(--aji) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--aji) 45%,var(--line));border-radius:16px;padding:12px 14px;margin:6px 0 4px}
+.aviso-prov>svg{flex:none;width:22px;height:22px;margin-top:2px}
+.aviso-prov div{display:flex;flex-direction:column;gap:2px}.aviso-prov span{font-size:13px;color:var(--muted)}
+.needlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:6px}
+.needcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.needcard header{display:flex;gap:10px;align-items:center}
+.needcard header .av{width:44px;height:44px;flex:none}
+.needcard p{margin:0;font-size:14.5px}
+.nfotos{display:flex;gap:8px;overflow-x:auto}
+.nfotos .zoom{padding:0;border:0;background:none;cursor:zoom-in;flex:none}
+.nfotos img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
+.cupo{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.cupobar{height:6px;background:var(--sunk);border-radius:9px;overflow:hidden}.cupobar i{display:block;height:100%;background:var(--aji)}
+.miq{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:14px}
+.needcard .lact{margin-top:auto}
+.qform.inline{display:flex;flex-direction:column;gap:8px;background:var(--sunk);border-radius:14px;padding:12px}
+.qform.inline .row{gap:8px}.qform.inline .field{flex:1;margin:0}
+@media (max-width:420px){.needlist{grid-template-columns:1fr}.seg.big button{font-size:13px;padding:10px 6px}}
+.seg.big button{display:flex;align-items:center;gap:6px}
+.l-mv{display:none}
+@media (max-width:520px){.seg.big .l-pc{display:none}.seg.big .l-mv{display:inline}}
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -1054,7 +1082,7 @@ window.SAVEDAY_CONFIG = {
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.SAVEDAY_CONFIG;
-  const KEY = 'saveday.demo.v6';
+  const KEY = 'saveday.demo.v7';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -1483,6 +1511,9 @@ window.SAVEDAY_CONFIG = {
       DB.chats.push(c); notificar('demo-proveedor', { icon: 'chat', title: 'Andrés te escribió', text: 'Ropero de melamina de 2 m', chatId: 'chat2' }); }
     DB.needs.push({ id: 'n1', clientId: 'c2', clientInfo: { name: 'Lucía Prado', seed: 3202, g: 'f', age: 24 }, cat: 'construccion', sub: 'Carpintería', desc: 'Se salió la bisagra de la puerta del closet y la puerta no cierra.', budget: 'Hasta S/ 50', when: 'Esta semana', urgent: false, dist: 'Surquillo', ts: now - 5 * h, status: 'abierta' });
     DB.needs.push({ id: 'n2', clientId: 'c3', clientInfo: { name: 'Mario Huerta', seed: 3303, g: 'm', age: 41 }, cat: 'construccion', sub: 'Electricista', desc: 'Salta la llave cuando prendo la terma.', budget: 'A convenir', when: 'Hoy, es urgente', urgent: true, dist: 'Lince', ts: now - 2 * h, status: 'abierta' });
+    DB.needs.push({ id: 'n3', clientId: 'c4', clientInfo: { name: 'Rocío Tapia', seed: 3404, g: 'f', age: 33 }, cat: 'construccion', sub: 'Carpintería', desc: 'Quiero 3 repisas flotantes de melamina blanca en esta pared de la sala, de 80 cm cada una.', budget: 'S/ 100 – 300', when: 'Esta semana', slot: 'Tarde', urgent: false, dist: 'Surquillo', ts: now - 40 * 60e3, status: 'abierta', fotoKeys: [], fotoSrc: ['img/x-pared.jpg'], otherQuotes: 1 });
+    DB.needs.push({ id: 'n4', clientId: 'c5', clientInfo: { name: 'Jorge Benavides', seed: 3505, g: 'm', age: 45 }, cat: 'construccion', sub: 'Pintores', desc: 'Pintar sala y comedor (aprox. 40 m²), paredes con empaste. Yo compro la pintura.', budget: 'S/ 300 a más', when: 'Este mes', slot: 'Mañana', urgent: false, dist: 'San Borja', ts: now - 26 * h, status: 'abierta', otherQuotes: 3 });
+    notificar('demo-proveedor', { icon: 'quote', title: '4 solicitudes para cotizar', text: 'Clientes de Construcción y reparaciones esperan tu cotización', needId: 'n3' });
     save();
   }
   v6seed();
@@ -1493,6 +1524,8 @@ window.SAVEDAY_CONFIG = {
     c.msgs.push({ id: 'm5', from: 'c1', kind: 'image', data: { src: 'img/x-pared.jpg' }, text: 'Esta es la pared donde iría. Mide 2 m de ancho.', ts: (c.msgs[0] || {}).ts + 6e4 || Date.now() }); } })();
   save();
   const GEO_DEMO = { 'Lurín':[-12.27,-76.87],'Pachacámac':[-12.23,-76.86],'Villa El Salvador':[-12.21,-76.94],'Villa María del Triunfo':[-12.16,-76.94],'San Juan de Miraflores':[-12.16,-76.97],'Chorrillos':[-12.17,-77.02],'Santiago de Surco':[-12.15,-76.99],'Surquillo':[-12.11,-77.02],'Miraflores':[-12.12,-77.03],'San Isidro':[-12.10,-77.04],'Barranco':[-12.15,-77.02],'San Borja':[-12.11,-77.00],'La Molina':[-12.08,-76.94],'Ate':[-12.03,-76.92],'Santa Anita':[-12.05,-76.97],'El Agustino':[-12.04,-77.00],'San Juan de Lurigancho':[-11.98,-77.00],'San Martín de Porres':[-12.01,-77.09],'Los Olivos':[-11.97,-77.07],'Comas':[-11.93,-77.05],'Independencia':[-11.99,-77.05],'Puente Piedra':[-11.87,-77.08],'Carabayllo':[-11.85,-77.03],'Rímac':[-12.03,-77.04],'Cercado de Lima':[-12.05,-77.04],'Breña':[-12.06,-77.05],'La Victoria':[-12.07,-77.02],'Lince':[-12.09,-77.04],'Jesús María':[-12.08,-77.05],'Pueblo Libre':[-12.07,-77.06],'Magdalena del Mar':[-12.09,-77.07],'San Miguel':[-12.08,-77.09],'San Luis':[-12.08,-77.00],'Punta Hermosa':[-12.34,-76.82],'Cieneguilla':[-12.11,-76.81],'Lurigancho-Chosica':[-11.94,-76.70],'Callao':[-12.06,-77.12],'Bellavista':[-12.06,-77.11],'La Perla':[-12.07,-77.11],'Ventanilla':[-11.88,-77.13] };
+  const hace = ts => { const m = Math.max(1, Math.round((Date.now() - ts) / 6e4)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} ${Math.round(m / 1440) === 1 ? 'día' : 'días'}`; };
+  const personaCliente = id => { const x = Object.values(DB.users).find(v => v.id === id) || (DB.fans || []).find(f => f.id === id) || {}; return { name: x.name || 'Cliente', seed: x.seed || 1, g: x.g || 'x', age: x.age || 30 }; };
   const IMGK = 'saveday.demo.foto.';
   const fotoGuardar = (key, url) => { try { localStorage.setItem(IMGK + key, url); } catch (e) { files[IMGK + key] = url; } };
   const fotoLeer = d => d && (d.src || (() => { try { return localStorage.getItem(IMGK + d.key); } catch (e) { return null; } })() || files[IMGK + (d && d.key)]) || null;
@@ -1523,7 +1556,10 @@ window.SAVEDAY_CONFIG = {
 
   Object.assign(window.API, {
     async unreadCount() { const u = me(); if (!u) return { msgs: 0, notis: 0 };
-      return { msgs: misChats(u).reduce((a, c) => a + noLeidos(c, u), 0), notis: (DB.notis || []).filter(n => n.uid === u.id && !n.read).length }; },
+      const cats = new Set(DB.services.filter(s => s.providerId === u.id).map(s => s.cat)); const vN = (DB.seenNeeds || {})[u.id] || 0, vQ = (DB.seenQuotes || {})[u.id] || 0;
+      const nuevas = DB.needs.filter(n => n.status === 'abierta' && n.clientId !== u.id && cats.has(n.cat) && n.ts > vN && !DB.chats.some(c => c.needId === n.id && c.providerId === u.id)).length;
+      const cotis = DB.chats.filter(c => c.clientId === u.id && c.needId).reduce((a, c) => a + c.msgs.filter(m => m.kind === 'quote' && m.ts > vQ).length, 0);
+      return { msgs: misChats(u).reduce((a, c) => a + noLeidos(c, u), 0), notis: (DB.notis || []).filter(n => n.uid === u.id && !n.read).length, cotPedi: cotis, cotMePiden: nuevas, cot: cotis + nuevas }; },
     async listChats() { const u = need();
       return misChats(u).sort((a, b) => (b.updated || 0) - (a.updated || 0)).map(c => { const v = chatView(c, u); const lm = c.msgs[c.msgs.length - 1];
         return { id: c.id, other: v.other, unread: noLeidos(c, u), when: lm ? cuando(lm.ts) : '', last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'image' ? (lm.from === u.id ? 'Tú: ' : '') + '📷 Foto' : lm.kind === 'system' ? lm.text : (lm.from === u.id ? 'Tú: ' : '') + lm.text }; }); },
@@ -1579,7 +1615,9 @@ window.SAVEDAY_CONFIG = {
       const fotos = (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3).map(url => { const k = uid(); fotoGuardar(k, url); return k; });
       const nd = { id: uid(), clientId: u.id, cat: n.cat, sub: n.sub, desc: n.desc, budget: n.budget, when: n.when, date: n.date || null, slot: n.slot || '', urgent: !!n.urgent, dist: n.dist,
         fotoKeys: fotos, fotoKey: fotos[0] || null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0, chosenChat: null };
-      DB.needs.unshift(nd); save();
+      DB.needs.unshift(nd);
+      DB.services.filter(s => s.cat === n.cat && s.providerId !== u.id && !esSeed(s.providerId)).forEach(s => notificar(s.providerId, { icon: 'quote', title: `Nueva solicitud: ${n.sub}`, text: `${n.dist} · ${n.when}. Envía tu cotización`, needId: nd.id }));
+      save();
       const lejos = s => { const a = GEO_DEMO[s.dist], b = GEO_DEMO[n.dist]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 9; };
       const cands = DB.services.filter(s => s.active && s.cat === n.cat && s.providerId !== u.id && esSeed(s.providerId))
         .sort((a, b) => ((b.sub === n.sub) - (a.sub === n.sub)) || (lejos(a) - lejos(b))).slice(0, 3);
@@ -1607,17 +1645,43 @@ window.SAVEDAY_CONFIG = {
     async chooseQuote(needId, chatId, msgId) { const u = need(); const n = DB.needs.find(x => x.id === needId && x.clientId === u.id); if (!n) return;
       DB.chats.filter(c => c.needId === needId).forEach(c => { const q = [...c.msgs].reverse().find(m => m.kind === 'quote');
         if (c.id === chatId) { if (q) q.data.status = 'aceptada'; pushMsg(c, 'sistema', 'system', 'Elegiste esta cotización. Ahora elige la fecha para reservar.'); }
-        else { if (q && q.data.status === 'pendiente') q.data.status = 'rechazada'; pushMsg(c, 'sistema', 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!'); } });
+        else { if (q && q.data.status === 'pendiente') q.data.status = 'rechazada'; pushMsg(c, 'sistema', 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!'); }
+        if (!esSeed(c.providerId)) notificar(c.providerId, c.id === chatId ? { icon: 'trophy', title: `¡${u.name.split(' ')[0]} eligió tu cotización!`, text: n.sub, chatId: c.id } : { icon: 'quote', title: 'El cliente eligió otra propuesta', text: n.sub, chatId: c.id }); });
       n.status = 'cerrada'; n.chosenChat = chatId; save(); },
     async closeNeed(needId) { const u = need(); const n = DB.needs.find(x => x.id === needId && x.clientId === u.id); if (!n) return;
       n.status = 'cerrada'; DB.chats.filter(c => c.needId === needId).forEach(c => pushMsg(c, 'sistema', 'system', 'El cliente cerró esta solicitud.')); save(); },
-    async openNeeds() { const u = need(); const cats = new Set(DB.services.filter(s => s.providerId === u.id).map(s => s.cat));
-      return DB.needs.filter(n => n.status === 'abierta' && n.clientId !== u.id && cats.has(n.cat)); },
+    async openNeeds() { return (await API.providerNeeds()).filter(n => n.status === 'abierta' && !n.myQuote); },
+    async providerNeeds() { const u = need(); const mis = DB.services.filter(s => s.providerId === u.id); const cats = new Set(mis.map(s => s.cat));
+      const visto = (DB.seenNeeds ||= {})[u.id] || 0; const base = GEO_DEMO[(mis[0] || {}).dist];
+      return DB.needs.filter(n => n.clientId !== u.id && cats.has(n.cat)).map(n => {
+        const chats = DB.chats.filter(c => c.needId === n.id); const mio = chats.find(c => c.providerId === u.id);
+        const q = mio && [...mio.msgs].reverse().find(m => m.kind === 'quote');
+        const g = GEO_DEMO[n.dist]; const km = base && g ? Math.round(Math.hypot((base[0]-g[0]) * 111, (base[1]-g[1]) * 108) * 10) / 10 : null;
+        return { ...n, clientInfo: n.clientInfo || personaCliente(n.clientId), quotesCount: chats.filter(c => c.msgs.some(m => m.kind === 'quote')).length + (n.otherQuotes || 0), maxQuotes: 5,
+          fotos: [...(n.fotoSrc || []), ...(n.fotoKeys || (n.fotoKey ? [n.fotoKey] : [])).map(k => fotoLeer({ key: k }))].filter(Boolean), km, nueva: n.ts > visto && !mio,
+          when2: hace(n.ts), myQuote: q ? { amount: q.data.amount, detail: q.data.detail, status: n.chosenChat ? (n.chosenChat === mio.id ? 'elegida' : 'no elegida') : q.data.status === 'rechazada' ? 'no elegida' : 'pendiente', chatId: mio.id } : null,
+          chatId: mio ? mio.id : null };
+      }).sort((a, b) => (b.status === 'abierta') - (a.status === 'abierta') || b.ts - a.ts); },
+    async markNeedsSeen() { const u = me(); if (!u) return; (DB.seenNeeds ||= {})[u.id] = Date.now(); save(); },
+    async markQuotesSeen() { const u = me(); if (!u) return; (DB.seenQuotes ||= {})[u.id] = Date.now(); save(); },
+    async quoteNeed(needId, q) { const u = need(); const n = DB.needs.find(x => x.id === needId); if (!n || n.status !== 'abierta') throw new Error('Esta solicitud ya está cerrada');
+      const ya = DB.chats.filter(c => c.needId === needId && c.msgs.some(m => m.kind === 'quote')).length + (n.otherQuotes || 0);
+      if (ya >= 5 && !DB.chats.some(c => c.needId === needId && c.providerId === u.id)) throw new Error('Esta solicitud ya recibió 5 cotizaciones');
+      const chatId = await API.chatForNeed(needId); await API.sendQuote(chatId, q);
+      const c = DB.chats.find(x => x.id === chatId);
+      if (esSeed(n.clientId)) { // cliente de ejemplo: responde y, en el demo, elige tu propuesta
+        setTimeout(() => { pushMsg(c, n.clientId, 'text', '¡Gracias! Déjame comparar con las otras propuestas.'); save(); }, 2500);
+        setTimeout(() => { if (n.status !== 'abierta') return; const m = [...c.msgs].reverse().find(x => x.kind === 'quote'); if (m) m.data.status = 'aceptada';
+          n.status = 'cerrada'; n.chosenChat = c.id; pushMsg(c, 'sistema', 'system', 'El cliente eligió tu cotización. Coordinen la fecha para reservar.');
+          pushMsg(c, n.clientId, 'text', `Te elijo a ti 🙂 ¿Puedes ${n.slot ? 'en la ' + n.slot.toLowerCase() : 'esta semana'}?`);
+          notificar(u.id, { icon: 'trophy', title: `¡${(n.clientInfo || {}).name ? n.clientInfo.name.split(' ')[0] : 'El cliente'} eligió tu cotización!`, text: `${n.sub} · S/ ${q.amount}`, chatId: c.id }); save(); }, 8000);
+      }
+      return chatId; },
     async chatForNeed(needId) { const u = need(); const n = DB.needs.find(x => x.id === needId);
       const s = DB.services.find(x => x.providerId === u.id && x.cat === n.cat) || DB.services.find(x => x.providerId === u.id);
       let c = DB.chats.find(x => x.needId === needId && x.providerId === u.id);
       if (!c) { c = { id: uid(), clientId: n.clientId, clientInfo: n.clientInfo, providerId: u.id, serviceId: s.id, needId, needSub: n.sub, urgent: n.urgent, msgs: [], read: {}, updated: Date.now() };
-        pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.desc}`); if (n.fotoKey) pushMsg(c, n.clientId, 'image', '', { key: n.fotoKey }); DB.chats.push(c); save(); }
+        pushMsg(c, 'sistema', 'system', `Solicitud: ${n.sub} · ${n.dist} · ${n.desc}`); (n.fotoSrc || []).forEach(src => pushMsg(c, n.clientId, 'image', '', { src })); (n.fotoKeys || (n.fotoKey ? [n.fotoKey] : [])).forEach(key => pushMsg(c, n.clientId, 'image', '', { key })); DB.chats.push(c); save(); }
       return c.id; },
     async listWorks(serviceId) { const u = me();
       return DB.works.filter(w => !serviceId || w.serviceId === serviceId).sort((a, b) => b.ts - a.ts)
@@ -1775,9 +1839,9 @@ async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API
 function renderNav(){
   const u = S.user;
   $('#tabs').innerHTML = [
-    ['inicio', I('home'), 'Inicio'], ['buscar', I('search'), 'Buscar'], ['mensajes', I('chat'), 'Mensajes'], ['guardados', I('heart'), 'Guardados'],
+    ['inicio', I('home'), 'Inicio'], ['buscar', I('search'), 'Buscar'], ['cotizaciones', I('quote'), 'Cotizaciones'], ['mensajes', I('chat'), 'Mensajes'], ['guardados', I('heart'), 'Guardados'],
     ['cuenta', u ? `<span class="me">${avatar(u)}</span>` : I('user'), u ? 'Perfil' : 'Ingresar']
-  ].map(([v, ic, l]) => `<button data-view="${v}" aria-current="${S.view===v}">${ic}<span>${l}</span>${v==='guardados'&&S.favs.length?`<span class="dot">${S.favs.length}</span>`:''}${v==='mensajes'&&S.unread?.msgs?`<span class="dot">${S.unread.msgs}</span>`:''}</button>`).join('');
+  ].map(([v, ic, l]) => `<button data-view="${v}" aria-current="${S.view===v}">${ic}<span>${l}</span>${v==='guardados'&&S.favs.length?`<span class="dot">${S.favs.length}</span>`:''}${v==='mensajes'&&S.unread?.msgs?`<span class="dot">${S.unread.msgs}</span>`:''}${v==='cotizaciones'&&S.unread?.cot?`<span class="dot">${S.unread.cot}</span>`:''}</button>`).join('');
   const bb = $('#bellBtn'); if (bb) { bb.innerHTML = I('bell') + (S.unread?.notis ? `<span class="dot">${S.unread.notis}</span>` : ''); bb.onclick = abrirNotis; }
   contarNoLeidos().then(n => { const k = JSON.stringify(n || {}); if (k !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } });
   $$('#tabs button').forEach(b => b.onclick = () => go(b.dataset.view));
@@ -2222,6 +2286,7 @@ async function panelCliente(){
         <div class="row"><input id="tn" placeholder="Nombre" value="${esc(tc.name||'')}" aria-label="Nombre del contacto"><input id="tp" placeholder="9XX XXX XXX" inputmode="tel" value="${esc(tc.phone||'')}" aria-label="Celular del contacto"></div>
         <button class="btn sm ghost" id="ts" style="align-self:flex-start">Guardar</button></div>
     </div>
+    <div class="row accesos"><button class="btn line sm" data-ir="guardados">${I('heart')} Guardados${S.favs.length?` (${S.favs.length})`:''}</button><button class="btn line sm" data-ir="cotizaciones">${I('quote')} Cotizaciones</button></div>
     <div id="misres"></div>
     <div class="section-h"><h2>Mis contactos</h2><small>${unl.length} desbloqueados</small></div>
     ${unl.length ? `<div class="list">${unl.map(x=>{ const s=x.service; if(!s) return ''; return `<div class="row-item" data-cat="${s.cat}">${av(s)}<div class="info"><b>${esc(s.name)}</b> ${lvlBadge(nivel(s))}<br><span class="note">${esc(s.sub)} · desbloqueado ${esc(x.date)}</span></div>
@@ -2241,6 +2306,7 @@ async function panelCliente(){
 }
 async function pintarReservasYSolicitudes(soyProv){
   const box = $('#misres'); if (!box) return;
+  $$('[data-ir]').forEach(b => b.onclick = () => { S.cotSeg = null; go(b.dataset.ir); });
   const [bks, needs] = await Promise.all([API.myBookings(), soyProv ? API.openNeeds() : API.myNeeds()]);
   const est = { pendiente:['','Por confirmar'], confirmada:['ok','Confirmada'], rechazada:['bad','No disponible'], cancelada:['bad','Cancelada'], hecha:['ok','Realizada'] };
   box.innerHTML = `<div class="section-h"><h2>${I('cal')} ${soyProv ? 'Reservas de mis clientes' : 'Mis reservas'}</h2></div>
@@ -2249,7 +2315,7 @@ async function pintarReservasYSolicitudes(soyProv){
     ${needs.length ? `<div class="list">${needs.map(n=>`<div class="row-item" data-cat="${n.cat}"><span class="ic-round">${I((catOf(n.cat)||{}).icon||'send')}</span><div class="info"><b>${esc(n.sub)}</b> ${n.urgent?'<span class="pill bad">Urgente</span>':''}<br><span class="note">${esc(n.desc)}</span><br><span class="note">${esc(n.dist)} · ${esc(n.budget)} · ${esc(n.when)}${soyProv?'':` · ${n.quotes||0} ${n.quotes===1?'cotización':'cotizaciones'}`}</span></div>
       ${soyProv ? `<button class="btn sm aji" data-cot="${n.id}">${I('quote')} Cotizar</button>` : `<button class="btn sm ghost" data-vern="${n.id}">${I('quote')} Ver cotizaciones</button>`}</div>`).join('')}</div>` : `<div class="empty">${soyProv ? 'No hay solicitudes abiertas en tu categoría ahora.' : 'Publica lo que necesitas y recibe cotizaciones.'}</div>`}`;
   box.querySelectorAll('[data-rcid]').forEach(b => b.onclick = () => abrirChat(b.dataset.rcid));
-  box.querySelectorAll('[data-vern]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.vern; go('solicitudes'); });
+  box.querySelectorAll('[data-vern]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.vern; (S.cotSeg = 'pedi', go('cotizaciones')); });
   box.querySelectorAll('[data-cot]').forEach(b => b.onclick = run(async () => { const id = await API.chatForNeed(b.dataset.cot); await abrirChat(id); formCotizacion(id, () => abrirChat(id)); }));
   const nv = $('#nueva'); if (nv) nv.onclick = () => publicarNecesidad();
 }
@@ -2282,6 +2348,7 @@ async function panelProveedor(){
       <div class="kpi"><b style="color:${culD!==null&&culD<15?'var(--bad)':'inherit'}">${culD===null?'—':Math.max(0,culD)+' d'}</b><span>Para que venza tu CUL</span></div>
     </div>
     ${culD !== null && culD < 15 ? `<div class="alert bad" style="margin-top:10px">Tu CUL vence ${culD<=0?'hoy':'en '+culD+' días'}. Descarga uno nuevo en empleosperu.gob.pe y súbelo para no perder la insignia "CUL vigente".</div>` : ''}
+    <div class="row accesos"><button class="btn line sm" data-ir="guardados">${I('heart')} Guardados${S.favs.length?` (${S.favs.length})`:''}</button><button class="btn line sm" data-ir="cotizaciones">${I('quote')} Cotizaciones</button></div>
     <div id="misres"></div>
     <div class="section-h"><h2>Mis anuncios</h2><button class="link" id="pubw2">${I('img')} Publicar un trabajo</button></div>
     <div class="list">${mine.map(s=>`<div class="row-item" data-cat="${s.cat}">${av(s)}<div class="info"><b>${esc(s.title)}</b><br><span class="note">${esc(s.sub)} · S/ ${s.price}/${esc(s.unit)} · ${s.views||0} visitas</span><br>
@@ -2847,7 +2914,7 @@ VIEWS.mensajes = async function(){
     ${chats.length ? `<div class="list">${chats.map(c=>`<button class="row-item chatrow" data-cid="${c.id}">${av(c.other)}<div class="info"><b>${esc(c.other.name)}</b> ${c.unread?`<span class="pill">${c.unread}</span>`:''}<br><span class="note">${esc(c.last||'')}</span></div><span class="note">${esc(c.when||'')}</span></button>`).join('')}</div>`
       : '<div class="empty">Aún no tienes conversaciones. Escribe a alguien desde su perfil o publica lo que necesitas para recibir cotizaciones.</div>'}</div>`;
   $$('[data-cid]').forEach(b => b.onclick = () => abrirChat(b.dataset.cid));
-  $('#pubn').onclick = () => publicarNecesidad(); $('#missol').onclick = () => go('solicitudes');
+  $('#pubn').onclick = () => publicarNecesidad(); $('#missol').onclick = () => (S.cotSeg = 'pedi', go('cotizaciones'));
   renderNav();
 };
 async function abrirChatCon(s, texto){
@@ -3020,7 +3087,7 @@ function publicarNecesidad(pre = {}){
       const cuando = d.when === 'fecha' ? fechaLarga(d.date) : WHEN.find(w => w[0] === d.when)[1];
       const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: d.budget, when: cuando, date: d.date || null, slot: d.slot,
         urgent: d.when === 'hoy', dist: d.dist, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
-      close(); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; go('solicitudes');
+      close(); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
     });
   };
   const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di) d.dist = di.value; const fe = $('#nfe'); if (fe) d.date = fe.value; };
@@ -3039,8 +3106,11 @@ function cajaPedir(){
     <button class="btn aji" id="gopub">${I('send')} Pedir cotizaciones</button></div>`;
 }
 async function pintarCajaPedir(){
-  const bind = () => { const b = $('#gopub'); if (b) b.onclick = () => publicarNecesidad(); $$('[data-solv]').forEach(x => x.onclick = () => { S.solAbierta = x.dataset.solv; go('solicitudes'); }); };
-  bind(); if (!S.user || S.user.role === 'proveedor') return;
+  const bind = () => { const b = $('#gopub'); if (b) b.onclick = () => publicarNecesidad(); $$('[data-solv]').forEach(x => x.onclick = () => { S.solAbierta = x.dataset.solv; (S.cotSeg = 'pedi', go('cotizaciones')); }); };
+  bind(); if (!S.user) return;
+  const un = S.unread || await contarNoLeidos() || {};
+  if (un.cotMePiden) { const box = $('#pidebox'); if (box) { box.innerHTML = `<div class="pide activa"><span class="ic-round">${I('bolt2')}</span><div class="pide-tx"><b>${un.cotMePiden === 1 ? '1 cliente espera tu cotización' : `${un.cotMePiden} clientes esperan tu cotización`}</b>
+    <span>Solicitudes nuevas de tu rubro. Las primeras 5 cotizaciones son las que el cliente compara.</span></div><button class="btn aji" id="vercotp">Cotizar ahora</button></div>`; $('#vercotp').onclick = () => { S.cotSeg = 'mepiden'; S.mpSub = 'nuevas'; go('cotizaciones'); }; } return; }
   let abiertas = []; try { abiertas = (await API.myNeeds()).filter(n => n.status === 'abierta'); } catch (e) {}
   const box = $('#pidebox'); if (!box || !abiertas.length) return;
   const n = abiertas[0];
@@ -3052,17 +3122,18 @@ async function pintarCajaPedir(){
 
 // ---------- Mis solicitudes: comparar cotizaciones y elegir ----------
 let solPoll;
-VIEWS.solicitudes = async function(){
+async function drawPedi(){
   if (!S.user) { $('#app').innerHTML = `<div class="page"><h1>Mis solicitudes</h1><div class="empty">Inicia sesión para pedir cotizaciones.<br><br><button class="btn" id="li">Ingresar</button></div></div>`; $('#li').onclick = () => go('cuenta'); return; }
   if (!S.services.length) S.services = await API.listServices();
   const pintar = async () => {
-    if (S.view !== 'solicitudes') return clearInterval(solPoll);
+    if (S.view !== 'cotizaciones' || S.cotSeg !== 'pedi') return clearInterval(solPoll);
     const needs = await API.myNeeds(); const sel = needs.find(n => n.id === S.solAbierta) || needs.find(n => n.status === 'abierta') || needs[0];
     const qs = sel ? await API.needQuotes(sel.id) : [];
     const est = n => n.status === 'abierta' ? (n.quotes ? ['ok', 'Recibiendo cotizaciones'] : ['', 'Esperando cotizaciones']) : n.chosenChat ? ['ok', 'Elegiste una propuesta'] : ['bad', 'Cerrada'];
     const svc = id => S.services.find(x => x.id === id) || {};
     const min = qs.length ? Math.min(...qs.map(q => q.amount)) : 0;
-    $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>Mis solicitudes</h1><button class="btn sm aji" id="nuevasol">${I('plus')} Nueva solicitud</button></div>
+    API.markQuotesSeen && API.markQuotesSeen();
+    $('#app').innerHTML = `<div class="page">${cabCot()}<div class="topbar" style="margin-top:4px"><h2 style="margin:0">${S.soyProv ? 'Mis solicitudes' : 'Lo que pedí'}</h2><button class="btn sm aji" id="nuevasol">${I('plus')} Nueva solicitud</button></div>
       ${needs.length ? `<div class="chips">${needs.map(n=>`<button class="chip" data-sol="${n.id}" aria-pressed="${sel && n.id===sel.id}">${esc(n.sub)}${n.status==='abierta'&&n.quotes?` <span class="pill">${n.quotes}</span>`:''}</button>`).join('')}</div>` : ''}
       ${sel ? `<div class="solcard" data-cat="${sel.cat}">
         <div class="solhd">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="">` : `<span class="ic-round">${I((catOf(sel.cat)||{}).icon||'send')}</span>`}
@@ -3083,7 +3154,9 @@ VIEWS.solicitudes = async function(){
         : sel.status === 'abierta' ? `<div class="empty esperando"><span class="dots"><i></i><i></i><i></i></span><b>Avisamos a personas verificadas de ${esc(sel.sub.toLowerCase())} cerca de ${esc(sel.dist)}.</b><br>Normalmente las primeras cotizaciones llegan en minutos. Te avisaremos con la campana.</div>` : '<div class="empty">Esta solicitud no recibió cotizaciones.</div>'}
       ${sel.status === 'abierta' ? `<button class="link" id="cerrarsol" style="margin-top:14px">Ya no lo necesito, cerrar solicitud</button>` : ''}`
       : `<div class="empty">Aún no has pedido cotizaciones.<br>Cuenta qué necesitas y te cotizan personas verificadas.<br><br><button class="btn aji" id="nuevasol2">${I('send')} Pedir cotizaciones</button></div>`}
+      ${!S.soyProv ? `<div class="pide" style="margin-top:22px"><div class="pide-tx"><b>¿Tú ofreces un servicio?</b><span>Publica tu anuncio y recibe aquí las solicitudes de clientes para enviarles tu cotización.</span></div><button class="btn line" id="serprov">Publicar mi anuncio</button></div>` : ''}
     </div>`;
+    bindCabCot(); { const sp = $('#serprov'); if (sp) sp.onclick = () => go('cuenta'); }
     const nv = () => publicarNecesidad(); $('#nuevasol').onclick = nv; { const b = $('#nuevasol2'); if (b) b.onclick = nv; }
     $$('[data-sol]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.sol; pintar(); });
     $$('[data-qchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.qchat));
@@ -3098,6 +3171,69 @@ VIEWS.solicitudes = async function(){
   };
   await pintar(); clearInterval(solPoll); solPoll = setInterval(() => { if ($('#modal').innerHTML) return; pintar(); }, 3000);
 };
+// ---------- Pestaña Cotizaciones: "Lo que pedí" y "Me piden cotizar" ----------
+VIEWS.cotizaciones = async function(){
+  if (!S.user) { $('#app').innerHTML = `<div class="page"><h1>Cotizaciones</h1><div class="empty">Pide cotizaciones a personas verificadas o, si ofreces un servicio, recibe solicitudes de clientes.<br><br><button class="btn" id="li">Ingresar</button></div></div>`; $('#li').onclick = () => go('cuenta'); return; }
+  if (!S.services.length) S.services = await API.listServices();
+  S.soyProv = S.services.some(s => s.providerId === S.user.id) || S.user.role === 'proveedor';
+  if (!S.cotSeg) S.cotSeg = S.soyProv ? 'mepiden' : 'pedi';
+  if (!S.soyProv) S.cotSeg = 'pedi';
+  return S.cotSeg === 'mepiden' ? drawMePiden() : drawPedi();
+};
+function cabCot(){
+  const u = S.unread || {};
+  return `<div class="topbar"><h1>Cotizaciones</h1></div>
+    ${S.soyProv ? `<div class="seg big" role="tablist"><button data-cseg="mepiden" aria-pressed="${S.cotSeg==='mepiden'}">${I('bolt2')} <span class="l-pc">Me piden cotizar</span><span class="l-mv">Me piden</span>${u.cotMePiden?` <span class="pill">${u.cotMePiden}</span>`:''}</button>
+      <button data-cseg="pedi" aria-pressed="${S.cotSeg==='pedi'}">${I('send')} <span class="l-pc">Lo que pedí</span><span class="l-mv">Pedí</span>${u.cotPedi?` <span class="pill">${u.cotPedi}</span>`:''}</button></div>` : ''}`;
+}
+function bindCabCot(){ $$('[data-cseg]').forEach(b => b.onclick = () => { S.cotSeg = b.dataset.cseg; clearInterval(solPoll); render(); }); }
+
+let provPoll;
+async function drawMePiden(){
+  const pintar = async () => {
+    if (S.view !== 'cotizaciones' || S.cotSeg !== 'mepiden') return clearInterval(provPoll);
+    const all = await API.providerNeeds(); const sub = S.mpSub || 'nuevas';
+    const nuevas = all.filter(n => n.status === 'abierta' && !n.myQuote), enviadas = all.filter(n => n.myQuote);
+    const lista = sub === 'nuevas' ? nuevas : enviadas;
+    const estQ = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Elegida'], elegida: ['ok', '¡Te eligieron!'], 'no elegida': ['bad', 'Eligieron otra'] };
+    $('#app').innerHTML = `<div class="page">${cabCot()}
+      ${nuevas.length ? `<div class="aviso-prov">${I('bell')}<div><b>${nuevas.length === 1 ? 'Hay 1 cliente esperando tu cotización' : `Hay ${nuevas.length} clientes esperando tu cotización`}</b><span>Cada solicitud recibe hasta 5 cotizaciones: las que llegan primero tienen más chance.</span></div></div>` : ''}
+      <div class="chips"><button class="chip" data-mps="nuevas" aria-pressed="${sub==='nuevas'}">Para cotizar (${nuevas.length})</button><button class="chip" data-mps="enviadas" aria-pressed="${sub==='enviadas'}">Mis cotizaciones (${enviadas.length})</button></div>
+      ${lista.length ? `<div class="needlist">${lista.map(n => { const c = catOf(n.cat) || {}; const cupo = Math.max(0, n.maxQuotes - n.quotesCount); const q = n.myQuote;
+        return `<article class="needcard" data-cat="${n.cat}">
+          <header>${av(n.clientInfo)}<div style="flex:1;min-width:0"><b>${esc((n.clientInfo.name||'Cliente').split(' ')[0])} ${esc(((n.clientInfo.name||'').split(' ')[1]||'').slice(0,1))}${(n.clientInfo.name||'').includes(' ')?'.':''}</b> ${n.nueva?'<span class="pill ok">Nueva</span>':''} ${n.urgent?'<span class="pill bad">Urgente</span>':''}
+            <br><span class="note">${esc(n.sub)} · hace ${esc(n.when2)}</span></div></header>
+          <p>${esc(n.desc)}</p>
+          ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto de la solicitud"></button>`).join('')}</div>` : ''}
+          <div class="linfo"><span>${I('pin')} ${esc(n.dist)}${n.km!=null?(n.km < 1 ? ' · en tu zona' : ` · a ${n.km} km de ti`):''}</span><span>${I('cal')} ${esc(n.when)}${n.slot&&n.slot!=='Cualquier hora'?' · '+esc(n.slot):''}</span><span>${I('key')} ${esc(n.budget||'A convenir')}</span></div>
+          ${!q ? `<div class="cupo"><div class="cupobar"><i style="width:${Math.min(100, n.quotesCount / n.maxQuotes * 100)}%"></i></div><span>${n.quotesCount} de ${n.maxQuotes} cotizaciones · ${cupo ? `quedan ${cupo}` : 'completa'}</span></div>` : ''}
+          <div class="qslot" id="qs-${n.id}"></div>
+          ${q ? `<div class="miq"><span>Tu cotización: <b>${soles(q.amount)}</b></span><span class="pill ${estQ[q.status][0]}">${estQ[q.status][1]}</span></div>
+              <div class="lact"><button class="btn sm ${q.status==='elegida'?'aji':'line'}" data-npchat="${q.chatId}">${I('chat')} ${q.status==='elegida'?'Coordinar en el chat':'Ver chat'}</button></div>`
+            : n.status === 'abierta' && cupo ? `<div class="lact"><button class="btn line sm" data-npreg="${n.id}">${I('chat')} Preguntar</button><button class="btn sm aji" data-npcot="${n.id}">${I('quote')} Enviar cotización</button></div>` : '<span class="note">Ya no recibe cotizaciones.</span>'}
+        </article>`; }).join('')}</div>`
+      : `<div class="empty">${sub === 'nuevas' ? 'No hay solicitudes nuevas en tu rubro por ahora. Te avisaremos con la campana cuando llegue una.' : 'Aún no has enviado cotizaciones.'}</div>`}
+    </div>`;
+    bindCabCot(); API.markNeedsSeen && API.markNeedsSeen();
+    $$('[data-mps]').forEach(b => b.onclick = () => { S.mpSub = b.dataset.mps; pintar(); });
+    $$('[data-zoom]').forEach(b => b.onclick = () => verFoto(b.dataset.zoom));
+    $$('[data-npchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.npchat));
+    $$('[data-npreg]').forEach(b => b.onclick = run(async () => abrirChat(await API.chatForNeed(b.dataset.npreg))));
+    $$('[data-npcot]').forEach(b => b.onclick = () => { clearInterval(provPoll); const n = lista.find(x => x.id === b.dataset.npcot); const box = $('#qs-' + n.id); b.closest('.lact').remove();
+      box.innerHTML = `<div class="qform inline"><div class="row"><div class="field"><label for="qa-${n.id}">Monto (S/)</label><input id="qa-${n.id}" type="number" min="1" step="0.5" inputmode="decimal"></div>
+        <div class="field"><label for="qw-${n.id}">Puedo ir</label><select id="qw-${n.id}"><option>Hoy</option><option selected>Mañana</option><option>Esta semana</option><option>A coordinar</option></select></div></div>
+        <div class="field"><label for="qd-${n.id}">Qué incluye</label><input id="qd-${n.id}" maxlength="180" placeholder="Materiales, horas, garantía…"></div>
+        <div class="row"><button class="btn line sm" id="qx-${n.id}">Cancelar</button><button class="btn sm aji" id="qok-${n.id}">${I('send')} Enviar cotización</button></div>
+        <span class="note">No incluyas tu teléfono: el cliente lo verá cuando desbloquee tu contacto.</span></div>`;
+      $('#qa-' + n.id).focus();
+      $('#qx-' + n.id).onclick = () => { pintar(); provPoll = setInterval(pintar, 4000); };
+      $('#qok-' + n.id).onclick = run(async () => { const a = +$('#qa-' + n.id).value; if (!(a > 0)) return toast('Escribe un monto');
+        const det = protegerTexto([$('#qd-' + n.id).value.trim(), 'Puedo ir: ' + $('#qw-' + n.id).value.toLowerCase()].filter(Boolean).join('. ')).texto;
+        await API.quoteNeed(n.id, { amount: a, detail: det }); toast('¡Cotización enviada! Te avisamos si te eligen.'); S.mpSub = 'enviadas'; pintar(); provPoll = setInterval(pintar, 4000); });
+    });
+  };
+  await pintar(); clearInterval(provPoll); provPoll = setInterval(() => { if ($('#modal').innerHTML || document.querySelector('.qform.inline')) return; pintar(); }, 4000);
+}
 function kmDesde(dist, s){ const a = GEO[dist], b = geoOf(s); if (!a || !b) return esc(s.dist); const k = kmEntre(a, b); return `${k < 1 ? 'a menos de 1 km' : 'a ' + (k < 10 ? k.toFixed(1) : Math.round(k)) + ' km'} de ${esc(dist)}`; }
 function confirmar(msg, si = 'Sí, continuar'){
   return new Promise(res => { openModal(`<div class="pad"><h2>¿Confirmas?</h2><p>${esc(msg)}</p><div class="wz-foot"><button class="btn line" id="cfno">Cancelar</button><button class="btn aji" id="cfsi">${esc(si)}</button></div></div>`);
@@ -3128,8 +3264,8 @@ VIEWS.urgencias = async function(){
 async function abrirNotis(){
   if (!S.user) return go('cuenta');
   const ns = await API.notifications();
-  openModal(`<div class="pad"><h2>Notificaciones</h2>${ns.length ? `<div class="list">${ns.map(n=>`<button class="row-item" data-ncid="${n.chatId||''}"><span class="ic-round">${I(n.icon||'bell')}</span><div class="info"><b>${esc(n.title)}</b><br><span class="note">${esc(n.text)}</span></div><span class="note">${esc(n.when||'')}</span></button>`).join('')}</div>` : '<div class="empty">No tienes notificaciones nuevas.</div>'}</div>`);
-  $$('[data-ncid]').forEach(b => b.onclick = () => { if (b.dataset.ncid) { close(); abrirChat(b.dataset.ncid); } });
+  openModal(`<div class="pad"><h2>Notificaciones</h2>${ns.length ? `<div class="list">${ns.map(n=>`<button class="row-item" data-ncid="${n.chatId||''}" data-nneed="${n.needId||''}"><span class="ic-round">${I(n.icon||'bell')}</span><div class="info"><b>${esc(n.title)}</b><br><span class="note">${esc(n.text)}</span></div><span class="note">${esc(n.when||'')}</span></button>`).join('')}</div>` : '<div class="empty">No tienes notificaciones nuevas.</div>'}</div>`);
+  $$('[data-ncid]').forEach(b => b.onclick = () => { if (b.dataset.ncid) { close(); abrirChat(b.dataset.ncid); } else if (b.dataset.nneed) { close(); S.cotSeg = null; S.solAbierta = b.dataset.nneed; go('cotizaciones'); } });
   await API.markNotificationsRead(); renderNav();
 }
 

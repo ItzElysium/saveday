@@ -828,3 +828,45 @@ end $$;
 create policy "solicitudes: ver fotos si cotizo" on storage.objects for select using (
   bucket_id = 'solicitudes' and exists (select 1 from public.needs n where n.status = 'abierta' and (n.photo_path = name or name = any(n.photo_paths))
     and exists (select 1 from public.services s where s.provider_id = auth.uid() and s.category = n.category)));
+
+-- =====================================================================
+-- v10 · Pestaña Cotizaciones: el proveedor ve solicitudes de su rubro,
+-- cuántas cotizaciones lleva cada una y el estado de las suyas.
+-- =====================================================================
+alter table public.profiles add column if not exists needs_seen_at timestamptz not null default now();
+alter table public.profiles add column if not exists quotes_seen_at timestamptz not null default now();
+alter table public.notifications add column if not exists need_id uuid references public.needs(id) on delete cascade;
+
+-- Aviso a los proveedores del rubro cuando llega una solicitud (máx. 50, primero los del mismo distrito)
+create or replace function public.avisar_solicitud() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into notifications (user_id, icon, title, body, need_id)
+  select distinct on (x.provider_id) x.provider_id, 'quote', 'Nueva solicitud: ' || coalesce(new.subcategory, new.category),
+         coalesce(new.district, '') || ' · ' || coalesce(new.when_txt, '') || '. Envía tu cotización', new.id
+  from (select s.provider_id, (s.district = new.district) as cerca from services s
+        where s.category = new.category and s.is_active and s.provider_id <> new.client_id
+        order by (s.district = new.district) desc limit 50) x;
+  return new;
+end $$;
+drop trigger if exists t_avisar_solicitud on public.needs;
+create trigger t_avisar_solicitud after insert on public.needs for each row execute function public.avisar_solicitud();
+
+-- Solicitudes para el proveedor conectado (abiertas de su rubro + las que ya cotizó)
+create or replace function public.solicitudes_para_mi() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(r order by (r->>'abierta')::boolean desc, r->>'created_at' desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', n.id, 'cat', n.category, 'sub', n.subcategory, 'desc', n.description, 'budget', n.budget, 'when', n.when_txt, 'slot', n.slot,
+      'urgent', n.urgent, 'dist', n.district, 'status', n.status, 'created_at', n.created_at, 'abierta', n.status = 'abierta',
+      'photos', n.photo_paths, 'max', n.max_quotes,
+      'client', jsonb_build_object('name', split_part(p.full_name, ' ', 1) || case when split_part(p.full_name, ' ', 2) <> '' then ' ' || left(split_part(p.full_name, ' ', 2), 1) || '.' else '' end, 'seed', p.avatar_seed, 'g', p.gender, 'birth_year', p.birth_year),
+      'quotes', (select count(*) from conversations c where c.need_id = n.id and exists (select 1 from messages m where m.conversation_id = c.id and m.kind = 'quote')),
+      'nueva', n.created_at > (select needs_seen_at from profiles where id = auth.uid()),
+      'chat', mc.id, 'chosen', n.chosen_conversation,
+      'my_quote', (select m.data from messages m where m.conversation_id = mc.id and m.kind = 'quote' order by m.created_at desc limit 1)) r
+    from needs n join profiles p on p.id = n.client_id
+    left join conversations mc on mc.need_id = n.id and mc.provider_id = auth.uid()
+    where n.client_id <> auth.uid()
+      and exists (select 1 from services s where s.provider_id = auth.uid() and s.category = n.category)
+      and (n.status = 'abierta' or mc.id is not null)
+    limit 100) t;
+$$;
