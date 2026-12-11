@@ -74,7 +74,7 @@ const CATS = [
 // Colores por categoría (se generan aquí para no repetir 14 bloques de CSS)
 (() => { const st = document.createElement('style'); st.textContent = CATS.map(c => `[data-cat="${c.id}"]{--c:${c.color};--cs:color-mix(in srgb,${c.color} 13%,var(--surface))}
 :root[data-theme="dark"] [data-cat="${c.id}"]{--c:color-mix(in srgb,${c.color} 65%,#fff)}`).join('\n'); document.head.appendChild(st); })();
-const DISTRITOS = ['Miraflores','San Isidro','Barranco','Santiago de Surco','San Borja','Jesús María','Pueblo Libre','San Miguel','Los Olivos','La Molina','Chorrillos','Callao','Arequipa · Cercado','Cusco · Wanchaq','Trujillo · Centro','Online'];
+const DISTRITOS = null; // v8: ver LIMA_D, CALLAO_D y REGION_D más abajo
 const DIAS = ['D','L','M','M','J','V','S'];
 const ROT = ['limpiar tu casa','tu manicure','clases de matemática','tu mudanza','lavar tu auto','arreglar tu ropa'];
 const TAGS = { rapido:['bolt','Responde rápido'], puntual:['clock','Puntual'], amable:['smile','Amable'], igual:['eye','Igual que en el perfil'] };
@@ -183,13 +183,13 @@ function bindCards(root = document){
 }
 const FILTERS = [['online','En línea ahora','eye'],['oro','Nivel Oro','crown'],['rapido','Responde rápido','bolt'],['top','Mejor valorados','star'],['barato','Más económicos','key'],['video','Con video','play']];
 VIEWS.inicio = async function(){
+  S.q = ''; S.cat = S.sub = null; S.dist = '';   // la búsqueda vive en la pestaña Buscar
   [S.services, S.works] = await Promise.all([API.listServices(), API.listWorks().catch(() => [])]);
   drawInicio();
 };
 function drawInicio(){
   const all = S.services.filter(s => s.active);
-  let list = all.filter(s => (!S.cat||s.cat===S.cat) && (!S.sub||s.sub===S.sub) && (!S.dist||s.dist===S.dist) &&
-    (!S.q || (s.title+' '+s.desc+' '+s.sub+' '+s.name).toLowerCase().includes(S.q.toLowerCase())));
+  let list = filtrarServicios(all);
   if (S.form) list = list.filter(s => formOf(s) === S.form);
   const f = S.filter;
   if (f === 'online') list = list.filter(s => s.online);
@@ -207,11 +207,11 @@ function drawInicio(){
     <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados, para servicios y cachuelos del día a día. Compara reseñas, desbloquea su contacto y coordinan directo.</p>
     <div class="search" role="search">
       <label class="q">${I('search')}<input id="q" placeholder="Limpieza, manicure, mudanza, clases…" value="${esc(S.q)}" aria-label="Buscar"></label>
-      <select id="dist" aria-label="Distrito"><option value="">Todo el Perú</option>${DISTRITOS.map(d=>`<option ${d===S.dist?'selected':''}>${d}</option>`).join('')}</select>
+      <select id="dist" aria-label="Distrito">${distOptions(S.dist)}</select>
     </div>
     <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Cita segura</span></div>
   </section>
-  ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
+  ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.slice(0,14).map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
   <div class="quick">
     <button class="qcard urgent" id="gourg"><span class="ic">${I('sos')}</span><span><b>Urgencias hoy</b><small>Cerrajero, fuga de agua, corto circuito</small></span></button>
     <button class="qcard" id="gopub"><span class="ic">${I('send')}</span><span><b>Publica lo que necesitas</b><small>Recibe cotizaciones en el chat</small></span></button>
@@ -227,17 +227,21 @@ function drawInicio(){
   ${!filtering ? `<div class="section-h"><h2>${I('trophy')} Top de la semana</h2><small>Por nota y número de reseñas</small></div>${podio(top)}
     <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
-  ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
+  ${list.length ? `<div class="grid">${list.slice(0, 24).map(card).join('')}</div>${list.length > 24 ? `<button class="btn line" id="vermas" style="margin:14px auto 0;display:flex">Ver las ${list.length} personas en Buscar</button>` : ''}` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}
   <button class="fab" id="fab" aria-label="Publicar necesidad">${I('plus')}<span>Publicar</span></button>`;
   $('#gourg').onclick = () => go('urgencias'); $('#gopub').onclick = () => publicarNecesidad(); $('#gomap').onclick = () => { S.modo = 'mapa'; go('buscar'); };
   $('#fab').onclick = () => publicarNecesidad();
+  { const vm = $('#vermas'); if (vm) vm.onclick = () => go('buscar'); }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
   bindPosts($('#app'));
-  let k = 0; rotTimer = setInterval(() => { const r = $('#rot'); if (!r) return clearInterval(rotTimer); k = (k+1) % ROT.length; [...r.children].forEach((x,i)=>{ x.classList.toggle('on', i===k); if (i===k) x.removeAttribute('aria-hidden'); else x.setAttribute('aria-hidden','true'); }); }, 2400);
-  const q = $('#q'); q.oninput = e => { S.q = e.target.value; const p = q.selectionStart; drawInicio(); const n = $('#q'); n.focus(); n.setSelectionRange(p,p); };
-  $('#dist').onchange = e => { S.dist = e.target.value; drawInicio(); };
-  $$('.cat').forEach(b => b.onclick = () => { S.cat = S.cat===b.dataset.c ? null : b.dataset.c; S.sub = null; drawInicio(); });
+  clearInterval(rotTimer); let k = 0; rotTimer = setInterval(() => { const r = $('#rot'); if (!r) return clearInterval(rotTimer); k = (k+1) % ROT.length; [...r.children].forEach((x,i)=>{ x.classList.toggle('on', i===k); if (i===k) x.removeAttribute('aria-hidden'); else x.setAttribute('aria-hidden','true'); }); }, 2400);
+  // Buscar desde Inicio te lleva a la pestaña Buscar (los resultados quedan arriba)
+  const irABuscar = () => { clearInterval(rotTimer); S.modo = 'lista'; go('buscar'); setTimeout(() => { const n = $('#q2'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 60); };
+  const q = $('#q'); q.oninput = e => { S.q = e.target.value; if (S.q.trim()) irABuscar(); };
+  q.onkeydown = e => { if (e.key === 'Enter') irABuscar(); };
+  $('#dist').onchange = e => { S.dist = e.target.value; irABuscar(); };
+  $$('.cat').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; S.q = ''; irABuscar(); });
   $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawInicio(); });
   $$('[data-f]').forEach(b => b.onclick = () => { S.filter = S.filter===b.dataset.f ? null : b.dataset.f; drawInicio(); });
   { const ac = $('#allcats'); if (ac) ac.onclick = () => { S.allCats = true; drawInicio(); }; }
@@ -792,7 +796,7 @@ function serviceForm(hasVerif){
     <div class="row"><div class="field"><label for="pc">Categoría</label><select id="pc">${CATS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></div><div class="field"><label for="ps">Tipo de servicio</label><select id="ps"></select></div></div>
     <div class="field"><label for="pt">Título</label><input id="pt" required minlength="10" maxlength="90" placeholder="Ej. Clases de guitarra criolla para principiantes"></div>
     <div class="field"><label for="pde">Descripción</label><textarea id="pde" required placeholder="Tu experiencia y cómo trabajas. No pongas tu número: se muestra al desbloquear."></textarea></div>
-    <div class="row"><div class="field"><label for="pp">Precio (S/)</label><input id="pp" type="number" min="10" required value="40"></div><div class="field"><label for="pu">Por</label><select id="pu"><option>hora</option><option>sesión</option><option>visita</option><option>evento</option></select></div><div class="field"><label for="pdi">Distrito</label><select id="pdi">${DISTRITOS.map(d=>`<option>${d}</option>`).join('')}</select></div></div>
+    <div class="row"><div class="field"><label for="pp">Precio (S/)</label><input id="pp" type="number" min="10" required value="40"></div><div class="field"><label for="pu">Por</label><select id="pu"><option>hora</option><option>sesión</option><option>visita</option><option>evento</option></select></div><div class="field"><label for="pdi">Distrito</label><select id="pdi">${distOptions('Miraflores', false)}</select></div></div>
     <div class="field"><span class="lbl">Extras con precio (opcional)</span><div id="ex" class="list"></div><button type="button" class="btn sm ghost" id="addx" style="align-self:flex-start">${I('plus')} Agregar extra</button></div>
     <div class="field"><span class="lbl">Días disponibles</span><div class="daypick" id="dp">${DIAS.map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${days.has(i)}">${d}</button>`).join('')}</div></div>
     <div class="row"><div class="field"><label for="ph">Horario</label><input id="ph" placeholder="Ej. 6 pm – 11 pm"></div><div class="field"><label for="pl">Lo que no hago</label><input id="pl" placeholder="Ej. No voy a fiestas en casas"></div></div>
@@ -955,14 +959,34 @@ function confetti(){
 // publicar necesidad, podio del Top y modo exprés (urgencias). Todo funciona en demo y en Supabase.
 
 // ---------- Ubicación aproximada por distrito ----------
-const GEO = {
-  'Miraflores':[-12.1211,-77.0297],'San Isidro':[-12.0970,-77.0365],'Barranco':[-12.1497,-77.0216],'Santiago de Surco':[-12.1459,-76.9915],'Surco':[-12.1459,-76.9915],
-  'San Borja':[-12.1080,-77.0025],'Jesús María':[-12.0780,-77.0450],'Pueblo Libre':[-12.0740,-77.0630],'San Miguel':[-12.0770,-77.0900],'Los Olivos':[-11.9700,-77.0700],
-  'La Molina':[-12.0790,-76.9420],'Chorrillos':[-12.1690,-77.0150],'Callao':[-12.0560,-77.1180],'Lince':[-12.0850,-77.0350],'Surquillo':[-12.1120,-77.0200],
-  'San Juan de Lurigancho':[-11.9800,-77.0000],'Comas':[-11.9330,-77.0500],'Cercado de Lima':[-12.0464,-77.0428],'Villa El Salvador':[-12.2130,-76.9370],
-  'Breña':[-12.0590,-77.0510],'Ate':[-12.0260,-76.9200],'La Victoria':[-12.0730,-77.0160],'Magdalena':[-12.0910,-77.0690],
-  'Arequipa · Cercado':[-16.3989,-71.5350],'Cusco · Wanchaq':[-13.5260,-71.9670],'Trujillo · Centro':[-8.1116,-79.0288]
-};
+const LIMA_D = {'Ancón':[-11.773,-77.176],'Ate':[-12.026,-76.920],'Barranco':[-12.1497,-77.0216],'Breña':[-12.059,-77.051],'Carabayllo':[-11.850,-77.030],'Cercado de Lima':[-12.0464,-77.0428],
+  'Chaclacayo':[-11.975,-76.770],'Chorrillos':[-12.169,-77.015],'Cieneguilla':[-12.110,-76.810],'Comas':[-11.933,-77.050],'El Agustino':[-12.043,-76.997],'Independencia':[-11.993,-77.054],
+  'Jesús María':[-12.078,-77.045],'La Molina':[-12.079,-76.942],'La Victoria':[-12.073,-77.016],'Lince':[-12.085,-77.035],'Los Olivos':[-11.970,-77.070],'Lurigancho-Chosica':[-11.937,-76.697],
+  'Lurín':[-12.274,-76.870],'Magdalena del Mar':[-12.091,-77.069],'Miraflores':[-12.1211,-77.0297],'Pachacámac':[-12.230,-76.860],'Pucusana':[-12.481,-76.797],'Pueblo Libre':[-12.074,-77.063],
+  'Puente Piedra':[-11.866,-77.075],'Punta Hermosa':[-12.335,-76.823],'Punta Negra':[-12.366,-76.795],'Rímac':[-12.029,-77.036],'San Bartolo':[-12.389,-76.779],'San Borja':[-12.108,-77.0025],
+  'San Isidro':[-12.097,-77.0365],'San Juan de Lurigancho':[-11.980,-77.000],'San Juan de Miraflores':[-12.157,-76.973],'San Luis':[-12.075,-76.995],'San Martín de Porres':[-12.010,-77.085],
+  'San Miguel':[-12.077,-77.090],'Santa Anita':[-12.046,-76.966],'Santa María del Mar':[-12.405,-76.774],'Santa Rosa':[-11.799,-77.165],'Santiago de Surco':[-12.1459,-76.9915],
+  'Surquillo':[-12.112,-77.020],'Villa El Salvador':[-12.213,-76.937],'Villa María del Triunfo':[-12.162,-76.938]};
+const CALLAO_D = {'Callao':[-12.056,-77.118],'Bellavista':[-12.062,-77.106],'Carmen de la Legua':[-12.040,-77.091],'La Perla':[-12.068,-77.114],'La Punta':[-12.072,-77.165],'Ventanilla':[-11.875,-77.130],'Mi Perú':[-11.854,-77.123]};
+const REGION_D = {'Amazonas · Chachapoyas':[-6.231,-77.869],'Áncash · Huaraz':[-9.528,-77.528],'Áncash · Chimbote':[-9.075,-78.594],'Apurímac · Abancay':[-13.634,-72.881],'Arequipa · Cercado':[-16.3989,-71.535],
+  'Ayacucho · Huamanga':[-13.160,-74.225],'Cajamarca · Cajamarca':[-7.164,-78.500],'Cusco · Cercado':[-13.532,-71.967],'Cusco · Wanchaq':[-13.526,-71.967],'Huancavelica · Huancavelica':[-12.787,-74.973],
+  'Huánuco · Huánuco':[-9.930,-76.242],'Ica · Ica':[-14.068,-75.726],'Ica · Chincha':[-13.418,-76.132],'Junín · Huancayo':[-12.065,-75.205],'La Libertad · Trujillo':[-8.112,-79.029],
+  'Lambayeque · Chiclayo':[-6.771,-79.841],'Lima provincias · Huacho':[-11.107,-77.605],'Lima provincias · Cañete':[-13.078,-76.388],'Lima provincias · Huaral':[-11.495,-77.208],
+  'Loreto · Iquitos':[-3.749,-73.253],'Madre de Dios · Puerto Maldonado':[-12.593,-69.189],'Moquegua · Moquegua':[-17.194,-70.935],'Moquegua · Ilo':[-17.640,-71.338],'Pasco · Cerro de Pasco':[-10.683,-76.256],
+  'Piura · Piura':[-5.195,-80.632],'Puno · Puno':[-15.840,-70.022],'Puno · Juliaca':[-15.500,-70.133],'San Martín · Tarapoto':[-6.487,-76.360],'San Martín · Moyobamba':[-6.034,-76.972],
+  'Tacna · Tacna':[-18.006,-70.246],'Tumbes · Tumbes':[-3.567,-80.451],'Ucayali · Pucallpa':[-8.379,-74.554]};
+const GEO = { ...LIMA_D, ...CALLAO_D, ...REGION_D, 'Surco':LIMA_D['Santiago de Surco'], 'Magdalena':LIMA_D['Magdalena del Mar'], 'Trujillo · Centro':REGION_D['La Libertad · Trujillo'] };
+// Lista de ubicaciones para los selectores (agrupada). Valores especiales: @lima, @callao, @regiones
+function distOptions(sel, conTodos = true){
+  const o = arr => arr.map(d => `<option ${d===sel?'selected':''}>${d}</option>`).join('');
+  return (conTodos ? `<option value="">Todo el Perú</option><option value="@lima" ${sel==='@lima'?'selected':''}>Toda Lima Metropolitana</option><option value="@callao" ${sel==='@callao'?'selected':''}>Todo el Callao</option>` : '')
+    + `<optgroup label="Lima Metropolitana">${o(Object.keys(LIMA_D))}</optgroup><optgroup label="Callao">${o(Object.keys(CALLAO_D))}</optgroup>`
+    + `<optgroup label="Regiones">${o(Object.keys(REGION_D))}</optgroup><optgroup label="Otros">${o(['Online'])}</optgroup>`;
+}
+function enDist(s, d){
+  if (!d) return true; if (d === '@lima') return s.dist in LIMA_D || s.dist === 'Surco' || s.dist === 'Magdalena';
+  if (d === '@callao') return s.dist in CALLAO_D; return s.dist === d;
+}
 const jit = (seed, k) => (((seed * (k ? 9301 : 4973) + 49297) % 233280) / 233280 - .5) * 0.012;
 function geoOf(s){ const g = GEO[s.dist]; if (!g) return null; return [g[0] + jit(s.seed||1, 0), g[1] + jit(s.seed||1, 1)]; }
 function kmEntre(a, b){ const R = 6371, r = x => x * Math.PI / 180; const dLa = r(b[0]-a[0]), dLo = r(b[1]-a[1]);
@@ -1020,12 +1044,41 @@ function trabajoImg(w){
 // ---------- Navegación inferior: Inicio, Buscar, Mensajes, Guardados, Perfil ----------
 async function contarNoLeidos(){ try { return S.user ? await API.unreadCount() : 0; } catch (e) { return 0; } }
 
+
+// ---------- Búsqueda: sin tildes, por palabras y con sinónimos ----------
+const sinTildes = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const STOP = new Set(['de','la','el','los','las','en','para','por','con','un','una','que','mi','me','y','a','al','del','se','busco','necesito','quiero']);
+const SINONIMOS = { unas:'manicure pedicure', manicurista:'manicure', gasfitero:'gasfiteria', plomero:'gasfiteria', gasfiter:'gasfiteria', terma:'gasfiteria',
+  ninera:'cuidado de ninos', nana:'cuidado de ninos', bebe:'cuidado de ninos', profe:'clases profesor', profesor:'clases', profesora:'clases', tutor:'clases reforzamiento', tareas:'reforzamiento',
+  carpintero:'carpinteria', pintor:'pintores', pintar:'pintores', costurera:'costura arreglos', sastre:'costura', cerrajero:'cerrajeria chapas', llaves:'cerrajeria',
+  enfermera:'enfermeria', enfermero:'enfermeria', inyeccion:'inyectables', psicologo:'psicologia', psicologa:'psicologia', terapia:'psicologia', nutricionista:'nutricion', dieta:'nutricion',
+  cocinera:'cocina', cocinero:'cocina', chef:'cocina', torta:'reposteria', tortas:'reposteria', mozo:'mozos', mesero:'mozos', carro:'autos', auto:'autos', moto:'motos',
+  mudanza:'mudanza', flete:'traslado carga', chatarra:'chatarreros', limpiar:'limpieza', limpiadora:'limpieza', lavar:'lavado', planchar:'planchado', pelo:'cabello', barbero:'corte de cabello',
+  maqueta:'maquetas', computadora:'pc', laptop:'pc', electrico:'electricista', luz:'electricista', ingles:'ingles', mercado:'mercados' };
+function coincideTexto(s, q){
+  const hay = sinTildes([s.title, s.desc, s.sub, s.name, (catOf(s.cat)||{}).name, s.dist].join(' '));
+  return sinTildes(q).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).every(w => {
+    const opciones = [w, w.length > 4 ? w.replace(/(es|s)$/, '') : '', ...(SINONIMOS[w] ? [SINONIMOS[w]] : [])];
+    return opciones.some(o => o && (hay.includes(o) || o.split(' ').some(x => x.length > 3 && hay.includes(x))));
+  });
+}
+function filtrarServicios(all){
+  S.cercaDe = null;
+  const base = all.filter(s => (!S.cat||s.cat===S.cat) && (!S.sub||s.sub===S.sub) && (!S.q || coincideTexto(s, S.q)));
+  let list = base.filter(s => enDist(s, S.dist));
+  // Si no hay nadie en ese distrito, mostramos a los más cercanos 
+  if (!list.length && S.dist && GEO[S.dist]) {
+    const c = GEO[S.dist];
+    list = base.filter(s => { const g = GEO[s.dist]; return g && kmEntre(c, g) <= 25; }).sort((a,b) => kmEntre(c, GEO[a.dist]) - kmEntre(c, GEO[b.dist]));
+    if (list.length) S.cercaDe = S.dist;
+  }
+  return list;
+}
 // ---------- Buscar (lista + mapa + categorías) ----------
 VIEWS.buscar = async function(){ S.services = await API.listServices(); drawBuscar(); };
 function resultados(){
   const all = S.services.filter(s => s.active);
-  let list = all.filter(s => (!S.cat||s.cat===S.cat) && (!S.sub||s.sub===S.sub) && (!S.dist||s.dist===S.dist) &&
-    (!S.q || (s.title+' '+s.desc+' '+s.sub+' '+s.name+' '+(catOf(s.cat)||{}).name).toLowerCase().includes(S.q.toLowerCase())));
+  let list = filtrarServicios(all);
   if (S.form) list = list.filter(s => formOf(s) === S.form);
   const me = miLugar();
   const d = s => { const g = geoOf(s); return g ? kmEntre(me, g) : 9999; };
@@ -1042,6 +1095,7 @@ function filaServicio(s){
   </article>`;
 }
 function drawBuscar(){
+  const firma = [S.q, S.cat, S.sub, S.dist, S.form, S.orden].join('|'); if (firma !== S.firmaB) { S.lim = 30; S.firmaB = firma; }
   const list = resultados();
   const c = S.cat && catOf(S.cat);
   const counts = id => S.services.filter(s => s.active && s.cat === id).length;
@@ -1049,16 +1103,17 @@ function drawBuscar(){
     <div class="topbar"><h1>${c ? esc(c.name) : 'Buscar'}</h1>
       <div class="seg" role="group" aria-label="Vista"><button data-modo="lista" aria-pressed="${S.modo!=='mapa'}">${I('list')} Lista</button><button data-modo="mapa" aria-pressed="${S.modo==='mapa'}">${I('map')} Mapa</button></div></div>
     <div class="search solid" role="search"><label class="q">${I('search')}<input id="q2" placeholder="Buscar servicios o personas (gasfitería, limpieza, pintura…)" value="${esc(S.q)}" aria-label="Buscar"></label>
-      <select id="dist2" aria-label="Distrito"><option value="">Todo el Perú</option>${Object.keys(GEO).filter(k=>k!=='Surco').map(d=>`<option ${d===S.dist?'selected':''}>${d}</option>`).join('')}</select></div>
+      <select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></div>
     <div class="chips">${['independiente','egresado','estudiante'].map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i></i>${FORM[f]}s</button>`).join('')}
       <button class="chip" data-ord="cerca" aria-pressed="${S.orden==='cerca'}">${I('pin')} Más cerca</button><button class="chip" data-ord="precio" aria-pressed="${S.orden==='precio'}">${I('key')} Más económicos</button>
       <button class="chip" id="miub">${I('pin')} ${S.locReal?'Usando tu ubicación':'Usar mi ubicación'}</button>
       ${S.cat?`<button class="chip" id="quitacat">${I('x')} Quitar categoría</button>`:''}</div>
-    ${!S.cat && !S.q ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
+    ${!S.cat && !S.q && !S.dist ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
     ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
     ${S.modo === 'mapa' ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div><div class="section-h"><h2>${list.length} cerca de ti</h2></div><div class="hscroll">${list.slice(0,12).map(s=>`<div class="hcard">${filaServicio(s)}</div>`).join('')}</div>`
       : `<div class="section-h"><h2>${list.length} ${list.length===1?'resultado':'resultados'}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
-         ${list.length ? `<div class="lgrid">${list.map(filaServicio).join('')}</div>` : '<div class="empty">No hay resultados. Prueba otra palabra o quita filtros.</div>'}`}
+         ${S.cercaDe ? `<p class="note cerca">${I('pin')} Aún no hay personas en ${esc(S.cercaDe)} para esta búsqueda. Te mostramos las más cercanas (hasta 25 km).</p>` : ''}
+         ${list.length ? `<div class="lgrid">${list.slice(0, S.lim || 30).map(filaServicio).join('')}</div>${list.length > (S.lim || 30) ? `<button class="btn line" id="masres" style="margin:14px auto 0;display:flex">Ver más (${list.length - (S.lim || 30)} restantes)</button>` : ''}` : '<div class="empty">No hay resultados. Prueba otra palabra, otro distrito o quita filtros.</div>'}`}
   </div>`;
   const q = $('#q2'); q.oninput = e => { S.q = e.target.value; const p = q.selectionStart; drawBuscar(); const n = $('#q2'); n.focus(); n.setSelectionRange(p,p); };
   $('#dist2').onchange = e => { S.dist = e.target.value; drawBuscar(); };
@@ -1070,6 +1125,7 @@ function drawBuscar(){
   const qc = $('#quitacat'); if (qc) qc.onclick = () => { S.cat = S.sub = null; drawBuscar(); };
   $('#miub').onclick = () => pedirUbicacion(drawBuscar);
   const ds = $('#desliza'); if (ds) ds.onclick = () => go('descubrir');
+  const mr = $('#masres'); if (mr) mr.onclick = () => { S.lim = (S.lim || 30) + 30; const y = scrollY; drawBuscar(); scrollTo(0, y); };
   bindCards(); bindChatBtns();
   if (S.modo === 'mapa') pintarMapa(list);
 }
@@ -1297,7 +1353,7 @@ function publicarNecesidad(pre = {}){
       <div class="upl" style="flex:1"><span class="thumb" id="nathumb">${I('mic')}</span><input type="file" id="na" accept="audio/*" capture aria-label="Nota de voz"></div></div>
     <div class="row"><div class="field"><label for="nb">Presupuesto</label><select id="nb"><option>Hasta S/ 50</option><option>S/ 50 – 100</option><option>S/ 100 – 300</option><option>Más de S/ 300</option><option selected>A convenir</option></select></div>
       <div class="field"><label for="nw">¿Cuándo?</label><select id="nw"><option ${pre.urgente?'selected':''}>Hoy, es urgente</option><option ${pre.urgente?'':'selected'}>Esta semana</option><option>Este mes</option></select></div></div>
-    <div class="field"><label for="ndi">Distrito</label><select id="ndi">${Object.keys(GEO).filter(k=>k!=='Surco').map(d=>`<option>${d}</option>`).join('')}</select></div>
+    <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(S.user && S.user.dist || 'Miraflores', false)}</select></div>
     <button class="btn big aji" id="nsend">${I('send')} Recibir cotizaciones</button>
     <p class="note" style="margin-top:8px">No escribas tu teléfono ni dirección exacta: se comparten solo si tú lo decides.</p></div>`, c0.id);
   const sync = () => { const c = catOf($('#nc').value); $('#ns').innerHTML = c.subs.map(x=>`<option ${x===pre.sub?'selected':''}>${esc(x)}</option>`).join(''); };

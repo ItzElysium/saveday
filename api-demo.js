@@ -1,7 +1,7 @@
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.SAVEDAY_CONFIG;
-  const KEY = 'saveday.demo.v5';
+  const KEY = 'saveday.demo.v6';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -55,6 +55,119 @@
   };
   const NAMES = ['Sebastián R.', 'Ana P.', 'Karla M.', 'Luis F.', 'Rocío T.', 'Martín C.', 'Gabriela S.', 'Jorge V.'];
 
+  // ==== v8: más personas de ejemplo (al menos 3 por actividad) ====
+  // [subcategoría, título, descripción, precio, unidad, sesgo de género f/m/x]
+  const ACT = {
+    hogar: [['Limpieza del hogar','Limpieza de casa y departamentos por horas','Limpio cocina, baños, dormitorios y áreas comunes. Puedo llevar mis productos.',22,'hora','f'],
+      ['Lavado de ropa','Lavado de ropa a mano y en lavadora','Lavo, tiendo y doblo. Cuido prendas delicadas y separo colores.',18,'hora','f'],
+      ['Lavado de zapatillas','Lavado profundo de zapatillas','Limpieza de suelas, plantillas y blanqueado. Recojo y entrego.',15,'visita','x'],
+      ['Lavado y planchado de prendas','Lavado y planchado de camisas y uniformes','Planchado con vapor; camisas, uniformes escolares y ropa de trabajo.',20,'hora','f'],
+      ['Gasfitería','Gasfitero: fugas, caños, desagües y termas','Reparo fugas, cambio griferías e instalo termas. Diagnóstico al llegar.',55,'visita','m'],
+      ['Reparaciones y mantenimiento del hogar','Maestro para arreglos en casa','Cuelgo repisas y cortinas, cambio enchufes, arreglo puertas y pequeños desperfectos.',50,'visita','m'],
+      ['Cuidado de niños','Niñera con experiencia y referencias','Cuido niños de 1 a 10 años: juegos, tareas y comidas. Curso de primeros auxilios.',20,'hora','f']],
+    belleza: [['Corte de cabello','Corte de cabello a domicilio','Cortes para dama, caballero y niños. Llevo mis herramientas desinfectadas.',30,'visita','x'],
+      ['Tintes y retoque de raíces','Tinte y retoque de raíces en casa','Coloración con productos de calidad. Prueba de alergia antes de aplicar.',60,'sesión','f'],
+      ['Hidratación capilar','Tratamientos de hidratación y keratina','Hidratación profunda, botox capilar y keratina para cabello maltratado.',55,'sesión','f'],
+      ['Peinados','Peinados para eventos y graduaciones','Ondas, recogidos y trenzas para matrimonios, quinceañeros y promociones.',70,'evento','f'],
+      ['Manicure y pedicure','Manicure, pedicure y uñas acrílicas','Esmaltado tradicional y semipermanente, uñas acrílicas y de gel, diseños. Material esterilizado.',35,'sesión','f'],
+      ['Pestañas','Extensiones y lifting de pestañas','Pelo a pelo, volumen ruso y lifting. Retoques cada 3 semanas.',80,'sesión','f'],
+      ['Estilismo a domicilio','Maquillaje y estilismo a domicilio','Maquillaje social y para fotos, peinado incluido en el paquete de evento.',90,'evento','f']],
+    cocina: [['Cocina a domicilio','Cocinera: menú de la semana en tu casa','Preparo el menú semanal casero: ají de gallina, seco, causa, menestras. Compras opcionales.',30,'hora','f'],
+      ['Ayudante de cocina','Ayudante de cocina por horas','Pelo, corto, preparo insumos y ayudo en la limpieza de la cocina.',15,'hora','x'],
+      ['Preparación de alimentos','Preparación de loncheras y comidas saludables','Loncheras escolares, comida para la semana y porciones congeladas.',25,'hora','f'],
+      ['Apoyo en preparación de eventos','Apoyo en cocina para eventos familiares','Bocaditos, parrillas y platos de fondo para cumpleaños y reuniones.',120,'evento','x'],
+      ['Ayudante de repostería','Tortas, bocaditos y postres por encargo','Tortas de cumpleaños, alfajores, pie de limón y mesas de dulces.',35,'hora','f']],
+    construccion: [['Construcción y obras','Maestro de obra para ampliaciones','Tarrajeo, cerámica, muros y techos. Presupuesto por metro cuadrado.',120,'visita','m'],
+      ['Obreros y ayudantes de construcción','Ayudante de construcción por día','Mezcla, acarreo de material, limpieza de obra y demolición menor.',25,'hora','m'],
+      ['Pintores','Pintor de interiores y fachadas','Empaste, lijado y pintura látex o esmalte. Protejo pisos y muebles.',60,'visita','m'],
+      ['Carpintería','Carpintero: muebles y reparaciones','Muebles de melamina a medida, arreglo de puertas, closets y cajones.',60,'visita','m'],
+      ['Electricista','Electricista: instalaciones y cortocircuitos','Tableros, llaves térmicas, tomacorrientes, luminarias y pozo a tierra.',60,'visita','m'],
+      ['Técnicos de electrodomésticos','Técnico de lavadoras, refrigeradoras y cocinas','Reparación y mantenimiento de línea blanca. Repuestos con garantía.',60,'visita','m'],
+      ['Técnico de PC','Técnico de PC y laptops','Formateo, limpieza, cambio de disco y recuperación de archivos. A domicilio o remoto.',50,'visita','m']],
+    educacion: [['Profesores a domicilio','Profesor de primaria a domicilio','Todas las áreas de primaria; refuerzo en lectura, escritura y matemática.',30,'hora','x'],
+      ['Reforzamiento escolar','Reforzamiento escolar de matemática y comunicación','Secundaria: álgebra, geometría, comprensión lectora y preparación de exámenes.',30,'hora','x'],
+      ['Apoyo en tareas y proyectos escolares','Apoyo en tareas todas las tardes','Acompaño las tareas, organizo la agenda y preparo exposiciones.',22,'hora','f'],
+      ['Clases particulares','Clases particulares de ciencias','Física, química y biología para colegio y primeros ciclos.',35,'hora','x'],
+      ['Pre-U','Preparación preuniversitaria','Razonamiento matemático y verbal para UNI, San Marcos y Católica.',40,'hora','x'],
+      ['Inglés','Clases de inglés conversacional','Inglés para niños y adultos; conversación, gramática y preparación de exámenes.',40,'hora','x'],
+      ['Quechua','Clases de quechua desde cero','Saludos, conversación básica y cultura andina. Presencial u online.',30,'hora','x'],
+      ['Música','Clases de guitarra, piano y canto','Desde cero para niños y adultos; música peruana y popular.',40,'hora','x']],
+    eventos: [['Mozos para eventos','Mozo para eventos y reuniones','Atención de mesas, bebidas y bocaditos. Uniforme negro incluido.',80,'evento','x'],
+      ['Vendedoras','Vendedora para tiendas y ferias','Atención en tienda, ferias y temporadas altas. Manejo caja y POS.',15,'hora','f'],
+      ['Personal de atención al cliente','Atención al cliente y anfitriona','Recepción de invitados, registro y orientación en eventos y tiendas.',18,'hora','f'],
+      ['Personal de apoyo para campañas','Impulsadora y apoyo en campañas','Degustaciones, volanteo y activaciones de marca.',16,'hora','x'],
+      ['Ayudantes de cocina para eventos','Ayudante de cocina para eventos','Emplatado, preparación de piqueos y apoyo en buffets.',90,'evento','x']],
+    salud: [['Enfermería a domicilio','Enfermería a domicilio','Control de signos vitales, administración de medicamentos y cuidado del adulto mayor.',60,'visita','f'],
+      ['Aplicación de inyectables','Aplicación de inyectables a domicilio','Inyectables intramusculares y endovenosos con receta médica.',30,'visita','f'],
+      ['Curaciones','Curaciones y cuidado de heridas','Curación de heridas, escaras y postoperatorios con material estéril.',45,'visita','f'],
+      ['Atención y cuidados básicos de enfermería','Técnica en enfermería para cuidado diario','Aseo, alimentación, movilización y compañía para pacientes y adultos mayores.',25,'hora','f'],
+      ['Psicología','Psicoterapia para adultos y adolescentes','Ansiedad, estrés, autoestima y duelo. Online o presencial.',100,'sesión','x'],
+      ['Nutrición','Nutricionista: plan de alimentación','Planes con comida peruana de casa, control de peso y nutrición deportiva.',80,'sesión','x']],
+    mandados: [['Compras en mercados','Compras en el mercado y entrega a tu casa','Compro frutas, verduras y carnes frescas con tu lista. Te mando fotos y boleta.',20,'visita','f'],
+      ['Compras de supermercado','Compras de supermercado por encargo','Hago tu compra, comparo precios y te la llevo el mismo día.',20,'visita','x'],
+      ['Recojo y entrega de documentos','Recojo y entrega de documentos','Llevo y traigo sobres, contratos y documentos dentro de Lima.',18,'visita','m'],
+      ['Trámites documentarios','Trámites en municipalidad, RENIEC y notaría','Saco citas, hago colas y te mantengo informado por chat.',35,'visita','x'],
+      ['Gestiones y diligencias personales','Diligencias y gestiones personales','Pagos, recojos, colas en bancos y encargos del día a día.',25,'hora','x'],
+      ['Recojo de encargos','Recojo de encargos y paquetes','Recojo en tiendas, agencias y courier; entrego con foto de confirmación.',15,'visita','m']],
+    transporte: [['Carga y descarga de cajas','Carga y descarga de mercadería','Apoyo en descarga de camiones, almacenes y tiendas.',20,'hora','m'],
+      ['Ayudantes de mudanza','Ayudante de mudanza','Embalo, cargo y armo tus muebles. Llevo frazadas y stretch film.',25,'hora','m'],
+      ['Traslado de objetos','Traslado de muebles y objetos en camioneta','Fletes pequeños dentro de Lima con camioneta propia.',80,'visita','m'],
+      ['Reparto de encargos','Repartidor en moto','Entregas rápidas en moto en el mismo distrito o zonas cercanas.',12,'visita','m'],
+      ['Apoyo en almacenes','Apoyo en almacén e inventarios','Conteo, orden de mercadería y preparación de pedidos.',16,'hora','x']],
+    automotriz: [['Lavado de autos','Lavado de autos a domicilio','Lavado exterior, aspirado y silicona de llantas en tu cochera.',40,'visita','m'],
+      ['Limpieza interior de vehículos','Limpieza interior de vehículos','Lavado de asientos y alfombras, desinfección y olor a nuevo.',80,'visita','m'],
+      ['Lavado de motos','Lavado de motos a domicilio','Lavado, desengrasado de cadena y abrillantado.',25,'visita','m'],
+      ['Limpieza y detallado automotriz','Detallado automotriz y encerado','Pulido, encerado, limpieza de motor y tratamiento de faros.',150,'visita','m']],
+    manualidades: [['Trabajos escolares y maquetas','Maquetas y trabajos escolares','Maquetas del sistema solar, de la célula, de la casa y más. Entrego a tiempo.',40,'visita','f'],
+      ['Cartas personalizadas','Cartas y tarjetas personalizadas','Cartas a mano, caligrafía y tarjetas para fechas especiales.',15,'visita','f'],
+      ['Arreglos y detalles','Arreglos de globos y detalles sorpresa','Desayunos sorpresa, arreglos con globos y flores.',60,'evento','f'],
+      ['Regalos personalizados','Regalos personalizados','Tazas, cajas, cuadros y llaveros con foto o nombre.',35,'visita','x'],
+      ['Manualidades','Manualidades y talleres para niños','Talleres de manualidades en casa o cumpleaños.',30,'hora','f'],
+      ['Decoración artesanal','Decoración artesanal para fiestas','Centros de mesa, banderines y decoración temática hecha a mano.',90,'evento','f']],
+    costura: [['Costura de prendas','Costura de prendas a medida','Blusas, faldas y vestidos sencillos con tu tela o la mía.',45,'visita','f'],
+      ['Arreglos de ropa','Arreglos de ropa: bastas, cierres y entallados','Bastas, cambio de cierres, entallado y zurcidos. Entrega en 48 horas.',15,'visita','f'],
+      ['Cambio de cierres','Cambio de cierres de casacas y pantalones','Cambio de cierres y botones con repuestos de calidad.',12,'visita','f'],
+      ['Ajustes y entallados','Ajustes y entallados de ternos y vestidos','Entallo ternos, vestidos de fiesta y uniformes.',30,'visita','x'],
+      ['Confección personalizada','Confección personalizada de uniformes y disfraces','Uniformes, disfraces y prendas a medida.',80,'visita','f']],
+    cerrajeria: [['Apertura de cerraduras con autorización','Apertura de puertas con autorización','Abro puertas de casa y auto mostrando tu DNI y la dirección. Atención 24 horas.',60,'visita','m'],
+      ['Cambio de chapas','Cambio e instalación de chapas','Chapas de sobreponer, de embutir y de seguridad.',50,'visita','m'],
+      ['Reparación de cerraduras','Reparación de cerraduras','Reparo chapas trabadas, bisagras y cerrojos.',45,'visita','m'],
+      ['Duplicado y programación de llaves','Duplicado de llaves y llaves de auto','Copias de llaves y programación de llaves con chip.',20,'visita','m']],
+    reciclaje: [['Chatarreros','Compro chatarra y reciclables','Recojo fierros, cobre, aluminio, cartón y botellas. Pago al momento.',10,'visita','m'],
+      ['Recojo de fierros','Recojo de fierros y estructuras','Retiro rejas viejas, fierros de construcción y estructuras metálicas.',30,'visita','m'],
+      ['Retiro de electrodomésticos antiguos','Retiro de electrodomésticos antiguos','Me llevo refrigeradoras, cocinas y lavadoras malogradas.',40,'visita','m'],
+      ['Recojo de muebles en desuso','Recojo de muebles en desuso','Recojo muebles, colchones y camas viejas en camioneta.',50,'visita','m'],
+      ['Retiro de objetos voluminosos','Retiro de desmonte y objetos voluminosos','Retiro desmonte en sacos, maderas y objetos grandes.',70,'visita','m']]
+  };
+  const NF = ['Rosa','María','Carmen','Lucía','Ana','Milagros','Yesenia','Diana','Katherine','Pamela','Gabriela','Sandra','Elizabeth','Flor','Silvia','Paola','Nataly','Jessica','Mónica','Lizbeth','Karen','Brenda','Rocío','Vanessa','Liliana','Maribel','Sonia','Cinthia','Jimena','Andrea','Kiara','Valeria','Sofía','Noemí','Ruth'];
+  const NM = ['José','Luis','Carlos','Jorge','Juan','Miguel','Víctor','César','Raúl','Wilber','Edwin','Percy','Freddy','Hugo','Julio','Renzo','Diego','Kevin','Bryan','Jhonatan','Elmer','Walter','Roberto','Óscar','Alex','Iván','Frank','Rubén','Manuel','Ricardo','Anthony','Josué','Nilton','Gerson','Marco'];
+  const AP = ['Quispe','Mamani','Flores','Huamán','Chávez','Rojas','Gutiérrez','Ramos','García','Vásquez','Torres','Mendoza','Díaz','Castillo','Espinoza','Sánchez','Rodríguez','Cruz','Huanca','Condori','Palomino','Salazar','Paredes','Silva','Valverde','Aguilar','Gamarra','Zapata','Rivera','Pacheco','Montes','Yupanqui','Tito','Apaza','Ticona','Villanueva','Llanos','Cáceres','Arias','Bautista'];
+  // Distritos donde viven (más peso a Lima, incluye Lurín, Pachacámac, Callao y regiones)
+  const DGEN = ['Lurín','Lurín','Pachacámac','Villa El Salvador','Villa María del Triunfo','San Juan de Miraflores','Chorrillos','Santiago de Surco','Surquillo','Miraflores','San Isidro','Barranco','San Borja','La Molina','Ate','Santa Anita','El Agustino','San Juan de Lurigancho','San Martín de Porres','Los Olivos','Comas','Independencia','Puente Piedra','Carabayllo','Rímac','Cercado de Lima','Breña','La Victoria','Lince','Jesús María','Pueblo Libre','Magdalena del Mar','San Miguel','San Luis','Punta Hermosa','Cieneguilla','Lurigancho-Chosica','Callao','Bellavista','La Perla','Ventanilla','Arequipa · Cercado','Cusco · Cercado','La Libertad · Trujillo','Lambayeque · Chiclayo','Piura · Piura','Junín · Huancayo','Ica · Ica'];
+  const INST = { estudiante: ['UNMSM','UNI','PUCP','UNFV','UPC','USIL','UTP','SENATI','Cibertec','IPAD'], egresado: ['UNMSM','UNFV','PUCP','UPCH','UNE','SENATI','Instituto Daniel A. Carrión','Instituto Arzobispo Loayza','Cibertec','TECSUP'] };
+  const CARR = { salud: 'Enfermería', educacion: 'Educación', belleza: 'Cosmetología', cocina: 'Gastronomía', construccion: 'Electricidad industrial', costura: 'Corte y confección', eventos: 'Administración', manualidades: 'Diseño gráfico', mandados: 'Administración', transporte: 'Logística', automotriz: 'Mecánica automotriz' };
+  (function generar(){
+    let r = 20261211; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648; const pick = a => a[Math.floor(rnd() * a.length)];
+    const ya = {}; SEED.forEach(x => { ya[x[2]] = (ya[x[2]] || 0) + 1; });
+    let n = 0, usados = new Set(SEED.map(x => x[3]));
+    Object.entries(ACT).forEach(([cat, acts]) => acts.forEach(([sub, title, desc, price, unit, sesgo]) => {
+      const faltan = Math.max(0, 3 - (ya[sub] || 0)) + (rnd() < .35 ? 1 : 0);
+      for (let k = 0; k < faltan; k++) {
+        const g = sesgo === 'x' ? (rnd() < .5 ? 'f' : 'm') : (rnd() < .85 ? sesgo : (sesgo === 'f' ? 'm' : 'f'));
+        let name; do { name = `${pick(g === 'f' ? NF : NM)} ${pick(AP)}`; } while (usados.has(name)); usados.add(name);
+        if (cat === 'salud') name = (sub === 'Psicología' ? 'Ps. ' : sub === 'Nutrición' || sub === 'Enfermería a domicilio' || sub === 'Curaciones' ? 'Lic. ' : '') + name;
+        const pid = 'g' + (++n), dist = pick(DGEN);
+        const p = Math.max(10, Math.round(price * (0.8 + rnd() * 0.45)));
+        const rating = Math.round((4.3 + rnd() * 0.7) * 10) / 10, resenas = 3 + Math.floor(rnd() * 140);
+        const tel = '9' + String(10000000 + Math.floor(rnd() * 89999999));
+        const dias = rnd() < .5 ? [1,2,3,4,5,6] : rnd() < .5 ? [1,2,3,4,5] : [0,1,2,3,4,5,6];
+        SEED.push([pid, cat, sub, name, g, 20 + Math.floor(rnd() * 38), title, desc + (dist.includes('·') ? '' : ` Atiendo en ${dist} y distritos cercanos.`), p, unit, dist, resenas, rating, tel.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3'), [], '', dias, rnd() < .5 ? '8 am – 6 pm' : '9 am – 8 pm', 10 + Math.floor(rnd() * 50)]);
+        const tipo = cat === 'salud' ? 'egresado' : rnd() < .5 ? 'independiente' : rnd() < .5 ? 'egresado' : 'estudiante';
+        FORM[pid] = tipo === 'independiente' ? ['independiente', ''] : [tipo, `${CARR[cat] || 'Administración'} · ${pick(INST[tipo])}`];
+      }
+    }));
+  })();
+  // ==== /v8 ====
   function fresh() {
     const users = {
       cliente: { id: 'demo-cliente', email: 'cliente@demo.pe', password: 'saveday123', name: 'Camila Rojas', role: 'cliente', g: 'f', age: 28, seed: 4411 },
@@ -71,7 +184,7 @@
         formacion: (FORM[r[0]]||['independiente'])[0], formacionDet: (FORM[r[0]]||['',''])[1], formacionOk: (FORM[r[0]]||[''])[0] !== 'independiente',
         reportes: 0, culVence: daysAgo(-(20 + (i * 13) % 70)), oro: [3, 6, 13].includes(i),
         seed: 1000 + i * 37, verified: true, active: true, featured: i === 3 || i === 13, boosted: i === 1,
-        online: [0, 1, 3, 6, 10, 13, 16].includes(i), views: 120 + i * 53, langs: r[3].startsWith('Mark') ? 'Español, inglés' : r[3].startsWith('Yanet') ? 'Quechua, español' : 'Español',
+        online: [0, 1, 3, 6, 10, 13, 16].includes(i) || (r[0][0] === 'g' && i % 5 === 0), views: 120 + i * 53, langs: r[3].startsWith('Mark') ? 'Español, inglés' : r[3].startsWith('Yanet') ? 'Quechua, español' : 'Español',
         created: daysAgo(30 + i * 9)
       };
     });
