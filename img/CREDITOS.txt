@@ -1,0 +1,29 @@
+Fotos de Unsplash (https://unsplash.com/license): uso libre, también comercial.
+Cada archivo viene de https://unsplash.com/photos/<id> o images.unsplash.com/photo-<id>:
+w-limpieza.jpg  photo-1758273238415-01ec03d9ef27
+w-plomero.jpg  photo-1629078692818-c5a0443f4ae3
+w-electrico.jpg  photo-1758101755915-462eddc23f57
+w-pintura.jpg  photo-1562259949-e8e7689d7828
+w-costura.jpg  photo-1578353022142-09264fd64295
+w-auto.jpg  photo-1762933868999-a7adb3f60287
+w-maqueta.jpg  photo-1728469362665-95306868a253
+w-unas.jpg  photo-1690749138086-7422f71dc159
+w-mudanza.jpg  photo-1730154838368-c37b1fdebcf6
+w-comida.jpg  photo-1766456127047-806cdecdc139
+c-hogar.jpg  photo-1686178827149-6d55c72d81df
+c-belleza.jpg  photo-1610992015762-45dca7fa3a85
+c-cocina.jpg  photo-1511690656952-34342bb7c2f2
+c-construccion.jpg  photo-1544724569-5f546fd6f2b5
+c-educacion.jpg  photo-1454165804606-c3d57bc86b40
+c-eventos.jpg  photo-1512061942530-e6a4e9a5cf27
+c-salud.jpg  photo-1765896387387-0538bc9f997e
+c-mandados.jpg  photo-1588964895597-cfccd6e2dbf9
+c-transporte.jpg  photo-1766040923580-16ad32fae8b4
+c-automotriz.jpg  photo-1520340356584-f9917d1eea6f
+c-manualidades.jpg  photo-1522065893269-6fd20f6d7438
+c-costura.jpg  photo-1578353022142-09264fd64295
+c-cerrajeria.jpg  photo-1773425350177-af4d2249d641
+c-reciclaje.jpg  photo-1604187351574-c75ca79f5807
+x-fuga.jpg  photo-1562159937-194305937c6a
+x-pared.jpg  photo-1669027108349-a9bea2bec1d5
+x-terma.jpg  photo-1620653713380-7a34b773fef8
