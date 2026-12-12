@@ -1156,3 +1156,66 @@ begin
     case new.kind when 'quote' then 'S/ ' || (new.data->>'amount') when 'image' then 'Toca para verla' else left(coalesce(new.body, ''), 60) end, new.conversation_id);
   return new;
 end $$;
+
+-- =====================================================================
+-- v11.1 · Detector más estricto: palabras-número pegadas a dígitos
+-- ("nueve5unodos3421", "nuevero99as4822"), 8+ dígitos sueltos en un mismo
+-- mensaje, o 5+ si habla de número/celular/WhatsApp. Los precios, horas y
+-- fechas se protegen con dígitos "volados" (⁰¹²…) y se restauran al final.
+-- =====================================================================
+create or replace function public.normalizar_digitos(t text) returns text language plpgsql immutable as $$
+declare x text := coalesce(t, ''); m text; w text; nw text;
+  seguros text[] := array[
+    's/\.?\s*\d+([.,]\d{1,2})?',
+    '\m\d+([.,]\d{1,2})?\s*(soles?|lucas|mangos)\M',
+    '\m\d{1,2}(:\d{2})?\s*(am|pm|hrs?|horas?)\M',
+    '\m\d{1,2}:\d{2}\M',
+    '\m\d{1,2}/\d{1,2}(/\d{2,4})?\M',
+    '\m\d+([.,]\d+)?\s*(m2|mts?|metros?|cm|mm|kg|km|min|minutos|cuartos?|pisos?|años?|personas|dias?|días?|semanas?|meses|veces|unidades|m)\M'];
+  pat text;
+begin
+  x := translate(x, '０１２３４５６７８９⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉①②③④⑤⑥⑦⑧⑨', '0123456789012345678901234567890123456789123456789');
+  x := replace(x, E'️', ''); x := replace(x, E'⃣', '');
+  -- números permitidos: sus dígitos pasan a "volados" para que no cuenten
+  foreach pat in array seguros loop
+    for m in select r[1] from regexp_matches(x, '(' || pat || ')', 'gi') as r loop
+      x := replace(x, m, translate(m, '0123456789', '⁰¹²³⁴⁵⁶⁷⁸⁹'));
+    end loop;
+  end loop;
+  -- palabras pegadas con algún dígito (o con 3+ palabras-número): se convierten las raíces que traen dentro
+  for w in select r[1] from regexp_matches(x, '([[:alpha:][:digit:]]+)', 'g') as r loop
+    if w ~ '\d' or (select count(*) from regexp_matches(lower(w), '(cero|uno|una|dos|tres|cuatr|cinc|sinco|seis|siet|ocho|nuev|nueb)', 'g')) >= 3 then
+      nw := regexp_replace(w, '(cero|sero|zero)', '0', 'gi'); nw := regexp_replace(nw, '(uno|una)', '1', 'gi'); nw := regexp_replace(nw, 'dos', '2', 'gi');
+      nw := regexp_replace(nw, 'tres', '3', 'gi'); nw := regexp_replace(nw, '(cuatro|cuatr|kuatro)', '4', 'gi'); nw := regexp_replace(nw, '(cinco|cinc|sinco)', '5', 'gi');
+      nw := regexp_replace(nw, '(seis|seys)', '6', 'gi'); nw := regexp_replace(nw, '(siete|siet)', '7', 'gi'); nw := regexp_replace(nw, '(ocho|oxo)', '8', 'gi');
+      nw := regexp_replace(nw, '(nueve|nuebe|nuev|nueb)', '9', 'gi');
+      if nw <> w then x := replace(x, w, nw); end if;
+    end if;
+  end loop;
+  -- palabras-número sueltas
+  x := regexp_replace(x, '\m(cero|zero|sero)\M', '0', 'gi');   x := regexp_replace(x, '\m(uno|una|un)\M', '1', 'gi');
+  x := regexp_replace(x, '\mdos\M', '2', 'gi');                x := regexp_replace(x, '\mtres\M', '3', 'gi');
+  x := regexp_replace(x, '\m(cuatro|kuatro)\M', '4', 'gi');    x := regexp_replace(x, '\m(cinco|sinco|zinco)\M', '5', 'gi');
+  x := regexp_replace(x, '\m(seis|seys)\M', '6', 'gi');        x := regexp_replace(x, '\m(siete|siet)\M', '7', 'gi');
+  x := regexp_replace(x, '\m(ocho|oxo)\M', '8', 'gi');         x := regexp_replace(x, '\m(nueve|nuebe|nueb)\M', '9', 'gi');
+  return x;
+end $$;
+
+create or replace function public.ocultar_contacto(t text) returns text language plpgsql immutable as $$
+declare x text := coalesce(t, ''); n text; o constant text := '[dato de contacto oculto]'; total int; pide boolean;
+begin
+  x := regexp_replace(x, '(?:https?://|www\.)\S+|\m(?:wa\.me|t\.me|instagram\.com|facebook\.com|fb\.me|tiktok\.com|m\.me)/?\S*', o, 'gi');
+  x := regexp_replace(x, '[[:alnum:]_.+-]+\s*(?:@|\(at\)|\marroba\M)\s*[[:alnum:]_-]+\s*(?:\.|\mpunto\M)\s*[a-z]{2,}(?:\.[a-z]{2,})?', o, 'gi');
+  x := regexp_replace(x, '\m(?:whats?app|whatsap|wsp|wasap|watsap|guasap|telegram|tlgm|insta(?:gram)?|ig|tik\s?tok|facebook|face|fb|signal|messenger|gmail|hotmail|outlook)\M\s*(?:es|:|=|->|al|como)?\s*@?[[:alnum:]_.-]{3,}', o, 'gi');
+  x := regexp_replace(x, '@[[:alnum:]_.]{3,}', o, 'g');
+  n := normalizar_digitos(x);
+  total := length(regexp_replace(n, '\D', '', 'g'));
+  pide := n ~* '(n[uú]mero|nro|\mcel|celular|tel[eé]fono|telf|fono|whats|wsp|wasap|ll[aá]ma|escr[ií]b|contacto|marca|agrega)';
+  if n ~ '\d(?:\D{0,3}\d){6,}' or n ~ '[[:alpha:][:digit:]]*(?:\d[[:alpha:][:digit:]]*){6,}' or total >= 8 or (pide and total >= 5) then
+    n := regexp_replace(n, '[[:alpha:][:digit:]]*(?:\d[[:alpha:][:digit:]]*){6,}', o, 'g');
+    n := regexp_replace(n, '\d(?:\D{0,3}\d){6,}', o, 'g');
+    if n ~ '\d' and (total >= 8 or (pide and total >= 5)) then n := regexp_replace(n, '\d+', o, 'g'); end if;
+    return translate(n, '⁰¹²³⁴⁵⁶⁷⁸⁹', '0123456789');
+  end if;
+  return x;
+end $$;

@@ -1004,12 +1004,18 @@ const DIG_PAL = { cero:0, zero:0, sero:0, uno:1, una:1, un:1, dos:2, tres:3, cua
 const RE_TOK = /(\d)️?⃣|[0-9０-９⁰¹²³⁴⁵⁶⁷⁸⁹₀-₉①-⑨❶-❾➀-➈]|\b(?:cero|zero|sero|uno|una|un|dos|tres|cuatro|kuatro|cinco|sinco|zinco|seis|seys|siete|siet|ocho|oxo|nueve|nuebe|nueb)\b/giu;
 // Números que SÍ se pueden escribir: precios, horas, fechas y medidas
 const RE_SEGURO = /(?:s\/\.?\s*\d+(?:[.,]\d{1,2})?)|(?:\b\d+(?:[.,]\d{1,2})?\s*(?:soles?|lucas|mangos)\b)|(?:\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.\s?m\.?|p\.\s?m\.?|hrs?\b|horas?\b))|(?:\b\d{1,2}:\d{2}\b)|(?:\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b)|(?:\b\d+(?:[.,]\d+)?\s*(?:m2|m²|mts?|metros?|cm|mm|kg|km|min|minutos|cuartos?|pisos?|años?|personas|d[ií]as?|semanas?|meses|veces|unidades|pulgadas|m)\b)/gi;
+// Raíces de palabras-número que se buscan DENTRO de palabras pegadas a números ("nueve5unodos3421", "nuevero99as4822")
+const RE_RAIZ = /(cero|sero|zero|uno|una|dos|tres|cuatro|cuatr|kuatro|cinco|cinc|sinco|seis|seys|siete|siet|ocho|oxo|nueve|nuebe|nuev|nueb)/gi;
 function tokensDigito(x){
   const seguros = []; x.replace(RE_SEGURO, (m, ...r) => { const at = r[r.length - 2]; seguros.push([at, at + m.length]); return m; });
   const enSeguro = k => seguros.some(([a, b]) => k >= a && k < b);
   const out = []; let m; RE_TOK.lastIndex = 0;
   while ((m = RE_TOK.exec(x))) if (!enSeguro(m.index)) out.push([m.index, m.index + m[0].length]);
-  return out;
+  // palabras pegadas que traen algún dígito: también cuentan las palabras-número escondidas dentro
+  const RE_PEG = /[\p{L}\p{N}]+/gu; let w;
+  while ((w = RE_PEG.exec(x))) { if (enSeguro(w.index)) continue; if (!/\d/.test(w[0]) && (w[0].match(RE_RAIZ) || []).length < 3) continue; let r; RE_RAIZ.lastIndex = 0;
+    while ((r = RE_RAIZ.exec(w[0]))) { const a = w.index + r.index, b = a + r[0].length; if (!out.some(([p, q]) => a < q && b > p)) out.push([a, b]); } }
+  return out.sort((a, b) => a[0] - b[0]);
 }
 // Busca 7 o más "dígitos" (números, palabras o símbolos) separados por 3 caracteres o menos: "9 8 7", "9a8b7", "nueve-ocho-siete", "9️⃣8️⃣"…
 function taparTelefonos(x){
@@ -1017,8 +1023,16 @@ function taparTelefonos(x){
   for (let k = 1; k <= tk.length; k++) {
     if (k === tk.length || tk[k][0] - tk[k - 1][1] > 3) { if (k - ini >= 7) runs.push([tk[ini][0], tk[k - 1][1]]); ini = k; }
   }
-  for (let r = runs.length - 1; r >= 0; r--) x = x.slice(0, runs[r][0]) + '[dato de contacto oculto]' + x.slice(runs[r][1]);
-  return { x, n: runs.length };
+  // Si el mensaje trae 9 o más dígitos sueltos (fuera de precios, horas y fechas), se tapan todos aunque estén separados
+  const pide = /\b(n[uú]mero|nro|cel|celular|tel[eé]fono|telf|fono|whats?|wsp|wasap|ll[aá]ma|escr[ií]b|contacto|marca|agrega)/i.test(x);
+  if (!runs.length && (tk.length >= 8 || (pide && tk.length >= 5))) tk.forEach(t => runs.push(t));
+  // Palabras pegadas con 6 o más dígitos dentro ("abc99as4822x"): se tapa la palabra entera
+  const RE_PEG = /[\p{L}\p{N}]+/gu; let w;
+  while ((w = RE_PEG.exec(x))) { const n = tk.filter(([a]) => a >= w.index && a < w.index + w[0].length).length; if (n >= 6 && !runs.some(([a, b]) => w.index >= a && w.index < b)) runs.push([w.index, w.index + w[0].length]); }
+  runs.sort((a, b) => a[0] - b[0]);
+  const merged = []; runs.forEach(r => { const l = merged[merged.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else merged.push([...r]); });
+  for (let r = merged.length - 1; r >= 0; r--) x = x.slice(0, merged[r][0]) + '[dato de contacto oculto]' + x.slice(merged[r][1]);
+  return { x, n: merged.length };
 }
 // Si un mensaje es casi solo números (p. ej. "987" o "nueve ocho"), devuelve cuántos dígitos trae; si no, 0
 window.digitosSueltos = function(t){
@@ -1558,25 +1572,35 @@ function reservar(s, opt = {}){
   if (!requireLogin(() => reservar(s, opt), 'Inicia sesión para reservar')) return;
   clearInterval(chatPoll);
   const hoy = new Date(); hoy.setHours(12,0,0,0);
-  const sugerida = opt.cuando === 'hoy' ? diaISO(0) : opt.cuando === 'manana' ? diaISO(1) : opt.cuando === 'fecha' && opt.fecha ? opt.fecha : null;
+  // Hora "7 am" -> 7, "1 pm" -> 13, "11 am – 1 pm" -> [11, 13]
+  const hnum = (t, ref) => { const m = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|m)?/i.exec(t || ''); if (!m) return null; let h = +m[1] + (m[2] ? +m[2] / 60 : 0); const ap = (m[3] || ref || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; return h; };
+  const franja = f => { const [a, b] = f.split('–'); const fin = hnum(b); const apB = (/(am|pm)/i.exec(b) || [])[1]; let ini = hnum(a, /(am|pm)/i.test(a) ? null : apB); if (ini > fin) ini -= 12; return [ini, fin]; };
+  const atiende = (() => { const p = String(s.hours || '').split(/[–-]/); const a = hnum(p[0]), b = hnum(p[1]); return a != null && b != null && b > a ? [a, b] : [0, 24]; })();
+  const ahora = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+  // Una franja no se puede elegir si está fuera del horario de atención o, si es hoy, si ya está por terminar
+  const libre = (h, dia) => { const [i, f] = franja(h); if (f <= atiende[0] || i >= atiende[1]) return false; return dia !== diaISO(0) || f - ahora() >= 1; };
+  const hayHoy = C.HORAS.some(h => libre(h, diaISO(0)));
+  let sugerida = opt.cuando === 'hoy' ? diaISO(0) : opt.cuando === 'manana' ? diaISO(1) : opt.cuando === 'fecha' && opt.fecha ? opt.fecha : null;
+  let avisoHoy = false; if (sugerida === diaISO(0) && !hayHoy) { sugerida = diaISO(1); avisoHoy = true; }
   let sel = sugerida, slot = C.HORAS.includes(opt.hora) ? opt.hora : null;
   let mes = sel ? new Date(+sel.slice(0,4), +sel.slice(5,7) - 1, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1);
   const porHora = /hora/i.test(s.unit);
   // Franjas que ya pasaron hoy no se pueden elegir
-  const pasada = h => { if (sel !== diaISO(0)) return false; const m = /^(\d+)/.exec(h); let ini = +m[1]; if (/pm/.test(h.split('–')[0]) || (ini < 7)) ini += 12; if (/^11 am/.test(h)) ini = 11; if (/^1 –/.test(h)) ini = 13; return ini <= new Date().getHours(); };
+  const pasada = h => !libre(h, sel);
   const dibujar = () => {
     const y = mes.getFullYear(), mo = mes.getMonth(), first = new Date(y, mo, 1).getDay(), dias = new Date(y, mo + 1, 0).getDate();
     const celdas = [...Array(first).fill(null), ...Array.from({length: dias}, (_, i) => new Date(y, mo, i + 1, 12))];
     const horas = porHora ? +($('#hrs')?.value || 2) : 1;
     const total = opt.monto || s.price * horas;
     if (slot && pasada(slot)) slot = null;
-    $('#calbox').innerHTML = `${sugerida ? `<div class="sugerida">${I('bolt2')}<span>Te sugerimos ${sugerida === diaISO(0) ? '<b>hoy</b>' : sugerida === diaISO(1) ? '<b>mañana</b>' : `el <b>${esc(fechaLarga(sugerida))}</b>`}, como pediste. Puedes cambiarla.</span></div>` : ''}
+    $('#calbox').innerHTML = `${sugerida ? `<div class="sugerida">${I('bolt2')}<span>${avisoHoy ? 'Hoy ya no quedan horarios, así que te sugerimos <b>mañana</b> a primera hora.' : `Te sugerimos ${sugerida === diaISO(0) ? '<b>hoy</b>' : sugerida === diaISO(1) ? '<b>mañana</b>' : `el <b>${esc(fechaLarga(sugerida))}</b>`}, como pediste.`} Puedes cambiarla.</span></div>` : ''}
       <div class="calhd"><button class="iconbtn" id="mprev" aria-label="Mes anterior" ${mo===hoy.getMonth()&&y===hoy.getFullYear()?'disabled':''}>${I('back')}</button><b>${MESES[mo][0].toUpperCase()+MESES[mo].slice(1)} ${y}</b><button class="iconbtn" id="mnext" aria-label="Mes siguiente">${I('back')}</button></div>
-      <div class="cal">${DIAS.map(d=>`<span class="dh">${d}</span>`).join('')}${celdas.map(d=>{ if(!d) return '<span></span>'; const ok = d >= hoy && (s.days||[0,1,2,3,4,5,6]).includes(d.getDay()); const iso = d.toISOString().slice(0,10);
+      <div class="cal">${DIAS.map(d=>`<span class="dh">${d}</span>`).join('')}${celdas.map(d=>{ if(!d) return '<span></span>'; const iso = d.toISOString().slice(0,10); const ok = d >= hoy && (s.days||[0,1,2,3,4,5,6]).includes(d.getDay()) && (iso !== diaISO(0) || hayHoy);
         return `<button class="dd ${iso===diaISO(0)?'hoy':''}" data-d="${iso}" ${ok?'':'disabled'} aria-pressed="${sel===iso}">${d.getDate()}</button>`; }).join('')}</div>
       <span class="note">${I('clock')} Atiende: ${esc(s.hours||'Por coordinar')}. Los días en gris no atiende.</span>
       <span class="lbl" style="margin-top:10px;display:block">Hora de llegada</span>
-      <div class="chips wrap horas">${C.HORAS.map(h=>`<button class="chip" data-slot="${h}" aria-pressed="${slot===h}" ${pasada(h)?'disabled':''}>${h}</button>`).join('')}</div>
+      ${!sel ? '<p class="note">Primero elige el día.</p>' : C.HORAS.every(pasada) ? `<p class="note">${sel === diaISO(0) ? 'Hoy ya no quedan horarios disponibles. Elige otro día.' : 'Ese día no hay horarios dentro de su horario de atención.'}</p>` : ''}
+      <div class="chips wrap horas">${C.HORAS.map(h=>`<button class="chip" data-slot="${h}" aria-pressed="${slot===h}" ${!sel || pasada(h)?'disabled':''}>${h}</button>`).join('')}</div>
       <div class="totbox"><span>${opt.monto ? 'Monto acordado' : `S/ ${s.price} /${esc(s.unit)}${porHora?` × ${horas} h`:''}`}</span><b>${soles(total)}</b></div>`;
     $('#mnext').querySelector('svg').style.transform = 'rotate(180deg)';
     $('#mprev').onclick = () => { mes = new Date(y, mo - 1, 1); dibujar(); }; $('#mnext').onclick = () => { mes = new Date(y, mo + 1, 1); dibujar(); };
