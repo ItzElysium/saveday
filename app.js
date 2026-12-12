@@ -1346,7 +1346,8 @@ function verFoto(u){
 function publicarNecesidad(pre = {}){
   if (!requireLogin(() => publicarNecesidad(pre), 'Inicia sesión para pedir cotizaciones')) return;
   const d = { cat: pre.cat || null, sub: pre.sub || null, desc: pre.desc || '', fotos: [], audio: null, when: pre.urgente ? 'hoy' : 'semana', date: '', slot: 'Cualquier hora',
-    dist: (S.user && S.user.dist) || (S.dist && !S.dist.startsWith('@') ? S.dist : 'Miraflores'), budget: 'A convenir' };
+    dist: S.locDist || distGuardado() || (S.user && S.user.dist) || (S.dist && !S.dist.startsWith('@') ? S.dist : 'Miraflores'), budget: 'A convenir',
+    lat: S.loc && S.locReal ? S.loc[0] : null, lng: S.loc && S.locReal ? S.loc[1] : null, origen: S.locDist ? 'gps' : distGuardado() ? 'guardado' : 'perfil' };
   let paso = d.cat && d.sub ? 2 : 1;
   const WHEN = [['hoy','Hoy, es urgente'],['manana','Mañana'],['semana','Esta semana'],['fecha','Elegir fecha'],['flexible','Cuando puedan']];
   const BUD = ['Hasta S/ 50','S/ 50 – 100','S/ 100 – 300','Más de S/ 300','A convenir'];
@@ -1367,6 +1368,8 @@ function publicarNecesidad(pre = {}){
       <span class="lbl">Cuándo</span><div class="chips wrap">${WHEN.map(([k,l])=>`<button class="chip" data-ww="${k}" aria-pressed="${d.when===k}">${k==='hoy'?I('bolt2'):''}${l}</button>`).join('')}</div>
       ${d.when === 'fecha' ? `<div class="field"><input type="date" id="nfe" min="${new Date().toISOString().slice(0,10)}" value="${d.date}"></div>` : ''}
       <span class="lbl">Horario</span><div class="chips wrap">${[...C.HORAS,'Cualquier hora'].map(x=>`<button class="chip" data-wh="${x}" aria-pressed="${d.slot===x}">${x}</button>`).join('')}</div>
+      <div class="ubi ${d.origen==='gps'?'ok':''}">${I('pin')}<div><b>${esc(d.dist)}</b><span>${d.origen === 'gps' ? 'Detectado con tu ubicación' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito' : d.origen === 'manual' ? 'Elegido por ti' : 'Elige tu distrito o usa tu ubicación'}</span></div>
+        <button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
       <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(d.dist, false)}</select></div>
       <span class="lbl">Presupuesto <span class="note">(opcional)</span></span><div class="chips wrap">${BUD.map(x=>`<button class="chip" data-wb="${x}" aria-pressed="${d.budget===x}">${x}</button>`).join('')}</div>
       <div class="wz-res">${I('shield')}<span>Solo se muestra tu distrito. Tu dirección y teléfono se comparten cuando tú lo decidas.</span></div>`;
@@ -1383,17 +1386,28 @@ function publicarNecesidad(pre = {}){
     const nf = $('#nf'); if (nf) nf.onchange = run(async e => { guardar(); for (const f of [...e.target.files].slice(0, 3 - d.fotos.length)) if (/^image\//.test(f.type)) d.fotos.push(await achicarFoto(f, 1024, .75)); dibujar(); });
     const na = $('#na'); if (na) na.onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); guardar(); d.audio = await readFile(f); dibujar(); });
     const sg = $('#wsig'); if (sg) sg.onclick = () => { guardar(); if (paso === 2 && protegerTexto(d.desc).texto.trim().length < 10) return toast('Describe un poco más lo que necesitas'); paso++; dibujar(); };
+    const ng = $('#ngps'); if (ng) ng.onclick = () => ubicar(true);
     const ns = $('#nsend'); if (ns) ns.onclick = run(async () => {
       guardar(); if (d.when === 'fecha' && !d.date) return toast('Elige la fecha');
       const cuando = d.when === 'fecha' ? fechaLarga(d.date) : d.when === 'manana' ? 'Mañana, ' + fechaLarga(diaISO(1)) : WHEN.find(w => w[0] === d.when)[1];
       const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: d.budget, when: cuando, date: d.date || null, slot: d.slot,
-        urgent: d.when === 'hoy', whenKey: d.when, dist: d.dist, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
+        urgent: d.when === 'hoy', whenKey: d.when, dist: (distGuardado(d.dist), d.dist), lat: d.lat, lng: d.lng, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
       close(); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
     });
   };
-  const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di) d.dist = di.value; const fe = $('#nfe'); if (fe) d.date = fe.value; };
-  dibujar();
+  const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di && di.value !== d.dist) { d.dist = di.value; d.origen = 'manual'; d.lat = d.lng = null; } const fe = $('#nfe'); if (fe) d.date = fe.value; };
+  // Ubicación automática: se pide al abrir y llena el distrito más cercano
+  const ubicar = (forzar) => { if (!navigator.geolocation || (d.origen === 'manual' && !forzar)) return; const antes = d.origen; d.origen = 'buscando'; if (paso === 3) { guardar(); d.origen = 'buscando'; dibujar(); }
+    navigator.geolocation.getCurrentPosition(p => { const k = distritoCercano(p.coords.latitude, p.coords.longitude);
+      S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true;
+      if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; d.origen = 'gps'; S.locDist = k; distGuardado(k); } else d.origen = antes === 'buscando' ? 'perfil' : antes;
+      if ($('.wz') && paso === 3) dibujar(); },
+      () => { d.origen = antes === 'buscando' ? 'perfil' : antes; if (forzar) toast('No pudimos obtener tu ubicación. Elige tu distrito.'); if ($('.wz') && paso === 3) dibujar(); }, { timeout: 8000, maximumAge: 300000 }); };
+  dibujar(); if (d.origen !== 'gps') ubicar();
 }
+// Distrito más cercano a unas coordenadas (Lima, Callao y ciudades de regiones), hasta 40 km
+function distritoCercano(lat, lng){ let mejor = null, min = 40; for (const [k, g] of Object.entries({ ...LIMA_D, ...CALLAO_D, ...REGION_D })) { const km = kmEntre([lat, lng], g); if (km < min) { min = km; mejor = k; } } return mejor; }
+function distGuardado(v){ try { if (v) localStorage.setItem('saveday.dist', v); return localStorage.getItem('saveday.dist'); } catch (e) { return v || null; } }
 function ejemploNecesidad(sub){
   const E = { 'Gasfitería':'Ej.: El caño de la cocina gotea desde ayer y no cierra bien.', 'Manicure y pedicure':'Ej.: Manicure y pedicure semipermanente para el sábado en la mañana.',
     'Electricista':'Ej.: Salta la llave cuando prendo la terma. Departamento de 2 cuartos.', 'Limpieza del hogar':'Ej.: Limpieza de departamento de 2 cuartos, 4 horas, tengo productos.',

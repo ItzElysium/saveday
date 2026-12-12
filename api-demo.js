@@ -599,7 +599,7 @@
       save(); },
     async createNeed(n) { const u = need();
       const fotos = (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3).map(url => { const k = uid(); fotoGuardar(k, url); return k; });
-      const nd = { id: uid(), clientId: u.id, cat: n.cat, sub: n.sub, desc: n.desc, budget: n.budget, when: n.when, date: n.date || null, slot: n.slot || '', whenKey: n.whenKey || null, urgent: !!n.urgent, dist: n.dist,
+      const nd = { id: uid(), clientId: u.id, cat: n.cat, sub: n.sub, desc: n.desc, budget: n.budget, when: n.when, date: n.date || null, slot: n.slot || '', whenKey: n.whenKey || null, urgent: !!n.urgent, dist: n.dist, lat: n.lat || null, lng: n.lng || null,
         fotoKeys: fotos, fotoKey: fotos[0] || null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0, chosenChat: null };
       DB.needs.unshift(nd);
       DB.services.filter(s => s.cat === n.cat && s.providerId !== u.id && !esSeed(s.providerId)).forEach(s => notificar(s.providerId, { icon: 'quote', title: `Nueva solicitud: ${n.sub}`, text: `${n.dist} · ${n.when}. Envía tu cotización`, needId: nd.id }));

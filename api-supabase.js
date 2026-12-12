@@ -332,7 +332,7 @@
       const fotos = []; for (const f of (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3)) fotos.push(await upload('solicitudes', u.id, 'foto.jpg', f));
       const audio = n.audio ? await upload('solicitudes', u.id, 'audio', n.audio) : null;
       return ok(await sb.from('needs').insert({ client_id: u.id, category: n.cat, subcategory: n.sub, description: n.desc, budget: n.budget, when_txt: n.when, need_date: n.date || null, slot: n.slot || null,
-        urgent: !!n.urgent, district: n.dist, photo_path: fotos[0] || null, photo_paths: fotos, audio_path: audio }).select('id').single()).id;
+        urgent: !!n.urgent, district: n.dist, lat: n.lat || null, lng: n.lng || null, photo_path: fotos[0] || null, photo_paths: fotos, audio_path: audio }).select('id').single()).id;
     },
     async myNeeds() {
       const u = await need();

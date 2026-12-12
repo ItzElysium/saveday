@@ -1219,3 +1219,7 @@ begin
   end if;
   return x;
 end $$;
+
+-- v11.2 · Ubicación aproximada de la solicitud (para avisar a los proveedores más cercanos)
+alter table public.needs add column if not exists lat double precision;
+alter table public.needs add column if not exists lng double precision;
