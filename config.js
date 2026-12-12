@@ -23,6 +23,20 @@ window.SAVEDAY_CONFIG = {
   ],
   CONTACTOS_BIENVENIDA: 1,
 
+  // v11 · Comisión por trabajo: la paga quien ofrece el servicio, con su saldo
+  COMISION: 0.07,                 // 7% del monto pactado: se retiene al confirmar la cita y se cobra al terminarla
+  SALDO_BIENVENIDA: 10,           // S/ de regalo al publicar el primer anuncio
+  CIERRE_AUTO_HORAS: 48,          // si nadie cierra la cita, se da por terminada 2 días después
+  RECARGAS: [
+    { id: 'r20',  nombre: 'Recarga S/ 20',  saldo: 20,  precio: 20 },
+    { id: 'r50',  nombre: 'Recarga S/ 50',  saldo: 52,  precio: 50,  nota: '+ S/ 2 de regalo', top: true },
+    { id: 'r100', nombre: 'Recarga S/ 100', saldo: 106, precio: 100, nota: '+ S/ 6 de regalo' }
+  ],
+  // Bonos de saldo por trabajos terminados (metas)
+  METAS: [ { n: 5, bono: 5 }, { n: 10, bono: 10 }, { n: 20, bono: 20 }, { n: 50, bono: 40 }, { n: 100, bono: 80 } ],
+  // Franjas horarias para pedir y reservar
+  HORAS: ['7 – 9 am', '9 – 11 am', '11 am – 1 pm', '1 – 3 pm', '3 – 5 pm', '5 – 7 pm', '7 – 9 pm'],
+
   // Cuenta que recibe Yape/Plin (mientras no haya pasarela)
   YAPE_NUMERO: '999 000 111',
   YAPE_TITULAR: 'SaveDay Servicios',

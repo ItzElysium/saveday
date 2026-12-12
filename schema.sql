@@ -870,3 +870,289 @@ create or replace function public.solicitudes_para_mi() returns jsonb language s
       and (n.status = 'abierta' or mc.id is not null)
     limit 100) t;
 $$;
+
+-- =====================================================================
+-- v11 · Comisión del 7% con saldo del proveedor, citas con seguimiento,
+-- cancelaciones con motivo, cierre automático y bonos por metas.
+-- Ya no se vende el WhatsApp: todo se coordina por el chat protegido.
+-- =====================================================================
+alter table public.plans add column if not exists saldo numeric(8,2) not null default 0;
+insert into public.plans (id,name,audience,contacts,boost_hours,price,period_days,saldo) values
+  ('r20','Recarga S/ 20','proveedor',0,0,20,null,20),
+  ('r50','Recarga S/ 50','proveedor',0,0,50,null,52),
+  ('r100','Recarga S/ 100','proveedor',0,0,100,null,106)
+on conflict (id) do update set saldo = excluded.saldo, price = excluded.price;
+
+create table if not exists public.wallets (
+  user_id  uuid primary key references public.profiles(id) on delete cascade,
+  saldo    numeric(10,2) not null default 0 check (saldo >= 0),
+  retenido numeric(10,2) not null default 0 check (retenido >= 0),
+  bienvenida boolean not null default false
+);
+create table if not exists public.wallet_movements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  monto numeric(10,2) not null, tipo text not null check (tipo in ('recarga','retencion','devolucion','cobro','bono','ajuste')),
+  txt text, booking_id uuid references public.bookings(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.wallets enable row level security;
+alter table public.wallet_movements enable row level security;
+create policy "saldo: el mío" on public.wallets for select using (auth.uid() = user_id);
+create policy "movimientos: los míos" on public.wallet_movements for select using (auth.uid() = user_id);
+
+create or replace function public.mover_saldo(p_user uuid, p_monto numeric, p_tipo text, p_txt text, p_booking uuid default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into wallets (user_id) values (p_user) on conflict (user_id) do nothing;
+  update wallets set saldo = saldo + p_monto where user_id = p_user;
+  insert into wallet_movements (user_id, monto, tipo, txt, booking_id) values (p_user, p_monto, p_tipo, p_txt, p_booking);
+end $$;
+revoke execute on function public.mover_saldo(uuid, numeric, text, text, uuid) from public, anon, authenticated;
+
+-- Recarga pagada -> suma saldo (usa el mismo flujo de pagos: Yape con código, QR o código de operación)
+create or replace function public.recarga_pagada() returns trigger language plpgsql security definer set search_path = public as $$
+declare p public.plans;
+begin
+  if new.status = 'pagado' and old.status is distinct from 'pagado' then
+    select * into p from plans where id = new.plan_id;
+    if p.saldo > 0 then perform mover_saldo(new.user_id, p.saldo, 'recarga', p.name, null); end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_recarga_pagada on public.plan_purchases;
+create trigger t_recarga_pagada after update on public.plan_purchases for each row execute function public.recarga_pagada();
+
+-- Saldo de bienvenida al publicar el primer anuncio
+create or replace function public.saldo_bienvenida() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into wallets (user_id) values (new.provider_id) on conflict (user_id) do nothing;
+  if not (select bienvenida from wallets where user_id = new.provider_id) then
+    update wallets set bienvenida = true where user_id = new.provider_id;
+    perform mover_saldo(new.provider_id, 10, 'bono', 'Saldo de bienvenida', null);
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_saldo_bienvenida on public.services;
+create trigger t_saldo_bienvenida after insert on public.services for each row execute function public.saldo_bienvenida();
+
+-- Citas: comisión, viaje y cierre
+alter table public.bookings drop constraint if exists bookings_status_check;
+alter table public.bookings add constraint bookings_status_check check (status in ('pendiente','confirmada','en_camino','llego','terminada','cancelada','rechazada'));
+alter table public.bookings add column if not exists district text;
+alter table public.bookings add column if not exists fee numeric(10,2);
+alter table public.bookings add column if not exists fee_status text check (fee_status in ('retenida','cobrada','devuelta'));
+alter table public.bookings add column if not exists cancel_reason text;
+alter table public.bookings add column if not exists cancelled_by text check (cancelled_by in ('cliente','proveedor'));
+alter table public.bookings add column if not exists cancel_user uuid;
+alter table public.bookings add column if not exists finished_at timestamptz;
+alter table public.bookings add column if not exists auto_closed boolean not null default false;
+alter table public.bookings add column if not exists trip_started_at timestamptz;
+alter table public.bookings add column if not exists lat double precision;
+alter table public.bookings add column if not exists lng double precision;
+alter table public.bookings add column if not exists pos_at timestamptz;
+alter table public.bookings add column if not exists client_rated boolean not null default false;
+alter table public.bookings add column if not exists provider_rated boolean not null default false;
+
+create or replace function public.aviso_cita(b public.bookings, p_msg text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if b.conversation_id is not null then insert into messages (conversation_id, kind, body) values (b.conversation_id, 'system', p_msg); end if;
+end $$;
+
+-- El proveedor confirma: se retiene el 7% de su saldo
+create or replace function public.confirmar_cita(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings; f numeric;
+begin
+  select * into b from bookings where id = p_id for update;
+  if b.provider_id is distinct from auth.uid() then raise exception 'Solo quien ofrece el servicio confirma'; end if;
+  if b.status <> 'pendiente' then raise exception 'La cita ya no está pendiente'; end if;
+  f := round(b.total * 0.07, 2);
+  insert into wallets (user_id) values (b.provider_id) on conflict (user_id) do nothing;
+  if (select saldo from wallets where user_id = b.provider_id) < f then
+    raise exception 'Necesitas S/ % de saldo para confirmar (7%% de S/ %). Recarga tu saldo.', f, b.total;
+  end if;
+  perform mover_saldo(b.provider_id, -f, 'retencion', 'Retención 7% · cita del ' || to_char(b.date, 'DD/MM'), b.id);
+  update wallets set retenido = retenido + f where user_id = b.provider_id;
+  update bookings set status = 'confirmada', fee = f, fee_status = 'retenida' where id = p_id;
+  perform aviso_cita(b, 'Cita confirmada.');
+  insert into notifications (user_id, icon, title, body, chat_id) values (b.client_id, 'cal', 'Cita confirmada', to_char(b.date, 'DD/MM') || ' · ' || b.slot, b.conversation_id);
+end $$;
+
+create or replace function public.viaje_cita(p_id uuid, p_paso text) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings;
+begin
+  select * into b from bookings where id = p_id;
+  if b.provider_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
+  if p_paso = 'camino' and b.status = 'confirmada' then
+    update bookings set status = 'en_camino', trip_started_at = now() where id = p_id;
+    perform aviso_cita(b, 'Va en camino. Puedes seguir su llegada en el Panel › Citas.');
+    insert into notifications (user_id, icon, title, body, chat_id) values (b.client_id, 'truck', 'Va en camino', 'Síguelo en tiempo real', b.conversation_id);
+  elsif p_paso = 'llegue' and b.status in ('confirmada','en_camino') then
+    update bookings set status = 'llego', lat = null, lng = null where id = p_id;
+    perform aviso_cita(b, 'Llegó al lugar. Cuando terminen, cualquiera de los dos puede marcar "Trabajo terminado".');
+    insert into notifications (user_id, icon, title, body, chat_id) values (b.client_id, 'pin', 'Llegó a tu domicilio', '', b.conversation_id);
+  end if;
+end $$;
+
+-- Ubicación en vivo del proveedor mientras va en camino (el cliente la lee de bookings)
+create or replace function public.ubicacion_cita(p_id uuid, p_lat double precision, p_lng double precision) returns void language sql security definer set search_path = public as $$
+  update bookings set lat = p_lat, lng = p_lng, pos_at = now() where id = p_id and provider_id = auth.uid() and status = 'en_camino';
+$$;
+
+-- Terminar: se cobra la comisión retenida y se revisan las metas del proveedor
+create or replace function public.terminar_cita(p_id uuid, p_auto boolean default false) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings; hechos int; bono numeric;
+begin
+  select * into b from bookings where id = p_id for update;
+  if not p_auto and auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status not in ('confirmada','en_camino','llego') then return; end if;
+  update bookings set status = 'terminada', finished_at = now(), auto_closed = p_auto, fee_status = case when fee_status = 'retenida' then 'cobrada' else fee_status end where id = p_id;
+  if b.fee_status = 'retenida' then
+    update wallets set retenido = greatest(0, retenido - b.fee) where user_id = b.provider_id;
+    insert into wallet_movements (user_id, monto, tipo, txt, booking_id) values (b.provider_id, 0, 'cobro', 'Comisión cobrada S/ ' || b.fee || ' · trabajo terminado', b.id);
+  end if;
+  select count(*) into hechos from bookings where provider_id = b.provider_id and status = 'terminada';
+  bono := case hechos when 5 then 5 when 10 then 10 when 20 then 20 when 50 then 40 when 100 then 80 else 0 end;
+  if bono > 0 then
+    perform mover_saldo(b.provider_id, bono, 'bono', 'Bono por ' || hechos || ' trabajos terminados', b.id);
+    insert into notifications (user_id, icon, title, body) values (b.provider_id, 'trophy', '¡Llegaste a ' || hechos || ' trabajos terminados!', 'Te regalamos S/ ' || bono || ' de saldo');
+  end if;
+  perform aviso_cita(b, case when p_auto then 'La cita se cerró sola como terminada (pasaron 2 días sin que nadie la cerrara).' else 'Trabajo terminado. ¡Califiquen la experiencia!' end);
+end $$;
+
+-- Cancelar con motivo: se devuelve la retención y queda registrado quién canceló
+create or replace function public.cancelar_cita(p_id uuid, p_motivo text) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings; quien text;
+begin
+  select * into b from bookings where id = p_id for update;
+  if auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status in ('terminada','cancelada','rechazada') then raise exception 'La cita ya está cerrada'; end if;
+  if length(trim(coalesce(p_motivo, ''))) < 3 then raise exception 'Escribe el motivo de la cancelación'; end if;
+  quien := case when auth.uid() = b.provider_id then 'proveedor' else 'cliente' end;
+  update bookings set status = 'cancelada', cancel_reason = ocultar_contacto(trim(p_motivo)), cancelled_by = quien, cancel_user = auth.uid(),
+    fee_status = case when fee_status = 'retenida' then 'devuelta' else fee_status end where id = p_id;
+  if b.fee_status = 'retenida' then
+    update wallets set retenido = greatest(0, retenido - b.fee) where user_id = b.provider_id;
+    perform mover_saldo(b.provider_id, b.fee, 'devolucion', 'Devolución de retención · cita cancelada', b.id);
+  end if;
+  perform aviso_cita(b, 'Cita cancelada por ' || case quien when 'proveedor' then 'quien ofrece el servicio' else 'el cliente' end || '. Motivo: ' || ocultar_contacto(trim(p_motivo)));
+  insert into notifications (user_id, icon, title, body, chat_id) values (case when quien = 'proveedor' then b.client_id else b.provider_id end, 'x', 'Cita cancelada', ocultar_contacto(trim(p_motivo)), b.conversation_id);
+end $$;
+
+-- Cierre automático: correr cada hora con pg_cron →  select cron.schedule('cerrar-citas', '7 * * * *', 'select public.cerrar_citas_vencidas()');
+create or replace function public.cerrar_citas_vencidas() returns int language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0;
+begin
+  for r in select id from bookings where status in ('confirmada','en_camino','llego') and (date + time '21:00') + interval '48 hours' < now() loop
+    perform terminar_cita(r.id, true); n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.cerrar_citas_vencidas() from public, anon, authenticated;
+
+-- Intentos de compartir contacto (se cuentan en el trigger del chat)
+alter table public.profiles add column if not exists contact_strikes int not null default 0;
+
+-- Estadísticas de cada persona (para su panel y para el equipo)
+create or replace view public.user_stats with (security_invoker = false) as
+  select p.id as user_id,
+    (select count(*) from bookings b where b.provider_id = p.id and b.status = 'terminada') as hechos,
+    (select count(*) from bookings b where b.client_id = p.id and b.status = 'terminada') as contratados,
+    (select count(*) from bookings b where b.cancel_user = p.id and b.cancelled_by = 'proveedor') as cancela_prov,
+    (select count(*) from bookings b where b.cancel_user = p.id and b.cancelled_by = 'cliente') as cancela_cli,
+    (select count(*) from bookings b where b.provider_id = p.id and b.status <> 'pendiente') as citas_prov,
+    (select count(*) from bookings b where b.client_id = p.id) as citas_cli
+  from profiles p;
+
+
+-- Detector reforzado: números escritos en letras, separados por símbolos o letras, emojis 1️⃣, dígitos de ancho completo…
+create or replace function public.normalizar_digitos(t text) returns text language plpgsql immutable as $$
+declare x text := coalesce(t, '');
+begin
+  x := translate(x, '０１２３４５６７８９⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉①②③④⑤⑥⑦⑧⑨', '0123456789012345678901234567890123456789123456789');
+  x := replace(x, E'️', ''); x := replace(x, E'⃣', '');
+  -- primero se neutralizan los números permitidos (precios, horas, fechas, medidas) para no confundirlos con un teléfono
+  x := regexp_replace(x, 's/\.?\s*\d+([.,]\d{1,2})?', 'S/#', 'gi');
+  x := regexp_replace(x, '\m\d+([.,]\d{1,2})?\s*(soles?|lucas|mangos)\M', '#', 'gi');
+  x := regexp_replace(x, '\m\d{1,2}(:\d{2})?\s*(am|pm|hrs?|horas?)\M', '#', 'gi');
+  x := regexp_replace(x, '\m\d{1,2}:\d{2}\M', '#', 'g');
+  x := regexp_replace(x, '\m\d{1,2}/\d{1,2}(/\d{2,4})?\M', '#', 'g');
+  x := regexp_replace(x, '\m\d+([.,]\d+)?\s*(m2|mts?|metros?|cm|mm|kg|km|min|minutos|cuartos?|pisos?|años?|personas|dias?|días?|semanas?|meses|veces|unidades|m)\M', '#', 'gi');
+  -- después, las palabras-número se vuelven dígitos
+  x := regexp_replace(x, '\m(cero|zero|sero)\M', '0', 'gi');   x := regexp_replace(x, '\m(uno|una|un)\M', '1', 'gi');
+  x := regexp_replace(x, '\mdos\M', '2', 'gi');                x := regexp_replace(x, '\mtres\M', '3', 'gi');
+  x := regexp_replace(x, '\m(cuatro|kuatro)\M', '4', 'gi');    x := regexp_replace(x, '\m(cinco|sinco|zinco)\M', '5', 'gi');
+  x := regexp_replace(x, '\m(seis|seys)\M', '6', 'gi');        x := regexp_replace(x, '\m(siete|siet)\M', '7', 'gi');
+  x := regexp_replace(x, '\m(ocho|oxo)\M', '8', 'gi');         x := regexp_replace(x, '\m(nueve|nuebe|nueb)\M', '9', 'gi');
+  return x;
+end $$;
+
+create or replace function public.ocultar_contacto(t text) returns text language plpgsql immutable as $$
+declare x text := coalesce(t, ''); n text; o constant text := '[dato de contacto oculto]';
+begin
+  x := regexp_replace(x, '(?:https?://|www\.)\S+|\m(?:wa\.me|t\.me|instagram\.com|facebook\.com|fb\.me|tiktok\.com|m\.me)/?\S*', o, 'gi');
+  x := regexp_replace(x, '[[:alnum:]_.+-]+\s*(?:@|\(at\)|\marroba\M)\s*[[:alnum:]_-]+\s*(?:\.|\mpunto\M)\s*[a-z]{2,}(?:\.[a-z]{2,})?', o, 'gi');
+  x := regexp_replace(x, '\m(?:whats?app|whatsap|wsp|wasap|watsap|guasap|telegram|tlgm|insta(?:gram)?|ig|tik\s?tok|facebook|face|fb|signal|messenger|gmail|hotmail|outlook)\M\s*(?:es|:|=|->|al|como)?\s*@?[[:alnum:]_.-]{3,}', o, 'gi');
+  x := regexp_replace(x, '@[[:alnum:]_.]{3,}', o, 'g');
+  -- 7 o más dígitos (o palabras-número) con 3 caracteres o menos entre ellos
+  n := normalizar_digitos(x);
+  if n ~ '\d(?:[^\d#]{0,3}\d){6,}' then
+    return regexp_replace(n, '\d(?:[^\d#]{0,3}\d){6,}', o, 'g');   -- se devuelve la versión normalizada, con el número tapado
+  end if;
+  return x;
+end $$;
+
+-- Mensajes en partes ("987" / "654" / "321"): se suman los mensajes cortos recientes del mismo remitente
+create or replace function public.antes_mensaje() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations; limpio text; d int; total int := 0; r record; ids uuid[] := '{}';
+begin
+  select * into c from conversations where id = new.conversation_id;
+  if new.kind <> 'system' then
+    if auth.uid() is null or auth.uid() not in (c.client_id, c.provider_id) then raise exception 'No participas en esta conversación'; end if;
+    new.sender_id := auth.uid();
+    if new.kind = 'quote' and auth.uid() <> c.provider_id then raise exception 'Solo quien ofrece el servicio puede cotizar'; end if;
+  end if;
+  if new.body is not null then
+    limpio := ocultar_contacto(new.body); new.masked := limpio <> new.body; new.body := limpio;
+    if not new.masked and new.kind = 'text' then
+      d := length(regexp_replace(normalizar_digitos(new.body), '\D', '', 'g'));
+      if d >= 2 and length(regexp_replace(normalizar_digitos(new.body), '[^a-záéíóúñ]', '', 'gi')) <= 4 then
+        total := d;
+        for r in select id, body from messages where conversation_id = new.conversation_id and sender_id = auth.uid() and kind = 'text' and created_at > now() - interval '15 minutes' order by created_at desc limit 8 loop
+          if length(regexp_replace(normalizar_digitos(r.body), '\D', '', 'g')) >= 2 and length(regexp_replace(normalizar_digitos(r.body), '[^a-záéíóúñ]', '', 'gi')) <= 4 then
+            total := total + length(regexp_replace(normalizar_digitos(r.body), '\D', '', 'g')); ids := ids || r.id;
+          end if;
+        end loop;
+        if total >= 7 then
+          update messages set body = '[dato de contacto oculto]', masked = true where id = any(ids);
+          new.body := '[dato de contacto oculto]'; new.masked := true;
+        end if;
+      end if;
+    end if;
+    if new.masked then update profiles set contact_strikes = contact_strikes + 1 where id = auth.uid(); end if;
+  end if;
+  if new.kind = 'quote' then
+    new.data := jsonb_build_object('amount', (new.data->>'amount')::numeric, 'detail', ocultar_contacto(new.data->>'detail'), 'status', 'pendiente');
+  end if;
+  return new;
+end $$;
+
+-- Aviso del sistema cuando se oculta algo (texto nuevo, sin hablar de WhatsApp pagado)
+create or replace function public.despues_mensaje() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations; otro uuid; quien text; strikes int;
+begin
+  update conversations set updated_at = now() where id = new.conversation_id returning * into c;
+  if new.kind = 'system' then return new; end if;
+  otro := case when new.sender_id = c.client_id then c.provider_id else c.client_id end;
+  select split_part(full_name, ' ', 1), contact_strikes into quien, strikes from profiles where id = new.sender_id;
+  if new.masked then
+    insert into messages (conversation_id, kind, body) values (new.conversation_id, 'system',
+      case when strikes >= 3 then 'SaveDay ocultó otro dato de contacto. Compartir teléfonos o redes va contra las reglas y puede suspender tu cuenta.'
+           else 'SaveDay ocultó un dato de contacto. Coordinen todo por este chat: así la cita queda protegida.' end);
+  end if;
+  insert into notifications (user_id, icon, title, body, chat_id) values (otro,
+    case new.kind when 'quote' then 'quote' when 'booking' then 'cal' when 'image' then 'img' else 'chat' end,
+    case new.kind when 'quote' then 'Nueva cotización de ' || quien when 'booking' then 'Nueva cita de ' || quien when 'image' then quien || ' envió una foto' else 'Nuevo mensaje de ' || quien end,
+    case new.kind when 'quote' then 'S/ ' || (new.data->>'amount') when 'image' then 'Toca para verla' else left(coalesce(new.body, ''), 60) end, new.conversation_id);
+  return new;
+end $$;

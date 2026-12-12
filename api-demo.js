@@ -1,7 +1,7 @@
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.SAVEDAY_CONFIG;
-  const KEY = 'saveday.demo.v7';
+  const KEY = 'saveday.demo.v8';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -213,7 +213,7 @@
       { id: 'c2', name: 'Lucía Prado', g: 'f', age: 24, seed: 3202, rep: { n: 0, rating: 0, puntual: 0, respetuoso: 0 } },
       { id: 'c3', name: 'Mario Huerta', g: 'm', age: 41, seed: 3303, rep: { n: 3, rating: 2.7, puntual: 1, respetuoso: 0 } }
     ];
-    return { users, services, reviews, verifs, fans, unlocks: [], favs: {}, wallets: { 'demo-cliente': { credits: C.CONTACTOS_BIENVENIDA, plan: null } }, purchases: [], notices: [
+    return { users, services, reviews, verifs, fans, unlocks: [], favs: {}, wallets: { 'demo-cliente': { credits: C.CONTACTOS_BIENVENIDA, plan: null }, 'demo-proveedor': { credits: 0, plan: null, saldo: 20, retenido: 0, movs: [{ ts: Date.now() - 864e5, monto: 10, txt: 'Saldo de bienvenida', tipo: 'bono' }, { ts: Date.now() - 864e5, monto: 10, txt: 'Recarga S/ 20 (parte usada en citas anteriores)', tipo: 'recarga' }] } }, purchases: [], notices: [
       { id: 'n1', source: 'com.bcp.innovacxion.yapeapp', payer: 'Andrés S.', amount: 39.78, status: 'cruzado', received: new Date(Date.now() - 3 * 36e5).toISOString(), purchaseUser: 'Andrés Soto', plan: 'Plus' },
       { id: 'n2', source: 'pe.com.interbank.mobilebanking', payer: 'Rosa M.', amount: 12.5, status: 'sin_cruce', received: new Date(Date.now() - 26 * 36e5).toISOString() }
     ], myReviews: {}, clientReviews: {}, safety: null, session: null };
@@ -227,8 +227,9 @@
   const me = () => DB.session && Object.values(DB.users).find(u => u.id === DB.session);
   const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, g: u.g, age: u.age, seed: u.seed });
   const need = () => { const u = me(); if (!u) throw new Error('Inicia sesión para continuar'); return u; };
-  const wallet = id => (DB.wallets[id] ||= { credits: C.CONTACTOS_BIENVENIDA, plan: null });
-  const plan = id => C.PLANES.find(p => p.id === id) || C.IMPULSOS.find(p => p.id === id);
+  const wallet = id => { const w = (DB.wallets[id] ||= { credits: C.CONTACTOS_BIENVENIDA, plan: null }); if (w.saldo == null) { w.saldo = 0; w.retenido = 0; w.movs = []; } return w; };
+  const mover = (id, monto, txt, tipo) => { const w = wallet(id); w.saldo = Math.round((w.saldo + monto) * 100) / 100; w.movs.unshift({ ts: Date.now(), monto, txt, tipo }); w.movs = w.movs.slice(0, 40); };
+  const plan = id => C.PLANES.find(p => p.id === id) || C.IMPULSOS.find(p => p.id === id) || (C.RECARGAS || []).find(p => p.id === id);
 
   window.API = {
     mode: 'demo',
@@ -258,7 +259,7 @@
     async reviews(providerId) { return [...(DB.myReviews[providerId] ? [DB.myReviews[providerId]] : []), ...(DB.reviews[providerId] || [])] },
 
     // ---------- Contactos y planes ----------
-    async wallet() { const u = me(); return u ? { ...wallet(u.id), plan: wallet(u.id).plan && plan(wallet(u.id).plan) } : { credits: 0 } },
+    async wallet() { const u = me(); if (!u) return { credits: 0, saldo: 0, retenido: 0, movs: [] }; const w = wallet(u.id); return { ...w, plan: w.plan && plan(w.plan) } },
     async getContact(providerId) {
       const u = me(); const s = DB.services.find(x => x.providerId === providerId);
       const owner = Object.values(DB.users).find(x => x.id === providerId);
@@ -323,6 +324,7 @@
     file: (vid, k) => files[vid + k],
     async createService(s) {
       const u = need(); await wait();
+      if (!DB.services.some(x => x.providerId === u.id) && !wallet(u.id).bienvenida) { wallet(u.id).bienvenida = true; mover(u.id, C.SALDO_BIENVENIDA || 10, 'Saldo de bienvenida', 'bono'); }
       const v = DB.verifs.find(x => x.userId === u.id); const ok = !!v && v.status === 'aprobado';
       const row = { ...s, id: uid(), providerId: u.id, name: u.name, g: u.g, age: u.age, seed: u.seed, n: 0, rating: 0, tags: {}, reportes: 0,
         culVence: v && v.cul.fecha ? new Date(new Date(v.cul.fecha).getTime() + C.CUL_VIGENCIA_DIAS * 864e5).toISOString().slice(0, 10) : null,
@@ -377,6 +379,7 @@
       r.status = ok ? 'pagado' : 'rechazado';
       if (ok) {
         const p = plan(r.planId);
+        if (p.saldo) mover(r.userId, p.saldo, `${p.nombre}${p.saldo > p.precio ? ` (+ S/ ${p.saldo - p.precio} de regalo)` : ''}`, 'recarga');
         if (p.contactos) { const w = wallet(r.userId); w.credits += p.contactos; if (p.periodo) { w.plan = p.id; w.renews = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); } }
         const s = r.serviceId && DB.services.find(x => x.id === r.serviceId);
         if (s && r.planId === 'boost') s.boosted = true;
@@ -445,6 +448,11 @@
   const GEO_DEMO = { 'Lurín':[-12.27,-76.87],'Pachacámac':[-12.23,-76.86],'Villa El Salvador':[-12.21,-76.94],'Villa María del Triunfo':[-12.16,-76.94],'San Juan de Miraflores':[-12.16,-76.97],'Chorrillos':[-12.17,-77.02],'Santiago de Surco':[-12.15,-76.99],'Surquillo':[-12.11,-77.02],'Miraflores':[-12.12,-77.03],'San Isidro':[-12.10,-77.04],'Barranco':[-12.15,-77.02],'San Borja':[-12.11,-77.00],'La Molina':[-12.08,-76.94],'Ate':[-12.03,-76.92],'Santa Anita':[-12.05,-76.97],'El Agustino':[-12.04,-77.00],'San Juan de Lurigancho':[-11.98,-77.00],'San Martín de Porres':[-12.01,-77.09],'Los Olivos':[-11.97,-77.07],'Comas':[-11.93,-77.05],'Independencia':[-11.99,-77.05],'Puente Piedra':[-11.87,-77.08],'Carabayllo':[-11.85,-77.03],'Rímac':[-12.03,-77.04],'Cercado de Lima':[-12.05,-77.04],'Breña':[-12.06,-77.05],'La Victoria':[-12.07,-77.02],'Lince':[-12.09,-77.04],'Jesús María':[-12.08,-77.05],'Pueblo Libre':[-12.07,-77.06],'Magdalena del Mar':[-12.09,-77.07],'San Miguel':[-12.08,-77.09],'San Luis':[-12.08,-77.00],'Punta Hermosa':[-12.34,-76.82],'Cieneguilla':[-12.11,-76.81],'Lurigancho-Chosica':[-11.94,-76.70],'Callao':[-12.06,-77.12],'Bellavista':[-12.06,-77.11],'La Perla':[-12.07,-77.11],'Ventanilla':[-11.88,-77.13] };
   const hace = ts => { const m = Math.max(1, Math.round((Date.now() - ts) / 6e4)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} ${Math.round(m / 1440) === 1 ? 'día' : 'días'}`; };
   const personaCliente = id => { const x = Object.values(DB.users).find(v => v.id === id) || (DB.fans || []).find(f => f.id === id) || {}; return { name: x.name || 'Cliente', seed: x.seed || 1, g: x.g || 'x', age: x.age || 30 }; };
+  const fechaCorta = iso => iso ? iso.split('-').reverse().slice(0, 2).join('/') : '';
+  const cambiar = (b, st) => { b.status = st; (b.hist ||= []).push({ st, ts: Date.now() }); };
+  const finFranja = b => { const m = /(\d+)\s*(am|pm)?\s*$/.exec(String(b.slot || '').replace('m', '').trim()); return 21; };
+  function cerrarVencidas(){ const lim = (C.CIERRE_AUTO_HORAS || 48) * 36e5;
+    DB.bookings.filter(b => ['confirmada', 'en_camino', 'llego'].includes(b.status) && new Date(b.date + 'T21:00').getTime() + lim < Date.now()).forEach(b => API.finishBooking(b.id, true)); }
   const IMGK = 'saveday.demo.foto.';
   const fotoGuardar = (key, url) => { try { localStorage.setItem(IMGK + key, url); } catch (e) { files[IMGK + key] = url; } };
   const fotoLeer = d => d && (d.src || (() => { try { return localStorage.getItem(IMGK + d.key); } catch (e) { return null; } })() || files[IMGK + (d && d.key)]) || null;
@@ -453,7 +461,8 @@
     const iAmProvider = c.providerId === u.id;
     const s = DB.services.find(x => x.id === c.serviceId);
     const other = iAmProvider ? otroCliente(c) : personaSvc(s);
-    return { id: c.id, serviceId: c.serviceId, iAmProvider, other, urgent: !!c.urgent,
+    const nd = c.needId && (DB.needs || []).find(x => x.id === c.needId);
+    return { id: c.id, serviceId: c.serviceId, iAmProvider, other, urgent: !!c.urgent, need: nd ? { whenKey: nd.whenKey, date: nd.date, slot: nd.slot, dist: nd.dist } : null,
       msgs: c.msgs.map(m => ({ id: m.id, mine: m.from === u.id, kind: m.kind, text: m.text, data: m.kind === 'booking' ? (DB.bookings.find(b => b.id === m.data.id) || m.data) : m.kind === 'image' ? { url: fotoLeer(m.data) } : m.data, time: hhmm(m.ts) })) };
   }
   const misChats = u => DB.chats.filter(c => c.clientId === u.id || c.providerId === u.id);
@@ -491,8 +500,15 @@
       (c.read ||= {})[u.id] = Date.now(); save(); return chatView(c, u); },
     async sendMessage(id, text) { const u = need(); const c = DB.chats.find(x => x.id === id); const p = proteger(text);
       if (/urgente/i.test(text) && c.clientId === u.id) c.urgent = true;
+      // Números enviados en partes (987 / 654 / 321): se suman los mensajes cortos recientes del mismo remitente
+      if (!p.oculto && window.digitosSueltos) { const d0 = window.digitosSueltos(p.texto);
+        if (d0) { const prev = []; let tot = d0, vistos = 0;
+          for (let k = c.msgs.length - 1; k >= 0 && vistos < 8; k--) { const m = c.msgs[k]; if (Date.now() - m.ts > 15 * 60e3) break; if (m.from !== u.id || m.kind !== 'text') continue;
+            vistos++; const d = window.digitosSueltos(m.text); if (d) { tot += d; prev.push(m); } }
+          if (tot >= 7) { prev.forEach(m => { m.text = '[dato de contacto oculto]'; }); p.texto = '[dato de contacto oculto]'; p.oculto = true; } } }
       pushMsg(c, u.id, 'text', p.texto);
-      if (p.oculto) pushMsg(c, 'sistema', 'system', 'SaveDay ocultó un dato de contacto. Para compartir el WhatsApp se usa 1 contacto del plan.');
+      if (p.oculto) { const st = ((DB.strikes ||= {})[u.id] = ((DB.strikes || {})[u.id] || 0) + 1);
+        pushMsg(c, 'sistema', 'system', st >= 3 ? 'SaveDay ocultó otro dato de contacto. Compartir teléfonos o redes va contra las reglas y puede suspender tu cuenta.' : 'SaveDay ocultó un dato de contacto. Coordinen todo por este chat: así la cita queda protegida.'); }
       const otro = c.clientId === u.id ? c.providerId : c.clientId;
       if (!esSeed(otro)) notificar(otro, { icon: 'chat', title: `Nuevo mensaje de ${u.name.split(' ')[0]}`, text: p.texto.slice(0, 60), chatId: c.id });
       save(); if (c.clientId === u.id) autoRespuesta(c); return { oculto: p.oculto }; },
@@ -518,21 +534,72 @@
     async createBooking(b) { const u = need(); const s = DB.services.find(x => x.id === b.serviceId);
       let chatId = b.chatId; if (!chatId) chatId = await API.openChat(b.serviceId);
       const c = DB.chats.find(x => x.id === chatId);
-      const bk = { id: uid(), chatId, clientId: u.id, providerId: s.providerId, serviceId: s.id, date: b.date, slot: b.slot, hours: b.hours, desc: b.desc, total: b.total, status: 'pendiente', ts: Date.now() };
+      const bk = { id: uid(), chatId, clientId: u.id, providerId: s.providerId, serviceId: s.id, date: b.date, slot: b.slot, hours: b.hours, desc: b.desc, total: b.total, status: 'pendiente', ts: Date.now(), dist: b.dist || (u.dist || 'Miraflores'), hist: [{ st: 'pendiente', ts: Date.now() }] };
       DB.bookings.push(bk); pushMsg(c, u.id, 'booking', null, { id: bk.id });
-      if (esSeed(s.providerId)) setTimeout(() => { bk.status = 'confirmada'; pushMsg(c, s.providerId, 'text', `¡Listo! Confirmo para el ${b.date.split('-').reverse().join('/')} en la ${b.slot.toLowerCase()}. Nos vemos.`);
-        notificar(u.id, { icon: 'cal', title: `${s.name.split(' ')[0]} confirmó tu reserva`, text: `${b.slot} · S/ ${b.total}`, chatId }); save(); }, 3000);
-      else notificar(s.providerId, { icon: 'cal', title: 'Nueva reserva', text: `${u.name} · ${b.date} · ${b.slot}`, chatId });
+      if (esSeed(s.providerId)) { // proveedor de ejemplo: confirma, sale y llega solo
+        setTimeout(() => { cambiar(bk, 'confirmada'); pushMsg(c, s.providerId, 'text', `¡Listo! Confirmo para el ${fechaCorta(b.date)} de ${b.slot}. Te aviso cuando salga.`);
+          notificar(u.id, { icon: 'cal', title: `${s.name.split(' ')[0]} confirmó tu cita`, text: `${fechaCorta(b.date)} · ${b.slot} · S/ ${b.total}`, chatId }); save(); }, 3000);
+        setTimeout(() => { if (bk.status !== 'confirmada') return; API._viaje(bk, 'inicia'); notificar(u.id, { icon: 'truck', title: `${s.name.split(' ')[0]} va en camino`, text: 'Síguelo en tiempo real', bookingId: bk.id }); save(); }, 9000);
+      } else notificar(s.providerId, { icon: 'cal', title: 'Nueva cita por confirmar', text: `${u.name} · ${fechaCorta(b.date)} · ${b.slot}`, chatId, bookingId: bk.id });
       save(); return { id: bk.id, chatId }; },
-    async updateBooking(id, status) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b) return; b.status = status;
-      const c = DB.chats.find(x => x.id === b.chatId); if (c) pushMsg(c, 'sistema', 'system', status === 'confirmada' ? 'Reserva confirmada.' : 'La reserva no se pudo atender. Elige otra fecha.');
-      notificar(b.clientId === u.id ? b.providerId : b.clientId, { icon: 'cal', title: status === 'confirmada' ? 'Reserva confirmada' : 'Reserva no disponible', text: b.date + ' · ' + b.slot, chatId: b.chatId }); save(); },
-    async myBookings() { const u = need();
-      return DB.bookings.filter(b => b.clientId === u.id || b.providerId === u.id).sort((a, b) => a.date.localeCompare(b.date)).map(b => { const c = DB.chats.find(x => x.id === b.chatId);
-        return { ...b, other: b.clientId === u.id ? personaSvc(DB.services.find(x => x.id === b.serviceId)) : otroCliente(c || { clientId: b.clientId }) }; }); },
+    _viaje(bk, paso) { const c = DB.chats.find(x => x.id === bk.chatId);
+      if (paso === 'inicia') { const de = GEO_DEMO[(DB.services.find(x => x.id === bk.serviceId) || {}).dist] || [-12.10, -77.00], a = GEO_DEMO[bk.dist] || [-12.12, -77.03];
+        bk.trip = { de, a, start: Date.now(), dur: esSeed(bk.providerId) ? 60e3 : 0, km: Math.round(Math.hypot((de[0]-a[0]) * 111, (de[1]-a[1]) * 108) * 10) / 10 }; cambiar(bk, 'en_camino');
+        if (c) pushMsg(c, 'sistema', 'system', 'Va en camino. Puedes seguir su llegada en Cotizaciones › Citas.'); }
+      if (paso === 'llega') { cambiar(bk, 'llego'); if (c) pushMsg(c, 'sistema', 'system', 'Llegó al lugar. Cuando terminen, cualquiera de los dos puede marcar "Trabajo terminado".');
+        notificar(bk.clientId, { icon: 'pin', title: 'Llegó a tu domicilio', text: (DB.services.find(x => x.id === bk.serviceId) || {}).name || '', bookingId: bk.id }); } },
+    async updateBooking(id, status) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b) return;
+      if (status === 'confirmada') { if (u.id !== b.providerId) throw new Error('Solo quien ofrece el servicio confirma');
+        const fee = Math.round(b.total * C.COMISION * 100) / 100, w = wallet(u.id);
+        if (w.saldo < fee) throw new Error(`Necesitas S/ ${fee.toFixed(2)} de saldo para confirmar (7% de S/ ${b.total}). Recarga tu saldo.`);
+        mover(u.id, -fee, `Retención 7% · cita del ${fechaCorta(b.date)}`, 'retencion'); w.retenido = Math.round((w.retenido + fee) * 100) / 100; b.fee = fee; b.feeStatus = 'retenida'; }
+      cambiar(b, status);
+      const c = DB.chats.find(x => x.id === b.chatId); if (c) pushMsg(c, 'sistema', 'system', status === 'confirmada' ? 'Cita confirmada.' : 'La cita no se pudo atender. Elige otra fecha.');
+      notificar(b.clientId === u.id ? b.providerId : b.clientId, { icon: 'cal', title: status === 'confirmada' ? 'Cita confirmada' : 'Cita no disponible', text: fechaCorta(b.date) + ' · ' + b.slot, chatId: b.chatId, bookingId: b.id }); save(); },
+    async startTrip(id) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b || u.id !== b.providerId) return; API._viaje(b, 'inicia');
+      notificar(b.clientId, { icon: 'truck', title: `${u.name.split(' ')[0]} va en camino`, text: 'Síguelo en tiempo real', bookingId: b.id }); save(); },
+    async updateLocation(id, lat, lng) { const b = DB.bookings.find(x => x.id === id); if (b && b.trip) { b.trip.pos = [lat, lng]; b.trip.posTs = Date.now(); save(); } },
+    async arrived(id) { const b = DB.bookings.find(x => x.id === id); if (!b) return; API._viaje(b, 'llega'); save(); },
+    async trackBooking(id) { const b = DB.bookings.find(x => x.id === id); if (!b || !b.trip) return null; const t = b.trip;
+      if (t.pos) return { pos: t.pos, de: t.de, a: t.a, progress: null, eta: null, km: t.km };
+      const pr = t.dur ? Math.min(1, (Date.now() - t.start) / t.dur) : 0;
+      if (pr >= 1 && b.status === 'en_camino') { API._viaje(b, 'llega'); save(); }
+      return { pos: [t.de[0] + (t.a[0] - t.de[0]) * pr, t.de[1] + (t.a[1] - t.de[1]) * pr], de: t.de, a: t.a, progress: pr, eta: Math.max(0, Math.round((1 - pr) * Math.max(6, t.km * 3))), km: t.km }; },
+    async finishBooking(id, auto) { const b = DB.bookings.find(x => x.id === id); if (!b || ['terminada', 'cancelada', 'rechazada'].includes(b.status)) return;
+      const u = auto ? null : need(); cambiar(b, 'terminada'); b.auto = !!auto; b.finishedBy = u ? u.id : 'auto';
+      if (b.feeStatus === 'retenida') { const w = wallet(b.providerId); w.retenido = Math.round((w.retenido - b.fee) * 100) / 100; b.feeStatus = 'cobrada'; w.movs.unshift({ ts: Date.now(), monto: 0, txt: `Comisión cobrada S/ ${b.fee.toFixed(2)} · trabajo terminado`, tipo: 'cobro' }); }
+      const hechos = DB.bookings.filter(x => x.providerId === b.providerId && x.status === 'terminada').length;
+      const meta = (C.METAS || []).find(m => m.n === hechos);
+      if (meta && !esSeed(b.providerId)) { mover(b.providerId, meta.bono, `Bono por ${meta.n} trabajos terminados`, 'bono'); notificar(b.providerId, { icon: 'trophy', title: `¡Llegaste a ${meta.n} trabajos terminados!`, text: `Te regalamos S/ ${meta.bono} de saldo`, bookingId: b.id }); }
+      const c = DB.chats.find(x => x.id === b.chatId); if (c) pushMsg(c, 'sistema', 'system', auto ? 'La cita se cerró sola como terminada (pasaron 2 días sin que nadie la cerrara).' : 'Trabajo terminado. ¡Califiquen la experiencia!');
+      [b.clientId, b.providerId].filter(x => !u || x !== u.id).forEach(x => notificar(x, { icon: 'star', title: 'Trabajo terminado', text: 'Califica cómo te fue', bookingId: b.id }));
+      save(); },
+    async cancelBooking(id, motivo) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b || ['terminada', 'cancelada'].includes(b.status)) return;
+      if (!motivo || motivo.trim().length < 3) throw new Error('Escribe el motivo de la cancelación');
+      cambiar(b, 'cancelada'); b.cancelBy = u.id === b.providerId ? 'proveedor' : 'cliente'; b.cancelUser = u.id; b.cancelReason = motivo.trim();
+      if (b.feeStatus === 'retenida') { const w = wallet(b.providerId); w.retenido = Math.round((w.retenido - b.fee) * 100) / 100; mover(b.providerId, b.fee, `Devolución de retención · cita cancelada`, 'devolucion'); b.feeStatus = 'devuelta'; }
+      const cc = ((DB.cancels ||= {})[u.id] ||= { cliente: 0, proveedor: 0 }); cc[b.cancelBy]++;
+      const c = DB.chats.find(x => x.id === b.chatId); if (c) pushMsg(c, 'sistema', 'system', `Cita cancelada por ${b.cancelBy === 'proveedor' ? 'quien ofrece el servicio' : 'el cliente'}. Motivo: ${b.cancelReason}`);
+      notificar(u.id === b.clientId ? b.providerId : b.clientId, { icon: 'x', title: 'Cita cancelada', text: b.cancelReason, bookingId: b.id }); save(); },
+    async userStats(uid) { const id = uid || (me() || {}).id; const bs = DB.bookings;
+      const hechos = bs.filter(b => b.status === 'terminada' && b.providerId === id).length, contratados = bs.filter(b => b.status === 'terminada' && b.clientId === id).length;
+      const cc = (DB.cancels || {})[id] || { cliente: 0, proveedor: 0 };
+      const comoProv = bs.filter(b => b.providerId === id && b.status !== 'pendiente').length, comoCli = bs.filter(b => b.clientId === id).length;
+      const sig = (C.METAS || []).find(m => m.n > hechos);
+      return { hechos, contratados, cancelaProv: cc.proveedor, cancelaCli: cc.cliente, tasaProv: comoProv ? Math.round(cc.proveedor / comoProv * 100) : 0, tasaCli: comoCli ? Math.round(cc.cliente / comoCli * 100) : 0,
+        meta: sig ? { n: sig.n, bono: sig.bono, faltan: sig.n - hechos } : null, strikes: ((DB.strikes || {})[id] || 0) }; },
+    async cancelStats() { const ids = new Set([...Object.keys(DB.cancels || {}), ...Object.keys(DB.strikes || {})]);
+      return [...ids].map(id => { const u = Object.values(DB.users).find(x => x.id === id) || {}; const cc = (DB.cancels || {})[id] || { cliente: 0, proveedor: 0 };
+        return { id, name: u.name || id, cancelaCli: cc.cliente, cancelaProv: cc.proveedor, strikes: (DB.strikes || {})[id] || 0 }; }); },
+    async myBookings() { const u = need(); cerrarVencidas();
+      return DB.bookings.filter(b => b.clientId === u.id || b.providerId === u.id).sort((a, b) => b.ts - a.ts).map(b => { const c = DB.chats.find(x => x.id === b.chatId);
+        return { ...b, iAmProvider: b.providerId === u.id, rated: !!((DB.rated ||= {})[u.id + b.id]), other: b.clientId === u.id ? personaSvc(DB.services.find(x => x.id === b.serviceId)) : otroCliente(c || { clientId: b.clientId }) }; }); },
+    async rateBooking(id, r) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b) return; (DB.rated ||= {})[u.id + b.id] = r;
+      if (b.clientId === u.id) { const s = DB.services.find(x => x.id === b.serviceId); if (s && r.rating) { s.n++; s.rating = Math.round(((s.rating * (s.n - 1)) + r.rating) / s.n * 10) / 10; (DB.reviews[s.providerId] ||= []).unshift({ author: u.name.split(' ')[0] + ' ' + u.name.split(' ')[1]?.[0] + '.', rating: r.rating, tags: r.tags || [], comment: r.comment || '', date: new Date().toISOString().slice(0, 10) }); } }
+      save(); },
     async createNeed(n) { const u = need();
       const fotos = (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3).map(url => { const k = uid(); fotoGuardar(k, url); return k; });
-      const nd = { id: uid(), clientId: u.id, cat: n.cat, sub: n.sub, desc: n.desc, budget: n.budget, when: n.when, date: n.date || null, slot: n.slot || '', urgent: !!n.urgent, dist: n.dist,
+      const nd = { id: uid(), clientId: u.id, cat: n.cat, sub: n.sub, desc: n.desc, budget: n.budget, when: n.when, date: n.date || null, slot: n.slot || '', whenKey: n.whenKey || null, urgent: !!n.urgent, dist: n.dist,
         fotoKeys: fotos, fotoKey: fotos[0] || null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0, chosenChat: null };
       DB.needs.unshift(nd);
       DB.services.filter(s => s.cat === n.cat && s.providerId !== u.id && !esSeed(s.providerId)).forEach(s => notificar(s.providerId, { icon: 'quote', title: `Nueva solicitud: ${n.sub}`, text: `${n.dist} · ${n.when}. Envía tu cotización`, needId: nd.id }));
@@ -593,7 +660,11 @@
         setTimeout(() => { if (n.status !== 'abierta') return; const m = [...c.msgs].reverse().find(x => x.kind === 'quote'); if (m) m.data.status = 'aceptada';
           n.status = 'cerrada'; n.chosenChat = c.id; pushMsg(c, 'sistema', 'system', 'El cliente eligió tu cotización. Coordinen la fecha para reservar.');
           pushMsg(c, n.clientId, 'text', `Te elijo a ti 🙂 ¿Puedes ${n.slot ? 'en la ' + n.slot.toLowerCase() : 'esta semana'}?`);
-          notificar(u.id, { icon: 'trophy', title: `¡${(n.clientInfo || {}).name ? n.clientInfo.name.split(' ')[0] : 'El cliente'} eligió tu cotización!`, text: `${n.sub} · S/ ${q.amount}`, chatId: c.id }); save(); }, 8000);
+          // El cliente de ejemplo agenda la cita para mañana: el proveedor debe confirmarla (se retiene el 7%)
+          const d1 = new Date(); d1.setHours(12, 0, 0, 0); d1.setDate(d1.getDate() + 1); const fecha = d1.toISOString().slice(0, 10);
+          const bk = { id: uid(), chatId: c.id, clientId: n.clientId, providerId: u.id, serviceId: c.serviceId, date: fecha, slot: (C.HORAS || []).includes(n.slot) ? n.slot : '3 – 5 pm', hours: 1, desc: n.desc, total: +q.amount, status: 'pendiente', ts: Date.now(), dist: n.dist, hist: [{ st: 'pendiente', ts: Date.now() }] };
+          DB.bookings.push(bk); pushMsg(c, n.clientId, 'booking', null, { id: bk.id });
+          notificar(u.id, { icon: 'trophy', title: `¡${(n.clientInfo || {}).name ? n.clientInfo.name.split(' ')[0] : 'El cliente'} eligió tu cotización!`, text: `Confirma la cita de mañana · S/ ${q.amount}`, bookingId: bk.id }); save(); }, 8000);
       }
       return chatId; },
     async chatForNeed(needId) { const u = need(); const n = DB.needs.find(x => x.id === needId);

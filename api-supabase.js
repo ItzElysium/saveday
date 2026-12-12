@@ -73,9 +73,9 @@
     },
 
     async wallet() {
-      const u = await me(); if (!u) return { credits: 0 };
-      const w = ok(await sb.from('credit_wallets').select('*').eq('user_id', u.id).maybeSingle()) || { credits: 0 };
-      return { credits: w.credits, plan: w.plan_id && plan(w.plan_id), renews: w.renews_at && w.renews_at.slice(0, 10) };
+      const u = await me(); if (!u) return { credits: 0, saldo: 0, retenido: 0, movs: [] };
+      const [w, movs] = await Promise.all([sb.from('wallets').select('*').eq('user_id', u.id).maybeSingle().then(ok), sb.from('wallet_movements').select('*').order('created_at', { ascending: false }).limit(40).then(ok)]);
+      return { credits: 0, saldo: +((w || {}).saldo || 0), retenido: +((w || {}).retenido || 0), movs: movs.map(m => ({ ts: new Date(m.created_at).getTime(), monto: +m.monto, txt: m.txt, tipo: m.tipo })) };
     },
     async getContact(providerId) {
       const c = ok(await sb.from('provider_contact').select('*').eq('provider_id', providerId).maybeSingle()) || {};
@@ -285,16 +285,47 @@
       const u = await need();
       const s = ok(await sb.from('services').select('id,provider_id').eq('id', b.serviceId).single());
       const chatId = b.chatId || await this.openChat(b.serviceId);
-      const r = ok(await sb.from('bookings').insert({ conversation_id: chatId, client_id: u.id, provider_id: s.provider_id, service_id: s.id, date: b.date, slot: b.slot, hours: b.hours || null, description: b.desc || null, total: b.total }).select('id').single());
+      const r = ok(await sb.from('bookings').insert({ conversation_id: chatId, client_id: u.id, provider_id: s.provider_id, service_id: s.id, date: b.date, slot: b.slot, hours: b.hours || null, description: b.desc || null, total: b.total, district: b.dist || null }).select('id').single());
       ok(await sb.from('messages').insert({ conversation_id: chatId, kind: 'booking', data: { id: r.id } }));
       return { id: r.id, chatId };
     },
-    async updateBooking(id, status) { ok(await sb.rpc('estado_reserva', { p_id: id, p_status: status })) },
+    async updateBooking(id, status) { ok(await sb.rpc(status === 'confirmada' ? 'confirmar_cita' : 'estado_reserva', status === 'confirmada' ? { p_id: id } : { p_id: id, p_status: status })) },
     async myBookings() {
       const u = await need();
-      const rows = ok(await sb.from('bookings').select('*').order('date'));
+      const rows = ok(await sb.from('bookings').select('*').order('created_at', { ascending: false }).limit(100));
       const ps = await perfiles(rows.map(b => b.client_id === u.id ? b.provider_id : b.client_id)), subs = await subsDe(rows.map(b => b.service_id));
-      return rows.map(b => ({ ...verBooking(b), other: persona(ps[b.client_id === u.id ? b.provider_id : b.client_id], b.client_id === u.id ? subs[b.service_id] : 'Cliente') }));
+      return rows.map(b => ({ ...verBooking(b), iAmProvider: b.provider_id === u.id, dist: b.district, fee: b.fee != null ? +b.fee : null, feeStatus: b.fee_status,
+        cancelReason: b.cancel_reason, cancelBy: b.cancelled_by, auto: b.auto_closed, rated: b.provider_id === u.id ? b.provider_rated : b.client_rated,
+        other: persona(ps[b.client_id === u.id ? b.provider_id : b.client_id], b.client_id === u.id ? subs[b.service_id] : 'Cliente') }));
+    },
+    async startTrip(id) { ok(await sb.rpc('viaje_cita', { p_id: id, p_paso: 'camino' })) },
+    async arrived(id) { ok(await sb.rpc('viaje_cita', { p_id: id, p_paso: 'llegue' })) },
+    async updateLocation(id, lat, lng) { await sb.rpc('ubicacion_cita', { p_id: id, p_lat: lat, p_lng: lng }) },
+    async trackBooking(id) {
+      const b = ok(await sb.from('bookings').select('lat,lng,pos_at,trip_started_at,status').eq('id', id).single());
+      return { pos: b.lat != null ? [b.lat, b.lng] : null, progress: null, eta: null, km: null, posAt: b.pos_at };
+    },
+    async finishBooking(id) { ok(await sb.rpc('terminar_cita', { p_id: id, p_auto: false })) },
+    async cancelBooking(id, motivo) { ok(await sb.rpc('cancelar_cita', { p_id: id, p_motivo: motivo })) },
+    async rateBooking(id, r) {
+      const u = await need(); const b = ok(await sb.from('bookings').select('*').eq('id', id).single());
+      if (b.client_id === u.id) { await this.reviewProvider(b.provider_id, { rating: r.rating, tags: r.tags, comment: r.comment }); ok(await sb.from('bookings').update({ client_rated: true }).eq('id', id)); }
+      else { await this.rateClient(b.client_id, { rating: r.rating, tags: r.tags }); ok(await sb.from('bookings').update({ provider_rated: true }).eq('id', id)); }
+    },
+    async userStats(uid) {
+      const u = await me(); const id = uid || (u && u.id); if (!id) return {};
+      const r = ok(await sb.from('user_stats').select('*').eq('user_id', id).maybeSingle()) || {};
+      const metas = [[5,5],[10,10],[20,20],[50,40],[100,80]], sig = metas.find(m => m[0] > (r.hechos || 0));
+      return { hechos: r.hechos || 0, contratados: r.contratados || 0, cancelaProv: r.cancela_prov || 0, cancelaCli: r.cancela_cli || 0,
+        tasaProv: r.citas_prov ? Math.round(r.cancela_prov / r.citas_prov * 100) : 0, tasaCli: r.citas_cli ? Math.round(r.cancela_cli / r.citas_cli * 100) : 0,
+        meta: sig ? { n: sig[0], bono: sig[1], faltan: sig[0] - (r.hechos || 0) } : null };
+    },
+    async cancelStats() {
+      const rows = ok(await sb.from('user_stats').select('*').or('cancela_prov.gt.0,cancela_cli.gt.0').limit(200));
+      const strk = ok(await sb.from('profiles').select('id,full_name,contact_strikes').gt('contact_strikes', 0).limit(200));
+      const ids = [...new Set([...rows.map(r => r.user_id), ...strk.map(x => x.id)])]; const ps = await perfiles(ids);
+      return ids.map(id => { const r = rows.find(x => x.user_id === id) || {}, k = strk.find(x => x.id === id) || {};
+        return { id, name: (ps[id] || {}).full_name || k.full_name || id, cancelaCli: r.cancela_cli || 0, cancelaProv: r.cancela_prov || 0, strikes: k.contact_strikes || 0 }; });
     },
     async createNeed(n) {
       const u = await need();

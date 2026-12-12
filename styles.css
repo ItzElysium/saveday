@@ -764,3 +764,61 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
   #pidebox.arriba .pide .btn{width:auto;padding:10px 14px;font-size:13.5px}
   #pidebox.arriba .pide .btn svg{display:none}
 }
+
+/* =================== v11: saldo, citas, seguimiento y panel =================== */
+.pide.grande{padding:22px 24px;gap:18px;border-radius:24px;background:linear-gradient(135deg,color-mix(in srgb,var(--aji) 14%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--aji) 40%,var(--line))}
+.pide.grande .pide-tx b{font-size:22px;font-family:var(--font-display)}
+.pide.grande .pide-tx span{font-size:15px}
+.pide-ic{flex:none;width:56px;height:56px;border-radius:16px;background:var(--aji);color:var(--aji-ink);display:grid;place-items:center}.pide-ic svg{width:28px;height:28px}
+.pide.grande .btn.big{padding:15px 22px;font-size:16px}
+@media (max-width:600px){
+  #pidebox.arriba .pide.grande{flex-wrap:wrap;padding:16px}
+  #pidebox.arriba .pide.grande .pide-ic{width:44px;height:44px;display:grid}
+  #pidebox.arriba .pide.grande .pide-tx{flex:1 1 calc(100% - 60px)}
+  #pidebox.arriba .pide.grande .pide-tx b{font-size:18px}
+  #pidebox.arriba .pide.grande .pide-tx span{-webkit-line-clamp:3;font-size:13.5px}
+  #pidebox.arriba .pide.grande .btn{width:100%;justify-content:center;padding:14px;font-size:15px}
+  #pidebox.arriba .pide.grande .btn svg{display:inline}
+}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 14px}
+.ptile{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ic n" "l l" "s s";gap:2px 10px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;color:var(--fg);cursor:pointer}
+.ptile .pt-ic{grid-area:ic;width:38px;height:38px;border-radius:12px;background:var(--sunk);display:grid;place-items:center}
+.ptile b{grid-area:n;font-family:var(--font-display);font-size:28px;line-height:1}
+.ptile .pt-l{grid-area:l;font-weight:800;margin-top:6px}.ptile small{grid-area:s;color:var(--muted);font-size:12px}
+.ptile[aria-pressed="true"]{border-color:var(--aji);box-shadow:0 0 0 2px var(--aji) inset}.ptile[aria-pressed="true"] .pt-ic{background:var(--aji);color:var(--aji-ink)}
+@media (max-width:520px){.ptiles{grid-template-columns:1fr 1fr}.ptile{padding:12px}.ptile b{font-size:24px}}
+.mis-stats{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--muted);margin-bottom:8px}.mis-stats span{display:flex;gap:6px;align-items:center}.mis-stats svg{width:16px;height:16px}
+.mis-stats .meta{color:var(--fg)}
+.citas{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+@media (max-width:420px){.citas{grid-template-columns:1fr}}
+.cita{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.cita.fin{opacity:.85}.cita.flash{animation:flash 1.6s}
+@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--aji)}100%{box-shadow:none}}
+.cita header{display:flex;gap:10px;align-items:center}.cita header .av{width:46px;height:46px;flex:none}
+.rol{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:2px 8px;border-radius:99px;margin-bottom:2px}
+.rol.prov{background:color-mix(in srgb,var(--violeta,#5E30E3) 25%,transparent);color:color-mix(in srgb,var(--violeta,#5E30E3) 60%,var(--fg))}.rol.cli{background:color-mix(in srgb,var(--aji) 25%,transparent)}
+.cinfo{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px}.cinfo span{display:flex;gap:5px;align-items:center}.cinfo svg{width:15px;height:15px}
+.pasos{display:flex;list-style:none;margin:0;padding:0;gap:4px}
+.pasos li{flex:1;font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding-top:8px;position:relative}
+.pasos li::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;border-radius:9px;background:var(--sunk)}
+.pasos li.ok::before{background:var(--ok)}.pasos li.on{color:var(--fg)}.pasos li.on::before{background:var(--aji)}
+.track{display:flex;gap:12px;align-items:center;background:var(--sunk);border-radius:14px;padding:10px 12px}
+.track svg{width:150px;flex:none;height:auto}
+.track .moto{transition:offset-distance 2.8s linear}
+.track-tx{display:flex;flex-direction:column;gap:2px;font-size:13px}.track-tx b{font-size:15px}.track-tx span{color:var(--muted)}
+.fee{font-size:13px;display:flex;gap:6px;align-items:center;color:var(--muted)}.fee svg{width:15px;height:15px}
+.cact{display:flex;flex-wrap:wrap;gap:8px}.cact .btn{flex:1 1 auto}
+.btn.danger{color:var(--bad)}.btn.aji.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+.sugerida{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--aji) 18%,transparent);border-radius:12px;padding:8px 12px;font-size:13.5px;margin-bottom:10px}.sugerida svg{width:16px;height:16px;flex:none}
+.dd.hoy{box-shadow:inset 0 -3px 0 var(--aji)}
+.chips.horas .chip:disabled{opacity:.35;text-decoration:line-through}
+.stars-in{display:flex;justify-content:center;gap:6px;margin:10px 0}
+.stars-in button{background:none;border:0;cursor:pointer;color:var(--line);padding:2px}.stars-in svg{width:38px;height:38px}.stars-in button.on{color:var(--aji)}.stars-in button.on svg{fill:currentColor}
+.saldo-card{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--aji) 18%,var(--surface)),var(--surface));border:1px solid var(--line);border-radius:22px;padding:20px}
+.saldo-card>div{display:flex;flex-direction:column;gap:4px}.s-big{font-family:var(--font-display);font-size:42px;line-height:1}
+.s-meta{min-width:240px;flex:0 1 320px}.s-meta span{display:flex;gap:6px;align-items:center;font-weight:800}
+.como{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.como>div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px}.como span{font-size:13px;color:var(--muted)}
+#wallet{white-space:nowrap}
+@media (max-width:600px){#wallet .lbl2{display:none}.topbar .btn{white-space:nowrap;font-size:12.5px;padding:8px 10px}}
+@media (max-width:600px){.como{grid-template-columns:1fr 1fr;gap:8px}.como>div{padding:10px}.como b{font-size:13.5px}.como span{font-size:12px}.s-big{font-size:36px}}
