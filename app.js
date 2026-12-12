@@ -1370,6 +1370,7 @@ function publicarNecesidad(pre = {}){
       <span class="lbl">Horario</span><div class="chips wrap">${[...C.HORAS,'Cualquier hora'].map(x=>`<button class="chip" data-wh="${x}" aria-pressed="${d.slot===x}">${x}</button>`).join('')}</div>
       <div class="ubi ${d.origen==='gps'?'ok':''}">${I('pin')}<div><b>${esc(d.dist)}</b><span>${d.origen === 'gps' ? 'Detectado con tu ubicación' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito' : d.origen === 'manual' ? 'Elegido por ti' : 'Elige tu distrito o usa tu ubicación'}</span></div>
         <button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
+      ${d.errUbi && d.origen !== 'gps' ? `<p class="note">${esc(d.errUbi)}</p>` : ''}
       <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(d.dist, false)}</select></div>
       <span class="lbl">Presupuesto <span class="note">(opcional)</span></span><div class="chips wrap">${BUD.map(x=>`<button class="chip" data-wb="${x}" aria-pressed="${d.budget===x}">${x}</button>`).join('')}</div>
       <div class="wz-res">${I('shield')}<span>Solo se muestra tu distrito. Tu dirección y teléfono se comparten cuando tú lo decidas.</span></div>`;
@@ -1402,7 +1403,10 @@ function publicarNecesidad(pre = {}){
       S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true;
       if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; d.origen = 'gps'; S.locDist = k; distGuardado(k); } else d.origen = antes === 'buscando' ? 'perfil' : antes;
       if ($('.wz') && paso === 3) dibujar(); },
-      () => { d.origen = antes === 'buscando' ? 'perfil' : antes; if (forzar) toast('No pudimos obtener tu ubicación. Elige tu distrito.'); if ($('.wz') && paso === 3) dibujar(); }, { timeout: 8000, maximumAge: 300000 }); };
+      e => { d.origen = antes === 'buscando' ? 'perfil' : antes;
+        d.errUbi = e && e.code === 1 ? 'Tienes bloqueada la ubicación para SaveDay. Toca el candado junto a la dirección del navegador y permite "Ubicación".'
+          : e && e.code === 2 ? 'Tu equipo no tiene la ubicación activada. Actívala en la configuración del celular o de Windows.' : 'La ubicación tardó demasiado. Intenta de nuevo o elige tu distrito.';
+        if (forzar) toast(d.errUbi); if ($('.wz') && paso === 3) dibujar(); }, { timeout: 12000, maximumAge: 300000 }); };
   dibujar(); if (d.origen !== 'gps') ubicar();
 }
 // Distrito más cercano a unas coordenadas (Lima, Callao y ciudades de regiones), hasta 40 km
@@ -1808,6 +1812,17 @@ VIEWS.planes = async function(){
   $$('[data-rec]').forEach(b => b.onclick = () => { const p = C.RECARGAS.find(x => x.id === b.dataset.rec); if (requireLogin(() => go('planes'), 'Inicia sesión para recargar')) comprar(p); });
 };
 // ==== /v11 ====
+
+// ---------- Aviso de versión nueva (evita quedarse con una versión vieja guardada en el navegador) ----------
+(async () => { try {
+  const actual = ((document.querySelector('script[src*="app.js"]') || {}).src || '').match(/v=(\w+)/);
+  if (!actual || location.protocol === 'file:') return;
+  const html = await fetch('index.html?x=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
+  const nueva = (html.match(/app\.js\?v=(\w+)/) || [])[1];
+  if (nueva && nueva !== actual[1]) { const b = document.createElement('div'); b.className = 'nueva-ver';
+    b.innerHTML = `<span>Hay una versión nueva de SaveDay.</span><button class="btn sm aji">Actualizar</button>`; document.body.appendChild(b);
+    b.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + nueva + location.hash; }; }
+} catch (e) {} })();
 
 // ---------------- Inicio de la app ----------------
 $('#home').onclick = () => { S.cat = S.sub = S.filter = null; S.q = S.dist = ''; go('inicio'); };
