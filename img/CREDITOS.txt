@@ -1,3 +1,6 @@
+Categorías (c-*.svg): ilustraciones propias de SaveDay, dibujadas para la app (sin fotos de terceros).
+Las c-*.jpg ya no se usan.
+
 Fotos de Unsplash (https://unsplash.com/license): uso libre, también comercial.
 Cada archivo viene de https://unsplash.com/photos/<id> o images.unsplash.com/photo-<id>:
 w-limpieza.jpg  photo-1758273238415-01ec03d9ef27
