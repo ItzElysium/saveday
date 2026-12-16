@@ -56,7 +56,7 @@ const P = {
 const I = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
 const CATS = [
-  {id:"hogar",name:"Hogar y limpieza",desc:"Limpieza, lavado, gasfitería",icon:"home",color:"#D97706",subs:["Limpieza del hogar", "Lavado de ropa", "Lavado de zapatillas", "Lavado y planchado de prendas", "Gasfitería", "Reparaciones y mantenimiento del hogar", "Cuidado de niños"]},
+  {id:"hogar",name:"Hogar y limpieza",desc:"Limpieza, gasfitería, jardinería",icon:"home",color:"#D97706",subs:["Limpieza del hogar", "Lavado de ropa", "Lavado de zapatillas", "Lavado y planchado de prendas", "Gasfitería", "Reparaciones y mantenimiento del hogar", "Cuidado de niños", "Jardinería"]},
   {id:"belleza",name:"Belleza y cuidado personal",desc:"Cabello, uñas, pestañas",icon:"spark",color:"#DB2777",subs:["Corte de cabello", "Tintes y retoque de raíces", "Hidratación capilar", "Peinados", "Manicure y pedicure", "Pestañas", "Estilismo a domicilio"]},
   {id:"cocina",name:"Cocina y gastronomía",desc:"Cocina, repostería, eventos",icon:"chef",color:"#EA580C",subs:["Cocina a domicilio", "Ayudante de cocina", "Preparación de alimentos", "Apoyo en preparación de eventos", "Ayudante de repostería"]},
   {id:"construccion",name:"Construcción y reparaciones",desc:"Pintura, carpintería, técnicos",icon:"hammer",color:"#A16207",subs:["Construcción y obras", "Obreros y ayudantes de construcción", "Pintores", "Carpintería", "Electricista", "Técnicos de electrodomésticos", "Técnico de PC"]},
@@ -140,7 +140,7 @@ function renderNav(){
   const u = S.user;
   $('#tabs').innerHTML = [
     ['inicio', I('home'), 'Inicio'], ['buscar', I('search'), 'Buscar'], ['cotizaciones', I('quote'), 'Panel'], ['mensajes', I('chat'), 'Mensajes'], ['guardados', I('heart'), 'Guardados'],
-    ['cuenta', u ? `<span class="me">${avatar(u)}</span>` : I('user'), u ? 'Perfil' : 'Ingresar']
+    ['cuenta', u ? `<span class="me">${fotoU(u)}</span>` : I('user'), u ? 'Perfil' : 'Ingresar']
   ].map(([v, ic, l]) => `<button data-view="${v}" aria-current="${S.view===v}">${ic}<span>${l}</span>${v==='guardados'&&S.favs.length?`<span class="dot">${S.favs.length}</span>`:''}${v==='mensajes'&&S.unread?.msgs?`<span class="dot">${S.unread.msgs}</span>`:''}${v==='cotizaciones'&&S.unread?.cot?`<span class="dot">${S.unread.cot}</span>`:''}</button>`).join('');
   const bb = $('#bellBtn'); if (bb) { bb.innerHTML = I('bell') + (S.unread?.notis ? `<span class="dot">${S.unread.notis}</span>` : ''); bb.onclick = abrirNotis; }
   contarNoLeidos().then(n => { const k = JSON.stringify(n || {}); if (k !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } });
@@ -525,7 +525,7 @@ function login(){
   let mode = 'in';
   const draw = () => {
     $('#app').innerHTML = `<div class="auth"><h1 style="font-size:32px;margin-bottom:6px">${mode==='in'?'Hola de nuevo':'Únete a SaveDay'}</h1>
-    <p class="lead">${mode==='in'?'Ingresa para ver contactos y guardar favoritos.':`Gratis, y con ${C.CONTACTOS_BIENVENIDA} contacto de regalo.`}</p>
+    <p class="lead">${mode==='in'?'Ingresa para pedir cotizaciones, agendar y chatear.':'Es gratis. Si ofreces un servicio, te regalamos S/ 10 de saldo.'}</p>
     <form class="panel" id="af">
       <div class="seg"><button type="button" data-m="in" aria-pressed="${mode==='in'}">Ingresar</button><button type="button" data-m="up" aria-pressed="${mode==='up'}">Registrarme</button></div>
       ${mode==='up' ? `<div class="field"><label for="an">Nombre completo</label><input id="an" required autocomplete="name"></div>
@@ -534,7 +534,8 @@ function login(){
       <div class="field"><label for="ap">Contraseña</label><input id="ap" type="password" required minlength="${mode==='up'?8:1}" autocomplete="${mode==='up'?'new-password':'current-password'}"></div>
       <button class="btn big" type="submit">${mode==='in'?'Ingresar':'Crear cuenta'}</button>
       <div class="or">o</div>
-      <button class="btn line" type="button" id="gg">Continuar con Google</button>
+      <div id="ggbox" class="ggbox"><button class="btn line gg" type="button" id="gg"><span class="glogo" aria-hidden="true"></span>Continuar con Google</button></div>
+      ${mode==='up' ? `<div class="field"><label for="aref">Código de invitación (opcional)</label><input id="aref" maxlength="12" autocomplete="off" value="${esc(refGuardado()||'')}" placeholder="Ej. LUIS42"></div>` : ''}
       ${API.mode==='demo' ? `<div class="field" style="margin-top:6px"><span class="lbl">Probar con cuentas demo</span>
         <div class="quick"><button type="button" data-q="cliente">${av({seed:4411,g:'f',age:28})}Cliente</button><button type="button" data-q="proveedor">${av({seed:9087,g:'m',age:32})}Proveedor</button><button type="button" data-q="admin">${av({seed:77,g:'x',age:30})}Admin</button></div>
         <span class="note">Clave de todas: saveday123</span></div>` : ''}
@@ -542,11 +543,12 @@ function login(){
     let role = 'cliente';
     $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
     $$('[data-r]').forEach(b => b.onclick = () => { role = b.dataset.r; $$('[data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-    $('#gg').onclick = run(async () => { await API.signInGoogle(); await loggedIn(); });
+    $('#gg').onclick = run(async () => { await entrarConGoogle(); });
+    if (C.GOOGLE_CLIENT_ID) prepararGoogle();
     $$('[data-q]').forEach(b => b.onclick = run(async () => { await API.quickLogin(b.dataset.q); await loggedIn(); }));
     $('#af').onsubmit = run(async e => { e.preventDefault();
       if (mode === 'in') await API.signIn({ email: $('#ae').value, password: $('#ap').value });
-      else await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role });
+      else { const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim()); await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role }); }
       await loggedIn(); });
   };
   draw();
@@ -565,11 +567,12 @@ function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') 
 const TEMAS = [['oscuro','Oscuro'],['claro','Claro'],['sistema','Como mi celular']];
 function temaPicker(){ const cur = temaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Modo de pantalla</span><div class="palpick">${TEMAS.map(([id,n])=>`<button type="button" data-tema="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')}</div></div>`; }
 function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
-function accountFoot(){ return palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
+function accountFoot(){ return '<div id="cuentaExtra"></div>' + palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
 function bindFoot(){
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-pal]').forEach(b => b.onclick = () => { aplicarPaleta(b.dataset.pal); $$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Paleta ' + b.textContent.trim()); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
+  pintarCuentaExtra();
   const r = $('#rst'); if (r) r.onclick = run(async () => { await API.reset(); S.seen.clear(); await refreshUser(); go('inicio'); toast('Datos demo reiniciados'); });
 }
 
@@ -577,7 +580,7 @@ async function panelCliente(){
   const u = S.user; const [rep, unl] = await Promise.all([API.clientReputation(), API.myUnlocks()]);
   const tc = trusted();
   $('#app').innerHTML = `<div class="page">
-    <div class="phead" style="margin:0 0 18px;align-items:center"><span class="avw" style="width:84px;height:84px;border-width:3px">${avatar(u)}</span>
+    <div class="phead" style="margin:0 0 18px;align-items:center"><span class="avw" style="width:84px;height:84px;border-width:3px">${fotoU(u)}</span>
       <div><h1 style="font-size:28px;margin:0">${esc(u.name)}</h1><span class="note">${esc(u.email)}</span><br>
       <span class="pill ${rep.n && rep.rating < C.CLIENTE_NOTA_MIN ? 'bad' : 'ok'}" style="display:inline-flex;gap:4px;margin-top:6px">${I('star')} Tu nota como cliente: ${rep.n ? rep.rating.toFixed(1) + ` (${rep.n})` : 'aún sin calificaciones'}</span></div></div>
     <div class="two">
@@ -617,6 +620,7 @@ async function pintarReservasYSolicitudes(soyProv){
   box.querySelectorAll('[data-vern]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.vern; (S.cotSeg = 'pedi', go('cotizaciones')); });
   box.querySelectorAll('[data-cot]').forEach(b => b.onclick = run(async () => { const id = await API.chatForNeed(b.dataset.cot); await abrirChat(id); formCotizacion(id, () => abrirChat(id)); }));
   const nv = $('#nueva'); if (nv) nv.onclick = () => publicarNecesidad();
+  if (soyProv) pintarProvExtra();
 }
 function trusted(v){ try { if (v) localStorage.setItem('saveday.trusted', JSON.stringify(v)); return JSON.parse(localStorage.getItem('saveday.trusted')) || {}; } catch (e) { return v || {}; } }
 
@@ -649,6 +653,7 @@ async function panelProveedor(){
     ${culD !== null && culD < 15 ? `<div class="alert bad" style="margin-top:10px">Tu CUL vence ${culD<=0?'hoy':'en '+culD+' días'}. Descarga uno nuevo en empleosperu.gob.pe y súbelo para no perder la insignia "CUL vigente".</div>` : ''}
     <div class="row accesos"><button class="btn line sm" data-ir="guardados">${I('heart')} Guardados${S.favs.length?` (${S.favs.length})`:''}</button><button class="btn line sm" data-ir="cotizaciones">${I('cal')} Panel de citas y cotizaciones</button></div>
     <div id="misres"></div>
+    <div id="provExtra"></div>
     <div class="section-h"><h2>Mis anuncios</h2><button class="link" id="pubw2">${I('img')} Publicar un trabajo</button></div>
     <div class="list">${mine.map(s=>`<div class="row-item" data-cat="${s.cat}">${av(s)}<div class="info"><b>${esc(s.title)}</b><br><span class="note">${esc(s.sub)} · S/ ${s.price}/${esc(s.unit)} · ${s.views||0} visitas</span><br>
       <span class="pill ${s.active?'ok':'warn'}">${s.active?'Publicado':'Esperando verificación'}</span> ${s.boosted?'<span class="pill bad">Boost activo</span>':''} ${s.featured?'<span class="pill m">Destacado</span>':''}</div>
@@ -826,6 +831,7 @@ async function panelAdmin(){
     <div class="section-h"><h2>Pagos manuales por confirmar</h2></div>
     ${ps.length ? `<div class="list">${ps.map(x=>`<div class="row-item"><div class="info"><b>${esc(x.user)}</b> · ${esc(x.plan)}<br><span class="note">${x.method==='yape'?'Yape':'Plin'} · op. ${esc(x.op)} · ${soles(x.amount)}</span></div><div class="row" style="flex:0 1 auto"><button class="btn sm" data-pay="${x.id}">Confirmar</button><button class="btn sm ghost" data-nopay="${x.id}">Rechazar</button></div></div>`).join('')}</div>`
       : '<div class="empty" style="padding:18px">No hay pagos pendientes. Compara cada código con tu app de Yape antes de confirmar.</div>'}
+    <div id="reclamosAdmin"></div>
     <div class="section-h"><h2>Cancelaciones e intentos de compartir contacto</h2><small>Para detectar a quien cancela seguido o intenta saltarse la comisión</small></div>
     ${canc.length ? `<div class="list">${canc.sort((a,b)=>(b.cancelaCli+b.cancelaProv+b.strikes)-(a.cancelaCli+a.cancelaProv+a.strikes)).map(x=>`<div class="row-item"><div class="info"><b>${esc(x.name)}</b><br><span class="note">Canceló como cliente: ${x.cancelaCli} · como proveedor: ${x.cancelaProv} · datos de contacto ocultados: ${x.strikes}</span></div>${(x.cancelaCli+x.cancelaProv>=3||x.strikes>=3)?'<span class="pill bad">Revisar</span>':''}</div>`).join('')}</div>`
       : '<div class="empty" style="padding:18px">Nadie ha cancelado ni intentado compartir datos de contacto.</div>'}
@@ -840,6 +846,7 @@ async function panelAdmin(){
     ap.onclick = run(async () => { await API.reviewVerification(id, 'aprobado', ''); toast('Identidad aprobada. Sus anuncios ya están publicados.'); render(); });
     card.querySelector('[data-rj]').onclick = run(async () => { const n = card.querySelector('textarea').value.trim(); if (!n) return toast('Escribe el motivo del rechazo'); await API.reviewVerification(id, 'rechazado', n); toast('Verificación rechazada'); render(); });
   });
+  pintarReclamosAdmin();
   bindFoot();
 }
 function reviewCard(v){
@@ -1092,7 +1099,7 @@ const SINONIMOS = { unas:'manicure pedicure', manicurista:'manicure', gasfitero:
   enfermera:'enfermeria', enfermero:'enfermeria', inyeccion:'inyectables', psicologo:'psicologia', psicologa:'psicologia', terapia:'psicologia', nutricionista:'nutricion', dieta:'nutricion',
   cocinera:'cocina', cocinero:'cocina', chef:'cocina', torta:'reposteria', tortas:'reposteria', mozo:'mozos', mesero:'mozos', carro:'autos', auto:'autos', moto:'motos',
   mudanza:'mudanza', flete:'traslado carga', chatarra:'chatarreros', limpiar:'limpieza', limpiadora:'limpieza', lavar:'lavado', planchar:'planchado', pelo:'cabello', barbero:'corte de cabello',
-  maqueta:'maquetas', computadora:'pc', laptop:'pc', electrico:'electricista', luz:'electricista', ingles:'ingles', mercado:'mercados' };
+  maqueta:'maquetas', jardinero:'jardineria', jardinera:'jardineria', jardin:'jardineria', poda:'jardineria', podar:'jardineria', pasto:'jardineria cesped', cesped:'jardineria', plantas:'jardineria', computadora:'pc', laptop:'pc', electrico:'electricista', luz:'electricista', ingles:'ingles', mercado:'mercados' };
 function coincideTexto(s, q){
   const hay = sinTildes([s.title, s.desc, s.sub, s.name, (catOf(s.cat)||{}).name, s.dist].join(' '));
   return sinTildes(q).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).every(w => {
@@ -1266,7 +1273,7 @@ async function abrirChat(id, borrador){
   const soyProv = c.iAmProvider; const s = S.services.find(x => x.id === c.serviceId);
   openModal(`<div class="chat">
     <header class="chathd"><button class="iconbtn" id="cback" aria-label="Volver">${I('back')}</button>${av(c.other)}<div style="flex:1;min-width:0"><b>${esc(c.other.name)}</b><br><span class="note">${esc(c.other.sub||'')}${c.urgent?' · <b style="color:var(--bad)">Urgente</b>':''}</span></div>
-      ${!soyProv && s ? `<button class="btn sm line" id="cperf">Perfil</button>` : ''}</header>
+      ${!soyProv && s ? `<button class="btn sm line" id="cperf">Perfil</button>` : ''}<button class="iconbtn" id="cblk" title="Bloquear" aria-label="Bloquear a esta persona">${I('x')}</button></header>
     <div class="msgs" id="msgs"></div>
     <div class="chatfoot">
       <div class="row" style="gap:6px;flex-wrap:wrap">${soyProv ? `<button class="chip" id="cquote">${I('quote')} Enviar cotización</button>` : `<button class="chip" id="cbook">${I('cal')} Reservar</button>`}
@@ -1288,6 +1295,7 @@ async function abrirChat(id, borrador){
   await pintar(); clearInterval(chatPoll); chatPoll = setInterval(pintar, 2500);
   $('#cback').onclick = () => { clearInterval(chatPoll); close(); if (S.view === 'mensajes') render(); };
   const cp = $('#cperf'); if (cp) cp.onclick = () => { clearInterval(chatPoll); perfil(s); };
+  $('#cblk').onclick = () => { clearInterval(chatPoll); bloquear(c.other, () => { close(); if (S.view === 'mensajes') render(); }); };
   const cb = $('#cbook'); if (cb) cb.onclick = () => { if (s) reservar(s, { chatId: id }); };
   const cq = $('#cquote'); if (cq) cq.onclick = () => formCotizacion(id, pintar);
   const cpd = $('#cpide'); if (cpd) cpd.onclick = run(async () => { await API.sendMessage(id, '¿Me puedes enviar fotos del problema? Así te doy una cotización más exacta.'); pintar(); });
@@ -1415,7 +1423,7 @@ function distGuardado(v){ try { if (v) localStorage.setItem('saveday.dist', v); 
 function ejemploNecesidad(sub){
   const E = { 'Gasfitería':'Ej.: El caño de la cocina gotea desde ayer y no cierra bien.', 'Manicure y pedicure':'Ej.: Manicure y pedicure semipermanente para el sábado en la mañana.',
     'Electricista':'Ej.: Salta la llave cuando prendo la terma. Departamento de 2 cuartos.', 'Limpieza del hogar':'Ej.: Limpieza de departamento de 2 cuartos, 4 horas, tengo productos.',
-    'Cuidado de niños':'Ej.: Necesito quien cuide a mi hijo de 5 años de 2 a 7 pm, lunes a viernes.', 'Ayudantes de mudanza':'Ej.: Mudanza de un depa de 1 cuarto, del 3.er piso sin ascensor.' };
+    'Cuidado de niños':'Ej.: Necesito quien cuide a mi hijo de 5 años de 2 a 7 pm, lunes a viernes.', 'Jardinería':'Ej.: Cortar el césped y podar dos arbustos de un jardín de 30 m².', 'Ayudantes de mudanza':'Ej.: Mudanza de un depa de 1 cuarto, del 3.er piso sin ascensor.' };
   return E[sub] || 'Ej.: Qué necesitas, medidas o cantidades, y cualquier detalle que ayude a cotizar.';
 }
 
@@ -1597,6 +1605,10 @@ function reservar(s, opt = {}){
   const ahora = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   // Una franja no se puede elegir si está fuera del horario de atención o, si es hoy, si ya está por terminar
   const libre = (h, dia) => { const [i, f] = franja(h); if (f <= atiende[0] || i >= atiende[1]) return false; return dia !== diaISO(0) || f - ahora() >= 1; };
+  // Horario semanal del proveedor y franjas ya tomadas (se cargan al abrir)
+  let horario = null; const ocupadas = {};
+  const enHorario = (h, dia) => { if (!horario) return true; const dd = new Date(dia + 'T12:00').getDay(); const [i, f] = franja(h); return horario.some(r => r.dia === dd && i >= r.desde && f <= r.hasta + 0.01); };
+  const trabajaDia = iso => !horario || horario.some(r => r.dia === new Date(iso + 'T12:00').getDay());
   const hayHoy = C.HORAS.some(h => libre(h, diaISO(0)));
   let sugerida = opt.cuando === 'hoy' ? diaISO(0) : opt.cuando === 'manana' ? diaISO(1) : opt.cuando === 'fecha' && opt.fecha ? opt.fecha : null;
   let avisoHoy = false; if (sugerida === diaISO(0) && !hayHoy) { sugerida = diaISO(1); avisoHoy = true; }
@@ -1604,7 +1616,7 @@ function reservar(s, opt = {}){
   let mes = sel ? new Date(+sel.slice(0,4), +sel.slice(5,7) - 1, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1);
   const porHora = /hora/i.test(s.unit);
   // Franjas que ya pasaron hoy no se pueden elegir
-  const pasada = h => !libre(h, sel);
+  const pasada = h => !libre(h, sel) || !enHorario(h, sel) || (ocupadas[sel] || []).includes(h);
   const dibujar = () => {
     const y = mes.getFullYear(), mo = mes.getMonth(), first = new Date(y, mo, 1).getDay(), dias = new Date(y, mo + 1, 0).getDate();
     const celdas = [...Array(first).fill(null), ...Array.from({length: dias}, (_, i) => new Date(y, mo, i + 1, 12))];
@@ -1613,18 +1625,19 @@ function reservar(s, opt = {}){
     if (slot && pasada(slot)) slot = null;
     $('#calbox').innerHTML = `${sugerida ? `<div class="sugerida">${I('bolt2')}<span>${avisoHoy ? 'Hoy ya no quedan horarios, así que te sugerimos <b>mañana</b> a primera hora.' : `Te sugerimos ${sugerida === diaISO(0) ? '<b>hoy</b>' : sugerida === diaISO(1) ? '<b>mañana</b>' : `el <b>${esc(fechaLarga(sugerida))}</b>`}, como pediste.`} Puedes cambiarla.</span></div>` : ''}
       <div class="calhd"><button class="iconbtn" id="mprev" aria-label="Mes anterior" ${mo===hoy.getMonth()&&y===hoy.getFullYear()?'disabled':''}>${I('back')}</button><b>${MESES[mo][0].toUpperCase()+MESES[mo].slice(1)} ${y}</b><button class="iconbtn" id="mnext" aria-label="Mes siguiente">${I('back')}</button></div>
-      <div class="cal">${DIAS.map(d=>`<span class="dh">${d}</span>`).join('')}${celdas.map(d=>{ if(!d) return '<span></span>'; const iso = d.toISOString().slice(0,10); const ok = d >= hoy && (s.days||[0,1,2,3,4,5,6]).includes(d.getDay()) && (iso !== diaISO(0) || hayHoy);
+      <div class="cal">${DIAS.map(d=>`<span class="dh">${d}</span>`).join('')}${celdas.map(d=>{ if(!d) return '<span></span>'; const iso = d.toISOString().slice(0,10); const ok = d >= hoy && (horario ? trabajaDia(iso) : (s.days||[0,1,2,3,4,5,6]).includes(d.getDay())) && (iso !== diaISO(0) || hayHoy);
         return `<button class="dd ${iso===diaISO(0)?'hoy':''}" data-d="${iso}" ${ok?'':'disabled'} aria-pressed="${sel===iso}">${d.getDate()}</button>`; }).join('')}</div>
       <span class="note">${I('clock')} Atiende: ${esc(s.hours||'Por coordinar')}. Los días en gris no atiende.</span>
       <span class="lbl" style="margin-top:10px;display:block">Hora de llegada</span>
       ${!sel ? '<p class="note">Primero elige el día.</p>' : C.HORAS.every(pasada) ? `<p class="note">${sel === diaISO(0) ? 'Hoy ya no quedan horarios disponibles. Elige otro día.' : 'Ese día no hay horarios dentro de su horario de atención.'}</p>` : ''}
-      <div class="chips wrap horas">${C.HORAS.map(h=>`<button class="chip" data-slot="${h}" aria-pressed="${slot===h}" ${!sel || pasada(h)?'disabled':''}>${h}</button>`).join('')}</div>
+      <div class="chips wrap horas">${C.HORAS.map(h=>{ const oc = sel && (ocupadas[sel] || []).includes(h); return `<button class="chip ${oc?'ocupada':''}" data-slot="${h}" aria-pressed="${slot===h}" ${!sel || pasada(h)?'disabled':''} title="${oc?'Ya tiene una cita a esa hora':''}">${h}${oc?' · ocupado':''}</button>`; }).join('')}</div>
       <div class="totbox"><span>${opt.monto ? 'Monto acordado' : `S/ ${s.price} /${esc(s.unit)}${porHora?` × ${horas} h`:''}`}</span><b>${soles(total)}</b></div>`;
     $('#mnext').querySelector('svg').style.transform = 'rotate(180deg)';
     $('#mprev').onclick = () => { mes = new Date(y, mo - 1, 1); dibujar(); }; $('#mnext').onclick = () => { mes = new Date(y, mo + 1, 1); dibujar(); };
-    $$('[data-d]').forEach(b => b.onclick = () => { sel = b.dataset.d; dibujar(); });
+    $$('[data-d]').forEach(b => b.onclick = async () => { sel = b.dataset.d; await cargarOcupadas(sel); dibujar(); });
     $$('[data-slot]').forEach(b => b.onclick = () => { slot = b.dataset.slot; dibujar(); });
   };
+  const cargarOcupadas = async dia => { if (!dia || ocupadas[dia] || !API.busySlots) return; try { ocupadas[dia] = await API.busySlots(s.providerId, dia); } catch (e) { ocupadas[dia] = []; } };
   openModal(`<div class="pad"><div class="phead" style="align-items:center;margin:0 0 10px">${av(s)}<div><h2 style="margin:0">Agendar cita</h2><span class="note">${esc(s.name)} · ${esc(s.sub)}</span></div></div>
     <div id="calbox"></div>
     ${porHora && !opt.monto ? `<div class="field"><label for="hrs">Duración</label><select id="hrs">${[1,2,3,4,6,8].map(h=>`<option value="${h}" ${h===2?'selected':''}>${h} ${h===1?'hora':'horas'}</option>`).join('')}</select></div>` : ''}
@@ -1633,6 +1646,8 @@ function reservar(s, opt = {}){
     <button class="btn big aji" id="bok" style="margin-top:12px">${I('cal')} Confirmar cita</button>
     <p class="note" style="margin-top:8px">${esc(s.name.split(' ')[0])} confirma la cita y te avisamos cuando vaya en camino.</p></div>`, s.cat);
   dibujar();
+  (async () => { try { horario = API.availability ? await API.availability(s.providerId) : null; } catch (e) { horario = null; } if (horario && !horario.length) horario = null;
+    if (sel && !trabajaDia(sel)) { sel = null; } await cargarOcupadas(sel); if ($('#calbox')) dibujar(); })();
   const h = $('#hrs'); if (h) h.onchange = dibujar;
   $('#bok').onclick = run(async () => {
     if (!sel) return toast('Elige un día'); if (!slot) return toast('Elige la hora de llegada');
@@ -1716,6 +1731,8 @@ function cardCita(b, tr){
   if (['confirmada','en_camino','llego'].includes(b.status)) acc.push(`<button class="btn sm ${b.status==='llego'?'aji':'line'}" data-cact="terminar" data-id="${b.id}">${I('check')} Trabajo terminado</button>`);
   if (!fin) acc.push(`<button class="btn sm line" data-cact="chat" data-chat="${b.chatId}">${I('chat')} Chat</button>`, `<button class="btn sm ghost danger" data-cact="cancelar" data-id="${b.id}">Cancelar</button>`);
   if (b.status === 'terminada' && !b.rated) acc.push(`<button class="btn sm aji" data-cact="calificar" data-id="${b.id}">${I('star')} Calificar a ${nombre}</button>`);
+  const puedeReclamar = !b.reclamo && (['confirmada','en_camino','llego'].includes(b.status) || (b.status === 'terminada' && Date.now() - (b.finTs || 0) < 72 * 36e5));
+  if (puedeReclamar) acc.push(`<button class="btn sm ghost" data-cact="reclamo" data-id="${b.id}">${I('shield')} ${b.iAmProvider ? 'Reportar un problema' : '¿No vino? Reportar'}</button>`);
   return `<article class="cita ${fin?'fin':''}" id="cita-${b.id}">
     <header>${av(b.other)}<div style="flex:1;min-width:0"><span class="rol ${yo?'prov':'cli'}">${yo ? 'Te contrataron' : 'Contrataste'}</span><br><b>${esc(b.other && b.other.name || '')}</b><br><span class="note">${esc(b.other && b.other.sub || '')}</span></div>
       <span class="pill ${(ESTADO_CITA[b.status]||[])[1]}">${(ESTADO_CITA[b.status]||[b.status])[0]}</span></header>
@@ -1724,6 +1741,8 @@ function cardCita(b, tr){
     ${tr ? seguimiento(b, tr) : ''}
     ${yo && b.fee ? `<div class="fee">${I('key')} Comisión 7%: <b>${soles(b.fee)}</b> · ${({retenida:'retenida de tu saldo', cobrada:'cobrada', devuelta:'devuelta a tu saldo'})[b.feeStatus] || ''}</div>` : yo && b.status === 'pendiente' ? `<div class="fee">${I('key')} Al confirmar se retiene el 7%: <b>${soles(comision(b.total))}</b></div>` : ''}
     ${b.auto ? '<p class="note">Se cerró sola: pasaron 2 días sin que nadie la cerrara.</p>' : ''}
+    ${b.reclamo ? `<div class="reclamo ${b.reclamo.estado}">${I('shield')}<span><b>${b.reclamo.estado === 'abierto' ? 'Reclamo abierto' : b.reclamo.estado === 'a_favor_cliente' ? 'Reclamo resuelto a favor del cliente' : 'Reclamo resuelto a favor de quien ofrece el servicio'}</b> · ${esc(CLAIM_TXT[b.reclamo.motivo] || '')}${b.reclamo.estado === 'abierto' ? '. La comisión queda congelada hasta que el equipo lo revise.' : ''}</span></div>` : ''}
+    <details class="hist" data-hist="${b.id}" ${(S.histOpen||new Set()).has(b.id)?'open':''}><summary>Historial de la cita</summary><ol class="hlist"><li class="note">Cargando…</li></ol></details>
     ${acc.length ? `<div class="cact">${acc.join('')}</div>` : ''}
   </article>`;
 }
@@ -1739,7 +1758,25 @@ function seguimiento(b, tr){
     <div class="track-tx">${llego ? `<b>${b.iAmProvider ? 'Llegaste' : 'Ya llegó'}</b><span>Cuando terminen, marquen "Trabajo terminado".</span>`
       : `<b>${b.iAmProvider ? 'Vas en camino' : 'En camino'}${tr.eta != null ? ` · llega en ~${tr.eta} min` : ''}</b><span>${tr.km ? `${tr.km} km de distancia` : 'Ubicación en vivo'}${b.iAmProvider ? ' · el cliente ve tu avance' : ''}</span>`}</div></div>`;
 }
+const CLAIM_TXT = { no_vino: 'No vino', llego_tarde: 'Llegó muy tarde', trabajo_incompleto: 'Trabajo incompleto o mal hecho', cobro_distinto: 'Cobró distinto a lo acordado', trato: 'Mal trato', otro: 'Otro problema' };
+const EST_HIST = { pendiente: 'Cita solicitada', confirmada: 'Cita confirmada', en_camino: 'Salió en camino', llego: 'Llegó al lugar', terminada: 'Trabajo terminado', cancelada: 'Cita cancelada', rechazada: 'No pudo atender', posicion: 'Ubicación actualizada' };
+function abrirReclamo(b, despues){
+  const M = b.iAmProvider ? ['trato','cobro_distinto','otro'] : ['no_vino','llego_tarde','trabajo_incompleto','cobro_distinto','trato','otro'];
+  let mot = M[0];
+  openModal(`<div class="pad"><h2>${b.iAmProvider ? 'Reportar un problema' : 'Reportar un problema con la cita'}</h2><p class="note">${esc(fechaLarga(b.date))} · ${esc(b.slot)} con ${esc(b.other.name)}. El equipo de SaveDay lo revisa y, mientras tanto, la comisión queda congelada (no se cobra ni se cierra sola).</p>
+    <div class="chips wrap">${M.map(m => `<button class="chip" data-mr="${m}" aria-pressed="${m===mot}">${CLAIM_TXT[m]}</button>`).join('')}</div>
+    <div class="field"><label for="rdet">Cuéntanos qué pasó</label><textarea id="rdet" rows="3" maxlength="400" placeholder="Hora a la que debía llegar, qué pasó, si se comunicaron por el chat…"></textarea></div>
+    <div class="wz-res">${I('shield')}<span>Revisamos el chat y el historial de la cita. Si se resuelve a favor del cliente, la cita se cancela y no se cobra la comisión.</span></div>
+    <div class="wz-foot"><button class="btn line" id="rno">Volver</button><button class="btn aji" id="rsi">Enviar reclamo</button></div></div>`);
+  $$('[data-mr]').forEach(x => x.onclick = () => { mot = x.dataset.mr; $$('[data-mr]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
+  $('#rno').onclick = close;
+  $('#rsi').onclick = run(async () => { const det = $('#rdet').value.trim(); if (det.length < 5) return toast('Cuéntanos un poco qué pasó');
+    await API.openClaim(b.id, mot, det); close(); toast('Reclamo enviado. Te avisaremos cuando lo revisemos.'); despues && despues(); });
+}
 function bindCitas(bks, repintar){
+  $$('[data-hist]').forEach(d => d.addEventListener('toggle', async () => { (S.histOpen ||= new Set())[d.open ? 'add' : 'delete'](d.dataset.hist); if (!d.open || d.dataset.ok) return; d.dataset.ok = 1;
+    const ev = API.bookingEvents ? await API.bookingEvents(d.dataset.hist) : [];
+    d.querySelector('.hlist').innerHTML = ev.length ? ev.map(e => `<li><b>${esc(EST_HIST[e.estado] || e.estado)}</b><span>${new Date(e.ts).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${e.por && e.por !== 'sistema' ? ' · ' + (e.por === 'proveedor' ? 'quien ofrece el servicio' : 'cliente') : ''}${e.nota ? ' · ' + esc(e.nota) : ''}</span></li>`).join('') : '<li class="note">Sin movimientos todavía.</li>'; }));
   $$('[data-cact]').forEach(btn => btn.onclick = run(async () => {
     const a = btn.dataset.cact, id = btn.dataset.id, b = bks.find(x => x.id === id);
     if (a === 'chat') { clearInterval(citaPoll); return abrirChat(btn.dataset.chat); }
@@ -1750,6 +1787,7 @@ function bindCitas(bks, repintar){
     if (a === 'terminar') { if (!await confirmar(b.iAmProvider ? `¿Terminaste el trabajo? Se cobrará la comisión retenida (${soles(b.fee || comision(b.total))}).` : '¿El trabajo ya terminó?', 'Sí, terminado')) return;
       await API.finishBooking(id); S.wallet = await API.wallet(); renderNav(); confetti(); const nb = (await API.myBookings()).find(x => x.id === id); return calificarCita(nb || b, repintar); }
     if (a === 'cancelar') return cancelarCita(b, repintar);
+    if (a === 'reclamo') return abrirReclamo(b, repintar);
     if (a === 'calificar') return calificarCita(b, repintar);
     repintar();
   }));
@@ -1807,11 +1845,120 @@ VIEWS.planes = async function(){
       <div class="big">${soles(p.saldo)}<small> de saldo</small></div><span class="note">Alcanza para trabajos por ~${soles(Math.floor(p.saldo / (C.COMISION || .07)))}</span>
       <button class="btn ${p.top?'':'ghost'}" data-rec="${p.id}">Recargar ${soles(p.precio)}</button></div>`).join('')}</div>
     ${w.movs && w.movs.length ? `<div class="section-h"><h2>Movimientos</h2></div><div class="list">${w.movs.map(m => `<div class="row-item"><span class="ic-round">${I({recarga:'plus',retencion:'lock',devolucion:'back',cobro:'check',bono:'trophy'}[m.tipo]||'key')}</span><div class="info"><b>${esc(m.txt)}</b><br><span class="note">${new Date(m.ts).toLocaleString('es-PE', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</span></div><b class="${m.monto>0?'ok-t':''}">${m.monto ? (m.monto > 0 ? '+' : '–') + soles(Math.abs(m.monto)) : ''}</b></div>`).join('')}</div>` : ''}
+    <div id="saldoExtra"></div>
     <p class="note" style="margin-top:18px">Para los clientes, pedir cotizaciones y agendar es gratis. El saldo solo lo usa quien ofrece servicios.</p>
     ${legal()}</div>`;
   $$('[data-rec]').forEach(b => b.onclick = () => { const p = C.RECARGAS.find(x => x.id === b.dataset.rec); if (requireLogin(() => go('planes'), 'Inicia sesión para recargar')) comprar(p); });
+  pintarSaldoExtra();
 };
 // ==== /v11 ====
+
+
+// ==== v12: zonas, horario, referidos, bloqueos, logros, comprobantes, reclamos (admin) y Google ====
+const DIAS_C = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+// Foto de Google si la hay; si no, el avatar ilustrado
+function fotoU(u){ return u && u.photo && /^https:\/\//.test(u.photo) ? `<img class="gfoto" src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : avatar(u); }
+const H_OPC = Array.from({ length: 17 }, (_, k) => 6 + k);   // 6 am a 10 pm
+const hTxt = h => h === 12 ? '12 m' : h < 12 ? `${h} am` : `${h - 12} pm`;
+async function pintarProvExtra(){
+  const box = $('#provExtra'); if (!box || !API.myZones) return;
+  const [zonas, hor, st] = await Promise.all([API.myZones(), API.availability(), API.userStats()]);
+  let selZ = new Set(zonas), H = {}; hor.forEach(r => { H[r.dia] = { desde: r.desde, hasta: r.hasta }; });
+  const pinta = () => {
+    box.innerHTML = `<div class="section-h"><h2>${I('pin')} Zonas donde atiendes</h2><small>${selZ.size ? `${selZ.size} ${selZ.size === 1 ? 'distrito' : 'distritos'}` : 'Tu distrito y hasta 10 km'}</small></div>
+      <p class="note">Te llegan solicitudes solo de estos distritos. Si no marcas ninguno, usamos tu distrito y los que están a 10 km o menos.</p>
+      <details class="zonas"><summary>${selZ.size ? [...selZ].slice(0, 6).map(esc).join(', ') + (selZ.size > 6 ? '…' : '') : 'Elegir distritos'}</summary>
+        ${[['Lima Metropolitana', Object.keys(LIMA_D)], ['Callao', Object.keys(CALLAO_D)], ['Regiones', Object.keys(REGION_D)]].map(([g, L]) => `<span class="lbl">${g}</span><div class="chips wrap">${L.map(d => `<button class="chip" data-zona="${esc(d)}" aria-pressed="${selZ.has(d)}">${esc(d)}</button>`).join('')}</div>`).join('')}
+        <div class="row" style="margin-top:10px"><button class="btn sm aji" id="zguarda">Guardar zonas</button><button class="btn sm line" id="zlimpia">Quitar todas</button></div></details>
+      <div class="section-h"><h2>${I('clock')} Tu horario de atención</h2><small>Los clientes solo pueden agendar en estas horas</small></div>
+      <div class="horario">${[1,2,3,4,5,6,0].map(d => { const on = !!H[d]; return `<div class="hrow ${on?'':'off'}"><label class="check"><input type="checkbox" data-hd="${d}" ${on?'checked':''}> ${DIAS_C[d]}</label>
+        <select data-hdes="${d}" ${on?'':'disabled'} aria-label="Desde">${H_OPC.map(h => `<option value="${h}" ${(H[d]||{desde:8}).desde===h?'selected':''}>${hTxt(h)}</option>`).join('')}</select><span>a</span>
+        <select data-hhas="${d}" ${on?'':'disabled'} aria-label="Hasta">${H_OPC.map(h => `<option value="${h}" ${(H[d]||{hasta:18}).hasta===h?'selected':''}>${hTxt(h)}</option>`).join('')}</select></div>`; }).join('')}</div>
+      <button class="btn sm aji" id="hguarda" style="margin-top:10px">Guardar horario</button>
+      ${st.tasaCot != null ? `<p class="note" style="margin-top:14px">${I('quote')} Te eligieron en <b>${st.tasaCot}%</b> de tus cotizaciones (${st.cotAceptadas} de ${st.cotEnviadas}).</p>` : ''}`;
+    $$('[data-zona]').forEach(b => b.onclick = () => { const d = b.dataset.zona; selZ.has(d) ? selZ.delete(d) : selZ.add(d); b.setAttribute('aria-pressed', selZ.has(d)); });
+    $('#zguarda').onclick = run(async () => { await API.setZones([...selZ]); toast('Zonas guardadas'); pinta(); });
+    $('#zlimpia').onclick = run(async () => { selZ = new Set(); await API.setZones([]); toast('Usaremos tu distrito y hasta 10 km'); pinta(); });
+    $$('[data-hd]').forEach(c => c.onchange = () => { const d = +c.dataset.hd; if (c.checked) H[d] = { desde: 8, hasta: 18 }; else delete H[d]; pinta(); });
+    $('#hguarda').onclick = run(async () => { const rows = Object.keys(H).map(d => ({ dia: +d, desde: +$(`[data-hdes="${d}"]`).value, hasta: +$(`[data-hhas="${d}"]`).value }));
+      if (rows.some(r => r.hasta <= r.desde)) return toast('La hora de salida debe ser después de la de entrada'); if (!rows.length) return toast('Marca al menos un día');
+      await API.setAvailability(rows); toast('Horario guardado'); });
+  };
+  pinta();
+}
+async function pintarCuentaExtra(){
+  const box = $('#cuentaExtra'); if (!box || !API.myReferral || !S.user) return;
+  const [rf, bl] = await Promise.all([API.myReferral().catch(() => null), API.myBlocks().catch(() => [])]);
+  const link = rf ? location.origin + location.pathname + '?ref=' + rf.code : '';
+  box.innerHTML = `${rf ? `<div class="panel invita"><div><b>${I('trophy')} Invita y gana S/ 5</b><span class="note">Cuando alguien que invitaste termina su primer trabajo en SaveDay, te regalamos S/ 5 de saldo.</span></div>
+      <div class="codigo"><span>Tu código</span><b>${esc(rf.code)}</b></div>
+      <div class="row"><button class="btn sm aji" id="rcopy">${I('copy')} Copiar enlace</button><span class="note">${rf.invitados} ${rf.invitados === 1 ? 'invitado' : 'invitados'} · ganaste ${soles(rf.ganado)}</span></div>
+      ${rf.usado ? '' : `<div class="row"><input id="rcod" placeholder="¿Te invitaron? Escribe el código" maxlength="12" aria-label="Código de invitación"><button class="btn sm line" id="ruse">Usar código</button></div>`}</div>` : ''}
+    <div class="section-h"><h2>${I('x')} Personas bloqueadas</h2></div>
+    ${bl.length ? `<div class="list">${bl.map(x => `<div class="row-item">${av(x)}<div class="info"><b>${esc(x.name)}</b><br><span class="note">${esc(x.sub || '')}</span></div><button class="btn sm line" data-unb="${x.id}">Desbloquear</button></div>`).join('')}</div>`
+      : '<p class="note">No has bloqueado a nadie. Puedes bloquear a alguien desde el chat: no podrá escribirte ni verá tus solicitudes.</p>'}`;
+  const rc = $('#rcopy'); if (rc) rc.onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Enlace copiado'); } catch (e) { toast('Tu enlace: ' + link); } };
+  const ru = $('#ruse'); if (ru) ru.onclick = run(async () => { await API.useReferral($('#rcod').value); toast('¡Código aplicado!'); pintarCuentaExtra(); });
+  $$('[data-unb]').forEach(b => b.onclick = run(async () => { await API.unblock(b.dataset.unb); toast('Desbloqueado'); S.services = await API.listServices(); pintarCuentaExtra(); }));
+}
+async function bloquear(otro, despues){
+  if (!await confirmar(`¿Bloquear a ${otro.name}? No podrá escribirte, no verá tus solicitudes y dejarás de verlo en SaveDay. Puedes desbloquearlo desde tu perfil.`, 'Bloquear')) return;
+  await API.block(otro.id); S.services = await API.listServices(); toast(`Bloqueaste a ${otro.name.split(' ')[0]}`); despues && despues();
+}
+// Código de invitación que llega por enlace (?ref=CODIGO)
+function refGuardado(v){ try { if (v) localStorage.setItem('saveday.ref', v); return localStorage.getItem('saveday.ref'); } catch (e) { return v || null; } }
+(() => { const r = new URLSearchParams(location.search).get('ref'); if (r) refGuardado(r.toUpperCase()); })();
+
+// ---------- Ingresar con Google ----------
+// Con GOOGLE_CLIENT_ID en config.js se usa el botón oficial de Google (Google Identity Services).
+// En Supabase el token se entrega a supabase.auth.signInWithIdToken; en el demo se crea la cuenta con el nombre, correo y foto de Google.
+let gisP;
+function cargarGIS(){ return gisP ||= new Promise((res, rej) => { if (window.google && google.accounts) return res(); const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = res; sc.onerror = () => rej(new Error('No se pudo cargar Google')); document.head.appendChild(sc); }); }
+const leerJWT = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; } };
+async function alRecibirGoogle(resp){
+  try { const p = leerJWT(resp.credential);
+    if (API.signInGoogleIdToken) await API.signInGoogleIdToken(resp.credential, p); else await API.signInGoogleToken({ email: p.email, name: p.name, picture: p.picture });
+    await loggedIn(); } catch (e) { toast(e.message); }
+}
+async function prepararGoogle(){
+  try { await cargarGIS(); google.accounts.id.initialize({ client_id: C.GOOGLE_CLIENT_ID, callback: alRecibirGoogle, ux_mode: 'popup', auto_select: false, itp_support: true });
+    const box = $('#ggbox'); if (box) { box.innerHTML = '<div id="ggbtn"></div>'; google.accounts.id.renderButton($('#ggbtn'), { theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', width: Math.min(360, box.clientWidth || 320) }); }
+  } catch (e) { /* si Google no carga, queda el botón normal */ }
+}
+async function entrarConGoogle(){
+  if (C.GOOGLE_CLIENT_ID) { try { await cargarGIS(); google.accounts.id.initialize({ client_id: C.GOOGLE_CLIENT_ID, callback: alRecibirGoogle }); google.accounts.id.prompt(); return; } catch (e) { return toast(e.message); } }
+  if (API.mode === 'demo') { await API.signInGoogle(); toast('Demo: entraste con la cuenta de ejemplo. Con la clave de Google configurada usarás tu propia cuenta.'); return loggedIn(); }
+  await API.signInGoogle();   // Supabase: redirige a Google
+}
+
+// ---------- Saldo: logros y comprobantes ----------
+async function pintarSaldoExtra(){
+  const box = $('#saldoExtra'); if (!box || !S.user || !API.achievements) return;
+  const [ach, rec] = await Promise.all([API.achievements().catch(() => []), API.receipts().catch(() => [])]);
+  box.innerHTML = `<div class="section-h"><h2>${I('trophy')} Logros</h2><small>Bonos de saldo por trabajos terminados</small></div>
+    <div class="logros">${ach.map(m => `<div class="logro ${m.alcanzado?'ok':''}"><b>${m.n}</b><span>trabajos</span><small>${m.alcanzado ? '¡Logrado! +' + soles(m.bono) : `Te faltan ${m.faltan} · ${soles(m.bono)}`}</small></div>`).join('')}</div>
+    <div class="section-h"><h2>${I('doc')} Comprobantes</h2><small>De tus recargas</small></div>
+    ${rec.length ? `<div class="list">${rec.map(c => `<div class="row-item"><span class="ic-round">${I('doc')}</span><div class="info"><b>${esc(c.serie)}-${String(c.numero).padStart(6, '0')}</b> · ${esc(c.concepto || 'Recarga de saldo')}<br><span class="note">${new Date(c.ts).toLocaleDateString('es-PE')} · ${c.estado === 'emitido' ? 'Boleta emitida' : 'Boleta pendiente de emisión (se emite cuando tengamos RUC)'}</span></div><b>${soles(c.monto)}</b></div>`).join('')}</div>`
+      : '<p class="note">Cuando recargues saldo, aquí aparece el comprobante de cada pago.</p>'}`;
+}
+
+// ---------- Reclamos en el panel del equipo ----------
+async function pintarReclamosAdmin(){
+  const box = $('#reclamosAdmin'); if (!box || !API.claims) return;
+  const L = await API.claims().catch(() => []);
+  box.innerHTML = `<div class="section-h"><h2>Reclamos</h2><small>${L.filter(r => r.estado === 'abierto').length} abiertos · la comisión de esas citas está congelada</small></div>
+    ${L.length ? `<div class="list">${L.map(r => `<div class="row-item"><div class="info"><b>${esc(CLAIM_TXT[r.motivo] || r.motivo)}</b> · ${esc(r.autor)} (${esc(r.rol)})<br><span class="note">${esc(r.cita.sub || '')} con ${esc(r.cita.proveedor || '')} · ${esc(r.cita.fecha || '')} ${esc(r.cita.slot || '')} · ${soles(r.cita.total || 0)}</span><br><span>${esc(r.detalle || '')}</span></div>
+      ${r.estado === 'abierto' ? `<div class="row" style="flex:0 1 auto"><button class="btn sm aji" data-rfav="cliente" data-rid="${r.id}">A favor del cliente</button><button class="btn sm line" data-rfav="proveedor" data-rid="${r.id}">A favor del proveedor</button></div>` : `<span class="pill ${r.estado === 'a_favor_cliente' ? 'bad' : 'ok'}">${r.estado === 'a_favor_cliente' ? 'Cliente' : 'Proveedor'}</span>`}</div>`).join('')}</div>`
+      : '<div class="empty" style="padding:18px">No hay reclamos.</div>'}`;
+  $$('[data-rfav]').forEach(b => b.onclick = run(async () => { await API.resolveClaim(b.dataset.rid, b.dataset.rfav, b.dataset.rfav === 'cliente' ? 'No se realizó el servicio' : 'El servicio se realizó'); toast('Reclamo resuelto'); pintarReclamosAdmin(); }));
+}
+// ==== /v12 ====
+
+// Categorías desde la base (si existen allí, mandan sobre las de la app: nombres, subcategorías, activas)
+(async () => { try { const cs = API.categories && await API.categories(); if (!cs || !cs.length) return;
+  cs.forEach(c => { const k = CATS.find(x => x.id === c.id); if (k) { k.name = c.name || k.name; if (c.subs && c.subs.length) k.subs = c.subs; } else CATS.push({ id: c.id, name: c.name, desc: '', icon: c.icon || 'spark', color: c.color || '#64748B', subs: c.subs || [] }); });
+  for (let i = CATS.length - 1; i >= 0; i--) if (!cs.some(c => c.id === CATS[i].id)) CATS.splice(i, 1);
+} catch (e) {} })();
 
 // ---------- Aviso de versión nueva (evita quedarse con una versión vieja guardada en el navegador) ----------
 (async () => { try {

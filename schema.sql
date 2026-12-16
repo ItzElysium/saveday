@@ -1223,3 +1223,438 @@ end $$;
 -- v11.2 · Ubicación aproximada de la solicitud (para avisar a los proveedores más cercanos)
 alter table public.needs add column if not exists lat double precision;
 alter table public.needs add column if not exists lng double precision;
+
+-- =====================================================================
+-- v12 · Las 13 mejoras del modelo de datos
+--  1 reseñas ligadas a la cita        8 disponibilidad del proveedor
+--  2 reclamos ("no vino")             9 fotos de la solicitud como tabla
+--  3 cotizaciones como tabla         10 metas y logros
+--  4 historial de cada cita          11 bloqueos
+--  5 categorías y subcategorías      12 referidos
+--  6 distritos (ubigeo)              13 comprobantes de recargas
+--  7 zonas que atiende el proveedor
+-- =====================================================================
+
+-- 5 · Categorías y subcategorías (antes eran texto suelto)
+create table if not exists public.categorias (
+  id text primary key, nombre text not null, icono text, color text,
+  comision numeric(4,3),                      -- null = usa la comisión general (7%)
+  activa boolean not null default true, orden int not null default 0
+);
+create table if not exists public.subcategorias (
+  id serial primary key, categoria_id text not null references public.categorias(id) on update cascade,
+  nombre text not null, activa boolean not null default true, orden int not null default 0,
+  unique (categoria_id, nombre)
+);
+insert into public.categorias (id, nombre, icono, color, orden) values
+  ('hogar','Hogar y limpieza','home','#D97706',1),('belleza','Belleza y cuidado personal','spark','#DB2777',2),
+  ('cocina','Cocina y gastronomía','chef','#EA580C',3),('construccion','Construcción y reparaciones','hammer','#A16207',4),
+  ('educacion','Educación y apoyo académico','cap','#2563EB',5),('eventos','Eventos y personal temporal','glass','#7C3AED',6),
+  ('salud','Salud y enfermería','pulse','#059669',7),('mandados','Mandados, compras y trámites','bag','#0891B2',8),
+  ('transporte','Transporte y carga','truck','#4F46E5',9),('automotriz','Automotriz','car','#DC2626',10),
+  ('manualidades','Manualidades y creatividad','scissors','#C026D3',11),('costura','Confección y costura','shirt','#E11D48',12),
+  ('cerrajeria','Cerrajería','key','#475569',13),('reciclaje','Reciclaje y retiro de objetos','trash','#16A34A',14)
+on conflict (id) do update set nombre = excluded.nombre, icono = excluded.icono, color = excluded.color, orden = excluded.orden;
+insert into public.subcategorias (categoria_id, nombre, orden)
+select c, s, o from (values
+  ('hogar','Limpieza del hogar',1),('hogar','Lavado de ropa',2),('hogar','Lavado de zapatillas',3),('hogar','Lavado y planchado de prendas',4),('hogar','Gasfitería',5),('hogar','Reparaciones y mantenimiento del hogar',6),('hogar','Cuidado de niños',7),('hogar','Jardinería',8),
+  ('belleza','Corte de cabello',1),('belleza','Tintes y retoque de raíces',2),('belleza','Hidratación capilar',3),('belleza','Peinados',4),('belleza','Manicure y pedicure',5),('belleza','Pestañas',6),('belleza','Estilismo a domicilio',7),
+  ('cocina','Cocina a domicilio',1),('cocina','Ayudante de cocina',2),('cocina','Preparación de alimentos',3),('cocina','Apoyo en preparación de eventos',4),('cocina','Ayudante de repostería',5),
+  ('construccion','Construcción y obras',1),('construccion','Obreros y ayudantes de construcción',2),('construccion','Pintores',3),('construccion','Carpintería',4),('construccion','Electricista',5),('construccion','Técnicos de electrodomésticos',6),('construccion','Técnico de PC',7),
+  ('educacion','Profesores a domicilio',1),('educacion','Reforzamiento escolar',2),('educacion','Apoyo en tareas y proyectos escolares',3),('educacion','Clases particulares',4),('educacion','Pre-U',5),('educacion','Inglés',6),('educacion','Quechua',7),('educacion','Música',8),
+  ('eventos','Mozos para eventos',1),('eventos','Vendedoras',2),('eventos','Personal de atención al cliente',3),('eventos','Personal de apoyo para campañas',4),('eventos','Ayudantes de cocina para eventos',5),
+  ('salud','Enfermería a domicilio',1),('salud','Aplicación de inyectables',2),('salud','Curaciones',3),('salud','Atención y cuidados básicos de enfermería',4),('salud','Psicología',5),('salud','Nutrición',6),
+  ('mandados','Compras en mercados',1),('mandados','Compras de supermercado',2),('mandados','Recojo y entrega de documentos',3),('mandados','Trámites documentarios',4),('mandados','Gestiones y diligencias personales',5),('mandados','Recojo de encargos',6),
+  ('transporte','Carga y descarga de cajas',1),('transporte','Ayudantes de mudanza',2),('transporte','Traslado de objetos',3),('transporte','Reparto de encargos',4),('transporte','Apoyo en almacenes',5),
+  ('automotriz','Lavado de autos',1),('automotriz','Limpieza interior de vehículos',2),('automotriz','Lavado de motos',3),('automotriz','Limpieza y detallado automotriz',4),
+  ('manualidades','Trabajos escolares y maquetas',1),('manualidades','Cartas personalizadas',2),('manualidades','Arreglos y detalles',3),('manualidades','Regalos personalizados',4),('manualidades','Manualidades',5),('manualidades','Decoración artesanal',6),
+  ('costura','Costura de prendas',1),('costura','Arreglos de ropa',2),('costura','Cambio de cierres',3),('costura','Ajustes y entallados',4),('costura','Confección personalizada',5),
+  ('cerrajeria','Apertura de cerraduras con autorización',1),('cerrajeria','Cambio de chapas',2),('cerrajeria','Reparación de cerraduras',3),('cerrajeria','Duplicado y programación de llaves',4),
+  ('reciclaje','Chatarreros',1),('reciclaje','Recojo de fierros',2),('reciclaje','Retiro de electrodomésticos antiguos',3),('reciclaje','Recojo de muebles en desuso',4),('reciclaje','Retiro de objetos voluminosos',5)
+) v(c, s, o) on conflict (categoria_id, nombre) do nothing;
+alter table public.categorias enable row level security;
+alter table public.subcategorias enable row level security;
+create policy "categorías: públicas" on public.categorias for select using (true);
+create policy "subcategorías: públicas" on public.subcategorias for select using (true);
+-- El texto de categoría pasa a ser clave foránea (ya no hace falta el check con la lista fija)
+alter table public.services drop constraint if exists services_category_check;
+alter table public.services drop constraint if exists services_category_fk;
+alter table public.services add constraint services_category_fk foreign key (category) references public.categorias(id) on update cascade;
+alter table public.services add column if not exists subcategory_id int references public.subcategorias(id);
+alter table public.needs add column if not exists subcategory_id int references public.subcategorias(id);
+alter table public.needs drop constraint if exists needs_category_fk;
+alter table public.needs add constraint needs_category_fk foreign key (category) references public.categorias(id) on update cascade;
+create or replace function public.poner_subcategoria() returns trigger language plpgsql as $$
+begin
+  if new.subcategory is not null then
+    select id into new.subcategory_id from subcategorias where categoria_id = new.category and nombre = new.subcategory;
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_sub_services on public.services;
+create trigger t_sub_services before insert or update of category, subcategory on public.services for each row execute function public.poner_subcategoria();
+drop trigger if exists t_sub_needs on public.needs;
+create trigger t_sub_needs before insert or update of category, subcategory on public.needs for each row execute function public.poner_subcategoria();
+
+-- 6 · Distritos (ubigeo INEI en Lima y Callao; en regiones se usa la ciudad)
+create table if not exists public.distritos (
+  nombre text primary key,                    -- como se muestra en la app: 'Lurín', 'Arequipa · Cercado'
+  ubigeo text unique, provincia text, departamento text, lat double precision, lng double precision
+);
+insert into public.distritos (nombre, ubigeo, provincia, departamento, lat, lng) values
+  ('Cercado de Lima','150101','Lima','Lima',-12.0464,-77.0428),('Ancón','150102','Lima','Lima',-11.773,-77.176),('Ate','150103','Lima','Lima',-12.026,-76.920),
+  ('Barranco','150104','Lima','Lima',-12.1497,-77.0216),('Breña','150105','Lima','Lima',-12.059,-77.051),('Carabayllo','150106','Lima','Lima',-11.850,-77.030),
+  ('Chaclacayo','150107','Lima','Lima',-11.975,-76.770),('Chorrillos','150108','Lima','Lima',-12.169,-77.015),('Cieneguilla','150109','Lima','Lima',-12.110,-76.810),
+  ('Comas','150110','Lima','Lima',-11.933,-77.050),('El Agustino','150111','Lima','Lima',-12.043,-76.997),('Independencia','150112','Lima','Lima',-11.993,-77.054),
+  ('Jesús María','150113','Lima','Lima',-12.078,-77.045),('La Molina','150114','Lima','Lima',-12.079,-76.942),('La Victoria','150115','Lima','Lima',-12.073,-77.016),
+  ('Lince','150116','Lima','Lima',-12.085,-77.035),('Los Olivos','150117','Lima','Lima',-11.970,-77.070),('Lurigancho-Chosica','150118','Lima','Lima',-11.937,-76.697),
+  ('Lurín','150119','Lima','Lima',-12.274,-76.870),('Magdalena del Mar','150120','Lima','Lima',-12.091,-77.069),('Pueblo Libre','150121','Lima','Lima',-12.074,-77.063),
+  ('Miraflores','150122','Lima','Lima',-12.1211,-77.0297),('Pachacámac','150123','Lima','Lima',-12.230,-76.860),('Pucusana','150124','Lima','Lima',-12.481,-76.797),
+  ('Puente Piedra','150125','Lima','Lima',-11.866,-77.075),('Punta Hermosa','150126','Lima','Lima',-12.335,-76.823),('Punta Negra','150127','Lima','Lima',-12.366,-76.795),
+  ('Rímac','150128','Lima','Lima',-12.029,-77.036),('San Bartolo','150129','Lima','Lima',-12.389,-76.779),('San Borja','150130','Lima','Lima',-12.108,-77.0025),
+  ('San Isidro','150131','Lima','Lima',-12.097,-77.0365),('San Juan de Lurigancho','150132','Lima','Lima',-11.980,-77.000),('San Juan de Miraflores','150133','Lima','Lima',-12.157,-76.973),
+  ('San Luis','150134','Lima','Lima',-12.075,-76.995),('San Martín de Porres','150135','Lima','Lima',-12.010,-77.085),('San Miguel','150136','Lima','Lima',-12.077,-77.090),
+  ('Santa Anita','150137','Lima','Lima',-12.046,-76.966),('Santa María del Mar','150138','Lima','Lima',-12.405,-76.774),('Santa Rosa','150139','Lima','Lima',-11.799,-77.165),
+  ('Santiago de Surco','150140','Lima','Lima',-12.1459,-76.9915),('Surquillo','150141','Lima','Lima',-12.112,-77.020),('Villa El Salvador','150142','Lima','Lima',-12.213,-76.937),
+  ('Villa María del Triunfo','150143','Lima','Lima',-12.162,-76.938),
+  ('Callao','070101','Callao','Callao',-12.056,-77.118),('Bellavista','070102','Callao','Callao',-12.062,-77.106),('Carmen de la Legua','070103','Callao','Callao',-12.040,-77.091),
+  ('La Perla','070104','Callao','Callao',-12.068,-77.114),('La Punta','070105','Callao','Callao',-12.072,-77.165),('Ventanilla','070106','Callao','Callao',-11.875,-77.130),('Mi Perú','070107','Callao','Callao',-11.854,-77.123),
+  ('Amazonas · Chachapoyas',null,'Chachapoyas','Amazonas',-6.231,-77.869),('Áncash · Huaraz',null,'Huaraz','Áncash',-9.528,-77.528),('Áncash · Chimbote',null,'Santa','Áncash',-9.075,-78.594),
+  ('Apurímac · Abancay',null,'Abancay','Apurímac',-13.634,-72.881),('Arequipa · Cercado',null,'Arequipa','Arequipa',-16.3989,-71.535),('Ayacucho · Huamanga',null,'Huamanga','Ayacucho',-13.160,-74.225),
+  ('Cajamarca · Cajamarca',null,'Cajamarca','Cajamarca',-7.164,-78.500),('Cusco · Cercado',null,'Cusco','Cusco',-13.532,-71.967),('Cusco · Wanchaq',null,'Cusco','Cusco',-13.526,-71.967),
+  ('Huancavelica · Huancavelica',null,'Huancavelica','Huancavelica',-12.787,-74.973),('Huánuco · Huánuco',null,'Huánuco','Huánuco',-9.930,-76.242),('Ica · Ica',null,'Ica','Ica',-14.068,-75.726),
+  ('Ica · Chincha',null,'Chincha','Ica',-13.418,-76.132),('Junín · Huancayo',null,'Huancayo','Junín',-12.065,-75.205),('La Libertad · Trujillo',null,'Trujillo','La Libertad',-8.112,-79.029),
+  ('Lambayeque · Chiclayo',null,'Chiclayo','Lambayeque',-6.771,-79.841),('Lima provincias · Huacho',null,'Huaura','Lima',-11.107,-77.605),('Lima provincias · Cañete',null,'Cañete','Lima',-13.078,-76.388),
+  ('Lima provincias · Huaral',null,'Huaral','Lima',-11.495,-77.208),('Loreto · Iquitos',null,'Maynas','Loreto',-3.749,-73.253),('Madre de Dios · Puerto Maldonado',null,'Tambopata','Madre de Dios',-12.593,-69.189),
+  ('Moquegua · Moquegua',null,'Mariscal Nieto','Moquegua',-17.194,-70.935),('Moquegua · Ilo',null,'Ilo','Moquegua',-17.640,-71.338),('Pasco · Cerro de Pasco',null,'Pasco','Pasco',-10.683,-76.256),
+  ('Piura · Piura',null,'Piura','Piura',-5.195,-80.632),('Puno · Puno',null,'Puno','Puno',-15.840,-70.022),('Puno · Juliaca',null,'San Román','Puno',-15.500,-70.133),
+  ('San Martín · Tarapoto',null,'San Martín','San Martín',-6.487,-76.360),('San Martín · Moyobamba',null,'Moyobamba','San Martín',-6.034,-76.972),('Tacna · Tacna',null,'Tacna','Tacna',-18.006,-70.246),
+  ('Tumbes · Tumbes',null,'Tumbes','Tumbes',-3.567,-80.451),('Ucayali · Pucallpa',null,'Coronel Portillo','Ucayali',-8.379,-74.554),('Online',null,null,null,null,null)
+on conflict (nombre) do nothing;
+alter table public.distritos enable row level security;
+create policy "distritos: públicos" on public.distritos for select using (true);
+alter table public.services drop constraint if exists services_district_fk;
+alter table public.services add constraint services_district_fk foreign key (district) references public.distritos(nombre) on update cascade;
+alter table public.needs drop constraint if exists needs_district_fk;
+alter table public.needs add constraint needs_district_fk foreign key (district) references public.distritos(nombre) on update cascade;
+alter table public.bookings drop constraint if exists bookings_district_fk;
+alter table public.bookings add constraint bookings_district_fk foreign key (district) references public.distritos(nombre) on update cascade;
+alter table public.profiles drop constraint if exists profiles_district_fk;
+alter table public.profiles add constraint profiles_district_fk foreign key (district) references public.distritos(nombre) on update cascade;
+create or replace function public.km(a_lat double precision, a_lng double precision, b_lat double precision, b_lng double precision) returns double precision language sql immutable as $$
+  select 2 * 6371 * asin(sqrt(power(sin(radians(b_lat - a_lat) / 2), 2) + cos(radians(a_lat)) * cos(radians(b_lat)) * power(sin(radians(b_lng - a_lng) / 2), 2)));
+$$;
+
+-- 7 · Zonas que atiende cada proveedor (si no marca ninguna, se usa su distrito y hasta 10 km)
+create table if not exists public.zonas_proveedor (
+  provider_id uuid references public.profiles(id) on delete cascade,
+  distrito text references public.distritos(nombre) on update cascade,
+  primary key (provider_id, distrito)
+);
+alter table public.zonas_proveedor enable row level security;
+create policy "zonas: públicas" on public.zonas_proveedor for select using (true);
+create policy "zonas: las mías" on public.zonas_proveedor for all using (auth.uid() = provider_id) with check (auth.uid() = provider_id);
+create or replace function public.atiende_en(p_provider uuid, p_distrito text) returns boolean language sql stable security definer set search_path = public as $$
+  select case when exists (select 1 from zonas_proveedor where provider_id = p_provider)
+    then exists (select 1 from zonas_proveedor where provider_id = p_provider and distrito = p_distrito)
+    else coalesce((select bool_or(s.district = p_distrito or coalesce(km(a.lat, a.lng, b.lat, b.lng), 999) <= 10)
+                   from services s left join distritos a on a.nombre = s.district left join distritos b on b.nombre = p_distrito
+                   where s.provider_id = p_provider), true) end;
+$$;
+
+-- 8 · Disponibilidad semanal (reemplaza days/hours de services) y franjas ocupadas
+create table if not exists public.disponibilidad (
+  id serial primary key, provider_id uuid not null references public.profiles(id) on delete cascade,
+  dia int not null check (dia between 0 and 6), desde time not null, hasta time not null check (hasta > desde),
+  unique (provider_id, dia, desde)
+);
+alter table public.disponibilidad enable row level security;
+create policy "disponibilidad: pública" on public.disponibilidad for select using (true);
+create policy "disponibilidad: la mía" on public.disponibilidad for all using (auth.uid() = provider_id) with check (auth.uid() = provider_id);
+-- Franjas ya tomadas de un proveedor en una fecha (sin datos del cliente)
+create or replace function public.franjas_ocupadas(p_provider uuid, p_fecha date) returns setof text language sql stable security definer set search_path = public as $$
+  select slot from bookings where provider_id = p_provider and date = p_fecha and status in ('pendiente','confirmada','en_camino','llego');
+$$;
+-- Nadie puede tener dos citas activas en la misma franja
+create unique index if not exists una_cita_por_franja on public.bookings (provider_id, date, slot) where status in ('pendiente','confirmada','en_camino','llego');
+
+-- 3 · Cotizaciones como tabla (el globo del chat sigue en messages y apunta aquí)
+create table if not exists public.cotizaciones (
+  id uuid primary key default gen_random_uuid(),
+  need_id uuid references public.needs(id) on delete cascade,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  message_id uuid unique references public.messages(id) on delete cascade,
+  provider_id uuid not null references public.profiles(id) on delete cascade,
+  client_id uuid not null references public.profiles(id) on delete cascade,
+  monto numeric(10,2) not null check (monto > 0), detalle text,
+  estado text not null default 'pendiente' check (estado in ('pendiente','aceptada','rechazada')),
+  created_at timestamptz not null default now(), respondida_at timestamptz
+);
+create index if not exists cotizaciones_need on public.cotizaciones (need_id);
+alter table public.cotizaciones enable row level security;
+create policy "cotizaciones: las partes" on public.cotizaciones for select using (auth.uid() in (provider_id, client_id));
+-- Se llena solo cuando alguien envía o responde una cotización en el chat
+create or replace function public.sync_cotizacion() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations;
+begin
+  if new.kind <> 'quote' then return new; end if;
+  select * into c from conversations where id = new.conversation_id;
+  insert into cotizaciones (need_id, conversation_id, message_id, provider_id, client_id, monto, detalle, estado)
+  values (c.need_id, c.id, new.id, c.provider_id, c.client_id, (new.data->>'amount')::numeric, new.data->>'detail', coalesce(new.data->>'status', 'pendiente'))
+  on conflict (message_id) do update set estado = excluded.estado, respondida_at = case when excluded.estado <> 'pendiente' then now() end;
+  return new;
+end $$;
+drop trigger if exists t_sync_cotizacion on public.messages;
+create trigger t_sync_cotizacion after insert or update of data on public.messages for each row execute function public.sync_cotizacion();
+-- Tasa de aceptación de cada proveedor
+create or replace view public.tasa_cotizaciones as
+  select provider_id, count(*) as enviadas, count(*) filter (where estado = 'aceptada') as aceptadas,
+         round(100.0 * count(*) filter (where estado = 'aceptada') / nullif(count(*), 0)) as tasa
+  from public.cotizaciones group by provider_id;
+
+-- 4 · Historial de cada cita (quién cambió qué y cuándo; también los puntos del viaje)
+create table if not exists public.cita_eventos (
+  id bigserial primary key, booking_id uuid not null references public.bookings(id) on delete cascade,
+  estado text not null, por uuid references public.profiles(id) on delete set null,
+  lat double precision, lng double precision, nota text, created_at timestamptz not null default now()
+);
+create index if not exists cita_eventos_booking on public.cita_eventos (booking_id, created_at);
+alter table public.cita_eventos enable row level security;
+create policy "eventos: las partes" on public.cita_eventos for select using (exists (select 1 from public.bookings b where b.id = booking_id and auth.uid() in (b.client_id, b.provider_id)));
+create or replace function public.registrar_evento() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into cita_eventos (booking_id, estado, por) values (new.id, new.status, auth.uid());
+  elsif new.status is distinct from old.status then
+    insert into cita_eventos (booking_id, estado, por, nota) values (new.id, new.status, auth.uid(), new.cancel_reason);
+  elsif new.lat is distinct from old.lat and new.lat is not null
+        and coalesce((select max(created_at) from cita_eventos where booking_id = new.id and estado = 'posicion'), 'epoch') < now() - interval '1 minute' then
+    insert into cita_eventos (booking_id, estado, por, lat, lng) values (new.id, 'posicion', auth.uid(), new.lat, new.lng);
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_registrar_evento on public.bookings;
+create trigger t_registrar_evento after insert or update on public.bookings for each row execute function public.registrar_evento();
+
+-- 1 · Reseñas ligadas a una cita terminada (una por persona y cita)
+alter table public.reviews add column if not exists booking_id uuid references public.bookings(id) on delete set null;
+alter table public.client_reviews add column if not exists booking_id uuid references public.bookings(id) on delete set null;
+alter table public.reviews drop constraint if exists reviews_author_id_provider_id_key;
+alter table public.client_reviews drop constraint if exists client_reviews_provider_id_client_id_key;
+create unique index if not exists una_resena_por_cita on public.reviews (author_id, booking_id);
+create unique index if not exists una_resena_cliente_por_cita on public.client_reviews (provider_id, booking_id);
+create or replace function public.resena_valida() returns trigger language plpgsql security definer set search_path = public as $$
+declare b public.bookings;
+begin
+  select * into b from bookings where id = new.booking_id;
+  if b.id is null or b.status <> 'terminada' then raise exception 'Solo se puede calificar una cita terminada'; end if;
+  if tg_table_name = 'reviews' then
+    if b.client_id <> new.author_id or b.provider_id <> new.provider_id then raise exception 'Esta cita no es tuya'; end if;
+  else
+    if b.provider_id <> (to_jsonb(new)->>'provider_id')::uuid or b.client_id <> (to_jsonb(new)->>'client_id')::uuid then raise exception 'Esta cita no es tuya'; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_resena_valida on public.reviews;
+create trigger t_resena_valida before insert on public.reviews for each row execute function public.resena_valida();
+drop trigger if exists t_resena_cliente_valida on public.client_reviews;
+create trigger t_resena_cliente_valida before insert on public.client_reviews for each row execute function public.resena_valida();
+
+-- 2 · Reclamos: el cliente avisa "no vino" (o un problema) y se congela el cobro hasta que el equipo resuelva
+create table if not exists public.reclamos (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  abierto_por uuid not null references public.profiles(id) on delete cascade,
+  motivo text not null check (motivo in ('no_vino','llego_tarde','trabajo_incompleto','cobro_distinto','trato','otro')),
+  detalle text, estado text not null default 'abierto' check (estado in ('abierto','a_favor_cliente','a_favor_proveedor')),
+  resuelto_por uuid references public.profiles(id), resolucion text,
+  created_at timestamptz not null default now(), resuelto_at timestamptz,
+  unique (booking_id, abierto_por)
+);
+alter table public.reclamos enable row level security;
+create policy "reclamos: las partes" on public.reclamos for select using (exists (select 1 from public.bookings b where b.id = booking_id and auth.uid() in (b.client_id, b.provider_id)));
+create policy "reclamos: equipo" on public.reclamos for select using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role::text = 'admin'));
+create or replace function public.abrir_reclamo(p_booking uuid, p_motivo text, p_detalle text) returns uuid language plpgsql security definer set search_path = public as $$
+declare b public.bookings; r uuid;
+begin
+  select * into b from bookings where id = p_booking;
+  if auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status in ('cancelada','rechazada') then raise exception 'La cita está cancelada'; end if;
+  if b.status = 'terminada' and b.finished_at < now() - interval '72 hours' then raise exception 'Pasó el plazo para reclamar (72 horas)'; end if;
+  insert into reclamos (booking_id, abierto_por, motivo, detalle) values (p_booking, auth.uid(), p_motivo, ocultar_contacto(p_detalle)) returning id into r;
+  perform aviso_cita(b, 'Se abrió un reclamo sobre esta cita. El equipo de SaveDay lo revisará y la comisión queda congelada hasta resolverlo.');
+  return r;
+end $$;
+-- Resolver (solo equipo; se llama desde el panel de administración con la clave de servicio)
+create or replace function public.resolver_reclamo(p_id uuid, p_favor text, p_nota text) returns void language plpgsql security definer set search_path = public as $$
+declare r public.reclamos; b public.bookings;
+begin
+  if coalesce((select role::text from profiles where id = auth.uid()), '') <> 'admin' then raise exception 'Solo el equipo resuelve reclamos'; end if;
+  select * into r from reclamos where id = p_id; select * into b from bookings where id = r.booking_id;
+  update reclamos set estado = case when p_favor = 'cliente' then 'a_favor_cliente' else 'a_favor_proveedor' end, resuelto_por = auth.uid(), resolucion = p_nota, resuelto_at = now() where id = p_id;
+  if p_favor = 'cliente' then   -- no se cobra: se devuelve la comisión (si la hubo) y la cita queda cancelada
+    if b.fee_status in ('retenida','cobrada') then
+      update wallets set retenido = greatest(0, retenido - case when b.fee_status = 'retenida' then b.fee else 0 end) where user_id = b.provider_id;
+      perform mover_saldo(b.provider_id, b.fee, 'devolucion', 'Devolución por reclamo resuelto', b.id);
+    end if;
+    update bookings set status = 'cancelada', cancelled_by = 'proveedor', cancel_user = b.provider_id, cancel_reason = 'Reclamo: ' || coalesce(p_nota, r.motivo),
+      fee_status = case when fee_status in ('retenida','cobrada') then 'devuelta' else fee_status end where id = b.id;
+  elsif p_favor = 'proveedor' and b.status <> 'terminada' then
+    perform terminar_cita(b.id, true);
+  end if;
+end $$;
+-- El cierre automático no toca citas con reclamo abierto
+create or replace function public.cerrar_citas_vencidas() returns int language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0;
+begin
+  for r in select b.id from bookings b where b.status in ('confirmada','en_camino','llego') and (b.date + time '21:00') + interval '48 hours' < now()
+           and not exists (select 1 from reclamos x where x.booking_id = b.id and x.estado = 'abierto') loop
+    perform terminar_cita(r.id, true); n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- 9 · Fotos de la solicitud como tabla (se pueden ocultar si muestran datos de contacto)
+create table if not exists public.solicitud_fotos (
+  id bigserial primary key, need_id uuid not null references public.needs(id) on delete cascade,
+  ruta text not null, orden int not null default 0, oculta boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.solicitud_fotos enable row level security;
+create policy "fotos: dueño" on public.solicitud_fotos for all using (exists (select 1 from public.needs n where n.id = need_id and n.client_id = auth.uid()))
+  with check (exists (select 1 from public.needs n where n.id = need_id and n.client_id = auth.uid()));
+create policy "fotos: proveedores del rubro" on public.solicitud_fotos for select using (not oculta and exists (select 1 from public.needs n join public.services s on s.category = n.category where n.id = need_id and n.status = 'abierta' and s.provider_id = auth.uid()));
+-- compatibilidad: las rutas que llegan en needs.photo_paths también se guardan como filas
+create or replace function public.copiar_fotos() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into solicitud_fotos (need_id, ruta, orden) select new.id, r, o from unnest(new.photo_paths) with ordinality as t(r, o)
+  where not exists (select 1 from solicitud_fotos f where f.need_id = new.id and f.ruta = r);
+  return new;
+end $$;
+drop trigger if exists t_copiar_fotos on public.needs;
+create trigger t_copiar_fotos after insert or update of photo_paths on public.needs for each row execute function public.copiar_fotos();
+
+-- 10 · Metas y logros (los bonos ya no están escritos en el código)
+create table if not exists public.metas (
+  id serial primary key, tipo text not null default 'trabajos_terminados', cantidad int not null, bono numeric(8,2) not null,
+  nombre text, activa boolean not null default true, unique (tipo, cantidad)
+);
+insert into public.metas (cantidad, bono, nombre) values (5,5,'Primeros 5'),(10,10,'10 trabajos'),(20,20,'20 trabajos'),(50,40,'50 trabajos'),(100,80,'100 trabajos')
+on conflict (tipo, cantidad) do nothing;
+create table if not exists public.logros (
+  user_id uuid references public.profiles(id) on delete cascade, meta_id int references public.metas(id) on delete cascade,
+  alcanzado_at timestamptz not null default now(), primary key (user_id, meta_id)
+);
+alter table public.metas enable row level security;
+alter table public.logros enable row level security;
+create policy "metas: públicas" on public.metas for select using (true);
+create policy "logros: los míos" on public.logros for select using (auth.uid() = user_id);
+
+-- 11 · Bloqueos entre personas
+create table if not exists public.bloqueos (
+  user_id uuid references public.profiles(id) on delete cascade, bloqueado_id uuid references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(), primary key (user_id, bloqueado_id), check (user_id <> bloqueado_id)
+);
+alter table public.bloqueos enable row level security;
+create policy "bloqueos: los míos" on public.bloqueos for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create or replace function public.bloqueados_entre(a uuid, b uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from bloqueos where (user_id = a and bloqueado_id = b) or (user_id = b and bloqueado_id = a));
+$$;
+create or replace function public.sin_bloqueo_chat() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if bloqueados_entre(new.client_id, new.provider_id) then raise exception 'No puedes escribir a esta persona'; end if;
+  return new;
+end $$;
+drop trigger if exists t_sin_bloqueo_chat on public.conversations;
+create trigger t_sin_bloqueo_chat before insert on public.conversations for each row execute function public.sin_bloqueo_chat();
+
+-- 12 · Referidos: quien invita gana saldo cuando el invitado termina su primer trabajo como proveedor
+alter table public.profiles add column if not exists ref_code text unique default upper(substr(md5(gen_random_uuid()::text), 1, 6));
+create table if not exists public.referidos (
+  invita_id uuid references public.profiles(id) on delete cascade, invitado_id uuid primary key references public.profiles(id) on delete cascade,
+  bono numeric(8,2) not null default 5, pagado_at timestamptz, created_at timestamptz not null default now(), check (invita_id <> invitado_id)
+);
+alter table public.referidos enable row level security;
+create policy "referidos: los míos" on public.referidos for select using (auth.uid() in (invita_id, invitado_id));
+create or replace function public.usar_referido(p_code text) returns void language plpgsql security definer set search_path = public as $$
+declare inv uuid;
+begin
+  select id into inv from profiles where ref_code = upper(trim(p_code));
+  if inv is null or inv = auth.uid() then return; end if;
+  insert into referidos (invita_id, invitado_id) values (inv, auth.uid()) on conflict (invitado_id) do nothing;
+end $$;
+
+-- 13 · Comprobantes de cada recarga (boleta electrónica cuando haya RUC)
+create table if not exists public.comprobantes (
+  id uuid primary key default gen_random_uuid(),
+  plan_purchase_id uuid unique not null references public.plan_purchases(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  tipo text not null default 'boleta' check (tipo in ('boleta','factura')), serie text not null default 'B001', numero bigserial,
+  monto numeric(10,2) not null, estado text not null default 'pendiente_emision' check (estado in ('pendiente_emision','emitido','anulado')),
+  pdf_path text, created_at timestamptz not null default now()
+);
+alter table public.comprobantes enable row level security;
+create policy "comprobantes: los míos" on public.comprobantes for select using (auth.uid() = user_id);
+create or replace function public.recarga_pagada() returns trigger language plpgsql security definer set search_path = public as $$
+declare p public.plans;
+begin
+  if new.status = 'pagado' and old.status is distinct from 'pagado' then
+    select * into p from plans where id = new.plan_id;
+    if p.saldo > 0 then perform mover_saldo(new.user_id, p.saldo, 'recarga', p.name, null); end if;
+    insert into comprobantes (plan_purchase_id, user_id, monto) values (new.id, new.user_id, new.amount) on conflict (plan_purchase_id) do nothing;
+  end if;
+  return new;
+end $$;
+
+-- terminar_cita usa la tabla de metas, registra logros y paga el referido
+create or replace function public.terminar_cita(p_id uuid, p_auto boolean default false) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings; hechos int; m public.metas; rf public.referidos;
+begin
+  select * into b from bookings where id = p_id for update;
+  if not p_auto and auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status not in ('confirmada','en_camino','llego') then return; end if;
+  update bookings set status = 'terminada', finished_at = now(), auto_closed = p_auto, fee_status = case when fee_status = 'retenida' then 'cobrada' else fee_status end where id = p_id;
+  if b.fee_status = 'retenida' then
+    update wallets set retenido = greatest(0, retenido - b.fee) where user_id = b.provider_id;
+    insert into wallet_movements (user_id, monto, tipo, txt, booking_id) values (b.provider_id, 0, 'cobro', 'Comisión cobrada S/ ' || b.fee || ' · trabajo terminado', b.id);
+  end if;
+  select count(*) into hechos from bookings where provider_id = b.provider_id and status = 'terminada';
+  for m in select * from metas where activa and tipo = 'trabajos_terminados' and cantidad <= hechos
+           and id not in (select meta_id from logros where user_id = b.provider_id) loop
+    insert into logros (user_id, meta_id) values (b.provider_id, m.id);
+    perform mover_saldo(b.provider_id, m.bono, 'bono', 'Bono por ' || m.cantidad || ' trabajos terminados', b.id);
+    insert into notifications (user_id, icon, title, body) values (b.provider_id, 'trophy', '¡Llegaste a ' || m.cantidad || ' trabajos terminados!', 'Te regalamos S/ ' || m.bono || ' de saldo');
+  end loop;
+  select * into rf from referidos where invitado_id = b.provider_id and pagado_at is null;
+  if rf.invitado_id is not null and hechos >= 1 then
+    perform mover_saldo(rf.invita_id, rf.bono, 'bono', 'Bono por invitar a alguien que terminó su primer trabajo', b.id);
+    update referidos set pagado_at = now() where invitado_id = b.provider_id;
+  end if;
+  perform aviso_cita(b, case when p_auto then 'La cita se cerró sola como terminada (pasaron 2 días sin que nadie la cerrara).' else 'Trabajo terminado. ¡Califiquen la experiencia!' end);
+end $$;
+
+-- Solicitudes para el proveedor: ahora respeta sus zonas y los bloqueos
+create or replace function public.solicitudes_para_mi() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(r order by (r->>'abierta')::boolean desc, r->>'created_at' desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', n.id, 'cat', n.category, 'sub', n.subcategory, 'desc', n.description, 'budget', n.budget, 'when', n.when_txt, 'slot', n.slot,
+      'urgent', n.urgent, 'dist', n.district, 'status', n.status, 'created_at', n.created_at, 'abierta', n.status = 'abierta',
+      'photos', (select coalesce(array_agg(f.ruta order by f.orden), '{}') from solicitud_fotos f where f.need_id = n.id and not f.oculta), 'max', n.max_quotes,
+      'client', jsonb_build_object('name', split_part(p.full_name, ' ', 1) || case when split_part(p.full_name, ' ', 2) <> '' then ' ' || left(split_part(p.full_name, ' ', 2), 1) || '.' else '' end, 'seed', p.avatar_seed, 'g', p.gender, 'birth_year', p.birth_year),
+      'quotes', (select count(*) from cotizaciones q where q.need_id = n.id),
+      'nueva', n.created_at > (select needs_seen_at from profiles where id = auth.uid()),
+      'chat', mc.id, 'chosen', n.chosen_conversation,
+      'my_quote', (select m.data from messages m where m.conversation_id = mc.id and m.kind = 'quote' order by m.created_at desc limit 1)) r
+    from needs n join profiles p on p.id = n.client_id
+    left join conversations mc on mc.need_id = n.id and mc.provider_id = auth.uid()
+    where n.client_id <> auth.uid()
+      and exists (select 1 from services s where s.provider_id = auth.uid() and s.category = n.category)
+      and not bloqueados_entre(n.client_id, auth.uid())
+      and (mc.id is not null or (n.status = 'abierta' and atiende_en(auth.uid(), n.district)))
+    limit 100) t;
+$$;
+-- Las reseñas ya no dependen de haber desbloqueado el WhatsApp: basta con una cita terminada entre ambos
+drop policy if exists "reseñar si desbloqueé" on public.reviews;
+drop policy if exists "calificar a mi cliente" on public.client_reviews;
+create policy "reseñar mi cita" on public.reviews for insert with check (auth.uid() = author_id and booking_id is not null);
+create policy "calificar a mi cliente por la cita" on public.client_reviews for insert with check (auth.uid() = provider_id and booking_id is not null);

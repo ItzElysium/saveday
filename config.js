@@ -9,6 +9,11 @@ window.SAVEDAY_CONFIG = {
   // restríngela a itzelysium.github.io en "Allowed HTTP origins" y pégala aquí.
   MAPTILER_KEY: '',
 
+  // Ingresar con Google: pega aquí el "ID de cliente" de OAuth (tipo Aplicación web) de Google Cloud.
+  // Orígenes autorizados: https://itzelysium.github.io  (y el dominio de SaveDay cuando lo tengan).
+  // Con Supabase, activa también Google en Authentication › Providers con el mismo ID de cliente.
+  GOOGLE_CLIENT_ID: '',
+
   // Planes para clientes: cantidad de contactos que pueden ver (deben coincidir con la tabla "plans")
   PLANES: [
     { id: 'uno',    nombre: '1 contacto', contactos: 1,  precio: 2,     periodo: null, nota: 'Pago único' },

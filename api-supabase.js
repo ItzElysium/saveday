@@ -50,8 +50,9 @@
         sb.from('provider_stats').select('*').then(ok)
       ]);
       const st = Object.fromEntries(stats.map(s => [s.provider_id, s]));
+      let bloq = new Set(); try { const u = await me(); if (u) bloq = new Set(ok(await sb.from('bloqueos').select('bloqueado_id').eq('user_id', u.id)).map(r => r.bloqueado_id)); } catch (e) {}
       const now = Date.now();
-      return rows.map(s => {
+      return rows.filter(s => !bloq.has(s.provider_id)).map(s => {
         const x = st[s.provider_id] || {};
         return {
           id: s.id, providerId: s.provider_id, cat: s.category, sub: s.subcategory, title: s.title, desc: s.description,
@@ -292,10 +293,10 @@
     async updateBooking(id, status) { ok(await sb.rpc(status === 'confirmada' ? 'confirmar_cita' : 'estado_reserva', status === 'confirmada' ? { p_id: id } : { p_id: id, p_status: status })) },
     async myBookings() {
       const u = await need();
-      const rows = ok(await sb.from('bookings').select('*').order('created_at', { ascending: false }).limit(100));
+      const rows = ok(await sb.from('bookings').select('*, reclamos(*)').order('created_at', { ascending: false }).limit(100));
       const ps = await perfiles(rows.map(b => b.client_id === u.id ? b.provider_id : b.client_id)), subs = await subsDe(rows.map(b => b.service_id));
       return rows.map(b => ({ ...verBooking(b), iAmProvider: b.provider_id === u.id, dist: b.district, fee: b.fee != null ? +b.fee : null, feeStatus: b.fee_status,
-        cancelReason: b.cancel_reason, cancelBy: b.cancelled_by, auto: b.auto_closed, rated: b.provider_id === u.id ? b.provider_rated : b.client_rated,
+        cancelReason: b.cancel_reason, cancelBy: b.cancelled_by, auto: b.auto_closed, finTs: b.finished_at ? new Date(b.finished_at).getTime() : null, reclamo: (b.reclamos || [])[0] || null, rated: b.provider_id === u.id ? b.provider_rated : b.client_rated,
         other: persona(ps[b.client_id === u.id ? b.provider_id : b.client_id], b.client_id === u.id ? subs[b.service_id] : 'Cliente') }));
     },
     async startTrip(id) { ok(await sb.rpc('viaje_cita', { p_id: id, p_paso: 'camino' })) },
@@ -309,16 +310,17 @@
     async cancelBooking(id, motivo) { ok(await sb.rpc('cancelar_cita', { p_id: id, p_motivo: motivo })) },
     async rateBooking(id, r) {
       const u = await need(); const b = ok(await sb.from('bookings').select('*').eq('id', id).single());
-      if (b.client_id === u.id) { await this.reviewProvider(b.provider_id, { rating: r.rating, tags: r.tags, comment: r.comment }); ok(await sb.from('bookings').update({ client_rated: true }).eq('id', id)); }
-      else { await this.rateClient(b.client_id, { rating: r.rating, tags: r.tags }); ok(await sb.from('bookings').update({ provider_rated: true }).eq('id', id)); }
+      if (b.client_id === u.id) { ok(await sb.from('reviews').insert({ author_id: u.id, provider_id: b.provider_id, booking_id: id, rating: r.rating, tags: r.tags || [], comment: r.comment || null })); ok(await sb.from('bookings').update({ client_rated: true }).eq('id', id)); }
+      else { ok(await sb.from('client_reviews').insert({ provider_id: u.id, client_id: b.client_id, booking_id: id, rating: r.rating, tags: r.tags || [], comment: r.comment || null })); ok(await sb.from('bookings').update({ provider_rated: true }).eq('id', id)); }
     },
     async userStats(uid) {
       const u = await me(); const id = uid || (u && u.id); if (!id) return {};
       const r = ok(await sb.from('user_stats').select('*').eq('user_id', id).maybeSingle()) || {};
+      const tq = ok(await sb.from('tasa_cotizaciones').select('*').eq('provider_id', id).maybeSingle()) || {};
       const metas = [[5,5],[10,10],[20,20],[50,40],[100,80]], sig = metas.find(m => m[0] > (r.hechos || 0));
       return { hechos: r.hechos || 0, contratados: r.contratados || 0, cancelaProv: r.cancela_prov || 0, cancelaCli: r.cancela_cli || 0,
         tasaProv: r.citas_prov ? Math.round(r.cancela_prov / r.citas_prov * 100) : 0, tasaCli: r.citas_cli ? Math.round(r.cancela_cli / r.citas_cli * 100) : 0,
-        meta: sig ? { n: sig[0], bono: sig[1], faltan: sig[0] - (r.hechos || 0) } : null };
+        meta: sig ? { n: sig[0], bono: sig[1], faltan: sig[0] - (r.hechos || 0) } : null, cotEnviadas: tq.enviadas || 0, cotAceptadas: tq.aceptadas || 0, tasaCot: tq.enviadas ? +tq.tasa : null };
     },
     async cancelStats() {
       const rows = ok(await sb.from('user_stats').select('*').or('cancela_prov.gt.0,cancela_cli.gt.0').limit(200));
@@ -363,6 +365,43 @@
     async quoteNeed(needId, q) { const chatId = await this.chatForNeed(needId); await this.sendQuote(chatId, q); return chatId; },
     async markNeedsSeen() { const u = await me(); if (u) await sb.from('profiles').update({ needs_seen_at: new Date().toISOString() }).eq('id', u.id); },
     async markQuotesSeen() { const u = await me(); if (u) await sb.from('profiles').update({ quotes_seen_at: new Date().toISOString() }).eq('id', u.id); },
+    // ---- v12 ----
+    async openClaim(bookingId, motivo, detalle) { return ok(await sb.rpc('abrir_reclamo', { p_booking: bookingId, p_motivo: motivo, p_detalle: detalle })) },
+    async claims() {
+      const rows = ok(await sb.from('reclamos').select('*, b:bookings(date,slot,total,status,provider_id,service_id)').order('created_at', { ascending: false }).limit(100));
+      const ps = await perfiles(rows.flatMap(r => [r.abierto_por, r.b && r.b.provider_id])), subs = await subsDe(rows.map(r => r.b && r.b.service_id));
+      return rows.map(r => ({ id: r.id, motivo: r.motivo, detalle: r.detalle, estado: r.estado, autor: (ps[r.abierto_por] || {}).full_name || 'Usuario', rol: r.b && r.abierto_por === r.b.provider_id ? 'proveedor' : 'cliente',
+        cita: { fecha: r.b && r.b.date, slot: r.b && r.b.slot, total: r.b && +r.b.total, proveedor: r.b && (ps[r.b.provider_id] || {}).full_name, sub: r.b && subs[r.b.service_id] } }));
+    },
+    async resolveClaim(id, favor, nota) { ok(await sb.rpc('resolver_reclamo', { p_id: id, p_favor: favor, p_nota: nota })) },
+    async bookingEvents(id) {
+      const b = ok(await sb.from('bookings').select('client_id,provider_id').eq('id', id).single());
+      return ok(await sb.from('cita_eventos').select('*').eq('booking_id', id).neq('estado', 'posicion').order('created_at')).map(e => ({ estado: e.estado, ts: new Date(e.created_at).getTime(), nota: e.nota,
+        por: e.por === b.provider_id ? 'proveedor' : e.por === b.client_id ? 'cliente' : 'sistema' }));
+    },
+    async myZones() { const u = await need(); return ok(await sb.from('zonas_proveedor').select('distrito').eq('provider_id', u.id)).map(z => z.distrito) },
+    async setZones(lista) { const u = await need(); ok(await sb.from('zonas_proveedor').delete().eq('provider_id', u.id)); if (lista.length) ok(await sb.from('zonas_proveedor').insert(lista.map(d => ({ provider_id: u.id, distrito: d })))) },
+    async availability(providerId) {
+      const id = providerId || (await need()).id; const h = t => { const [a, b] = String(t).split(':'); return +a + (+b || 0) / 60; };
+      const rows = ok(await sb.from('disponibilidad').select('*').eq('provider_id', id));
+      return rows.map(r => ({ dia: r.dia, desde: h(r.desde), hasta: h(r.hasta) }));
+    },
+    async setAvailability(rows) { const u = await need(); const t = x => String(Math.floor(x)).padStart(2, '0') + ':' + String(Math.round((x % 1) * 60)).padStart(2, '0');
+      ok(await sb.from('disponibilidad').delete().eq('provider_id', u.id)); ok(await sb.from('disponibilidad').insert(rows.map(r => ({ provider_id: u.id, dia: r.dia, desde: t(r.desde), hasta: t(r.hasta) })))) },
+    async busySlots(providerId, fecha) { return (ok(await sb.rpc('franjas_ocupadas', { p_provider: providerId, p_fecha: fecha })) || []).map(x => typeof x === 'string' ? x : x.franjas_ocupadas) },
+    async block(otherId) { const u = await need(); ok(await sb.from('bloqueos').upsert({ user_id: u.id, bloqueado_id: otherId })) },
+    async unblock(otherId) { const u = await need(); ok(await sb.from('bloqueos').delete().eq('user_id', u.id).eq('bloqueado_id', otherId)) },
+    async myBlocks() { const u = await need(); const rows = ok(await sb.from('bloqueos').select('bloqueado_id').eq('user_id', u.id)); const ps = await perfiles(rows.map(r => r.bloqueado_id));
+      return rows.map(r => persona(ps[r.bloqueado_id], '')); },
+    async myReferral() { const u = await need(); const p = ok(await sb.from('profiles').select('ref_code').eq('id', u.id).single()); const rs = ok(await sb.from('referidos').select('*'));
+      const mios = rs.filter(r => r.invita_id === u.id); return { code: p.ref_code, invitados: mios.length, pagados: mios.filter(r => r.pagado_at).length, ganado: mios.filter(r => r.pagado_at).reduce((a, r) => a + +r.bono, 0), usado: rs.some(r => r.invitado_id === u.id) }; },
+    async useReferral(code) { ok(await sb.rpc('usar_referido', { p_code: code })) },
+    async achievements() { const u = await need(); const [ms, ls, st] = await Promise.all([sb.from('metas').select('*').eq('activa', true).order('cantidad').then(ok), sb.from('logros').select('*').eq('user_id', u.id).then(ok), this.userStats()]);
+      return ms.map(m => { const l = ls.find(x => x.meta_id === m.id); return { n: m.cantidad, bono: +m.bono, alcanzado: l ? new Date(l.alcanzado_at).getTime() : null, faltan: Math.max(0, m.cantidad - (st.hechos || 0)) }; }); },
+    async receipts() { await need(); return ok(await sb.from('comprobantes').select('*, pp:plan_purchases(plan_id)').order('created_at', { ascending: false })).map(c => ({ id: c.id, serie: c.serie, numero: c.numero, monto: +c.monto, estado: c.estado, ts: new Date(c.created_at).getTime(), concepto: 'Recarga de saldo' })) },
+    async categories() { const [cs, ss] = await Promise.all([sb.from('categorias').select('*').eq('activa', true).order('orden').then(ok), sb.from('subcategorias').select('*').eq('activa', true).order('orden').then(ok)]);
+      return cs.map(c => ({ id: c.id, name: c.nombre, icon: c.icono, color: c.color, comision: c.comision, subs: ss.filter(x => x.categoria_id === c.id).map(x => x.nombre) })); },
+    async signInGoogleIdToken(token) { ok(await sb.auth.signInWithIdToken({ provider: 'google', token })); cached = null; const u = await me(); try { const ref = localStorage.getItem('saveday.ref'); if (ref) await this.useReferral(ref); } catch (e) {} return u; },
     async chooseQuote(needId, chatId, msgId) { ok(await sb.rpc('elegir_cotizacion', { p_need: needId, p_msg: msgId })) },
     async closeNeed(needId) { ok(await sb.rpc('cerrar_solicitud', { p_need: needId })) },
     async openNeeds() { const u = await need(); return ok(await sb.from('open_needs').select('*').neq('client_id', u.id).order('created_at', { ascending: false })).map(n => verNeed(n)) },
