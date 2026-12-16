@@ -1,0 +1,8 @@
+Plantillas para Supabase → Authentication → Email Templates (copiar el HTML de cada archivo):
+- Confirm signup  → confirmar-registro.html   (asunto: "{{ .Token }} es tu código para confirmar tu correo")
+- Reset password  → recuperar-clave.html      (asunto: "Recupera tu cuenta de SaveDay")
+- Change email    → cambio-correo.html        (asunto: "Confirma tu nuevo correo")
+- Magic link      → enlace-magico.html        (asunto: "Tu enlace para ingresar a SaveDay")
+Además: Authentication → SMTP Settings con Resend (smtp.resend.com, puerto 465, usuario "resend", clave = API key) y un dominio verificado.
+Authentication → Providers → Email: "Confirm email" activado, "Secure password change" activado, contraseña mínima 8 con letras y números.
+Authentication → Attack Protection: CAPTCHA con Cloudflare Turnstile (pon la site key en config.js → TURNSTILE_SITE_KEY) y "Leaked password protection".
