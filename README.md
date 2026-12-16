@@ -1,51 +1,61 @@
+<p align="center"><img src="marca/logo-saveday.png" alt="SaveDay" height="64"></p>
+
 # SaveDay
 
-App peruana para encontrar compañía social, tutorías, salud y oficios con personas verificadas.
-El cliente compra un **plan de contactos**, desbloquea el WhatsApp de quien le interesa y coordinan directo.
+**Servicios a domicilio en Perú con personas verificadas.** El cliente pide cotizaciones, compara, negocia el precio y agenda; SaveDay cobra 7% al proveedor solo cuando el trabajo termina.
 
-**Sitio:** https://itzelysium.github.io/saveday/
+- **Demo:** https://itzelysium.github.io/saveday/ (modo demo: los datos se guardan en tu navegador y los correos se ven en Perfil → Mis correos)
+- **Android:** [Releases](https://github.com/ItzElysium/saveday/releases/tag/apk)
+- **Versión:** 29 · diciembre de 2026
 
-## Archivos (todos en la raíz)
+## Qué hace
+
+| Módulo | Funciones |
+|---|---|
+| Cuenta y seguridad | Registro con DNI único (cifrado), código de 6 dígitos por correo, recuperar contraseña, código al entrar desde un equipo nuevo, bloqueo por intentos, CAPTCHA opcional, descargar datos y eliminar cuenta (Ley 29733) |
+| Empresas | Registro con RUC (dígito verificador), ficha RUC y vigencia de poder, revisión del equipo y sello "Empresa verificada" |
+| Buscar y pedir | 14 categorías, búsqueda con sinónimos, mapa, hora exacta, ubicación exacta privada, presupuesto, fotos y audio |
+| Cotizar y negociar | Hasta 5 cotizaciones, orden recomendado (puede a esa hora, en línea, precio), contraoferta y nuevo precio |
+| Citas | Calendario por franjas, seguimiento tipo delivery, historial, resumen PDF, política de cancelación con plazo |
+| Dinero | Saldo prepagado, comisión retenida al confirmar, cobrada al terminar, devuelta o penalidad al cancelar |
+| Confianza | Verificación de identidad (DNI, selfie, Certificado Único Laboral), chat que oculta teléfonos, reseñas con respuesta, reclamos con 12 tipos y prioridad |
+| Equipo SaveDay | Panel de control: resumen, rendimiento por día/semana/mes/año, reclamos, empresas, tickets, usuarios, alertas antifraude, pagos e identidades, correos |
+
+## Archivos
 
 | Archivo | Qué es |
 |---|---|
-| `index.html`, `styles.css`, `app.js` | Interfaz |
-| `config.js` | Claves de Supabase, planes, precios, niveles |
-| `api-demo.js` | Modo demo (datos de ejemplo en el navegador) |
-| `api-supabase.js` | Conexión real a Supabase (se activa al poner las claves) |
-| `avatars.js` | Avatares dibujados |
-| `schema.sql` | Base de datos completa con seguridad (RLS) |
-| `confirmar-pago.ts` | Webhook para confirmar pagos automáticamente |
-| `saveday-demo.html` | Todo en un solo archivo (se genera con `python3 build-demo.py`) |
+| `index.html`, `styles.css`, `app.js` | Interfaz (aplicación web de una página) |
+| `config.js` | Claves públicas y parámetros (comisión, recargas, metas, horarios) |
+| `api-demo.js` | Modo demo: misma interfaz que la real, con datos en el navegador |
+| `api-supabase.js` | Conexión real a Supabase (se activa al poner las claves en `config.js`) |
+| `correos.js` | Plantillas de correo y del resumen PDF (las usan la app y la función de correo) |
+| `schema.sql` | Base de datos completa: tablas, seguridad por fila (RLS), funciones y triggers |
+| `enviar-correo.ts`, `confirmar-pago.ts`, `aviso-pago.ts`, `cobrar-yape.ts` | Funciones del servidor (Supabase Edge Functions) |
+| `correos-auth/` | Plantillas para los correos de Supabase Auth |
+| `verificador.py`, `verificador_cul.py` | Verificador de identidad y del CUL (Docker) |
+| `android-*.java`, `android-build.sh`, `android.yml` | App de Android y su compilación |
+| `saveday-demo.html` | Todo en un solo archivo (`python3 build-demo.py`) |
 
-## Qué tiene
+## Poner en producción
 
-- **Inicio:** buscador, personas en línea (historias), categorías, filtros rápidos y "Top de la semana".
-- **Descubrir:** tarjetas para deslizar (derecha guarda, izquierda pasa).
-- **Perfil:** nivel, insignias, estadísticas, extras con precio, disponibilidad, límites, verificación y reseñas con etiquetas.
-- **Contacto bloqueado:** se ve con 1 crédito del plan; luego botón directo a WhatsApp.
-- **Planes:** 1 contacto (S/ 5), Básico 5 (S/ 19.90/mes), Plus 15 (S/ 39.90/mes), Pro 40 (S/ 79.90/mes). Para proveedores: Boost 24 h (S/ 9.90) y Destacado 7 días (S/ 15).
-- **Niveles:** Nuevo → Confiable → Destacado → Oro, según reseñas, nota, "responde rápido" y reportes. Oro requiere revisión del equipo y CUL vigente.
-- **Reputación del cliente:** quien ofrece califica al cliente; con nota menor a 3.5 no puede contactar en Compañía.
-- **Cita segura:** temporizador, aviso a un contacto de confianza, llamada falsa y SOS.
-- **Verificación:** DNI, selfie con prueba de vida y Certificado Único Laboral (validar en empleosperu.gob.pe con número + DNI).
-- **Panel admin:** confirma pagos de Yape/Plin y aprueba identidades.
-
-## Activar la base real
-
-1. Crea un proyecto en https://supabase.com.
-2. SQL Editor → pega `schema.sql` → Run.
-3. Authentication → activa Email (y Google si quieres). En URL Configuration pon `https://itzelysium.github.io/saveday/`.
-4. Project Settings → API: copia `Project URL` y `anon public key` en `config.js`.
-5. Regístrate en la app y hazte admin:
+1. Crea un proyecto en [Supabase](https://supabase.com) (plan Pro) y ejecuta `schema.sql` en el SQL Editor.
+2. Authentication: activa "Confirm email", pega las plantillas de `correos-auth/`, configura SMTP con [Resend](https://resend.com) y un dominio propio (SPF, DKIM, DMARC), activa CAPTCHA (Cloudflare Turnstile) y la protección de contraseñas filtradas.
+3. Copia `Project URL` y `anon key` en `config.js` (y la site key de Turnstile si la usas). **Nunca** pongas la `service_role key` en el navegador.
+4. Despliega las funciones (`supabase functions deploy enviar-correo --no-verify-jwt`, etc.) con sus secretos.
+5. Programa con pg_cron: `recordatorios()` y `cerrar_citas_vencidas()` cada hora; crea el Database Webhook de `correos_salida` hacia `enviar-correo`.
+6. Regístrate y hazte administrador:
    ```sql
    update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'TU_CORREO');
    ```
 
-Nunca pongas la `service_role key` en el navegador. La seguridad está en las políticas RLS: el contacto solo se lee si existe un desbloqueo, y el desbloqueo solo se crea con la función `unlock_contact()`, que descuenta un crédito.
+## Pruebas
+
+- Prueba de punta a punta (Playwright): 65 de 65 casos correctos en la versión 29.
+- Reglas de la base de datos probadas en PostgreSQL 16.
 
 ## Pendiente
 
-- Pasarela de pago (Culqi, Mercado Pago o Niubiz) y proveedor biométrico real.
-- Términos, privacidad (Ley 29733) y revisión legal de la categoría Compañía.
-- Cobro del servicio dentro de la app (largo plazo).
+Producción en Supabase, RUC y pasarela de pago, términos y privacidad revisados por la abogada, Libro de Reclamaciones, notificaciones push, pago dentro de la app con dinero retenido hasta terminar.
+
+© 2026 SaveDay · Lima, Perú

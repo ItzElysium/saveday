@@ -1096,4 +1096,33 @@
         citasCsv: DB.bookings.filter(b => enR(tsB(b), ini, fin)).map(b => ({ codigo: codCita(b), fecha: b.date, franja: b.slot, distrito: b.dist || '', servicio: (DB.services.find(x => x.id === b.serviceId) || {}).sub || '', monto: b.total, comision: b.fee || 0, estado: b.status })) }; }
   });
   // ==== /v15 demo ====
+
+  // ==== v16 demo: política de cancelación con plazo ====
+  const inicioCita = b => { const t = String(b.slot || ''); const m = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|m\b)?/i.exec(t); let h = m ? +m[1] : 12; const ap = (m && m[3]) || ((/(am|pm)/i.exec(t) || [])[1]) || '';
+    if (/pm/i.test(ap) && h < 12) h += 12; if (/am/i.test(ap) && h === 12) h = 0; const d = new Date(b.date + 'T00:00'); d.setHours(h, m && m[2] ? +m[2] : 0, 0, 0); return d.getTime(); };
+  const politica = (b, quien) => { const horas = (inicioCita(b) - Date.now()) / 36e5; const confirmada = ['confirmada', 'en_camino', 'llego'].includes(b.status);
+    if (!confirmada) return { horas, nivel: 'libre', texto: 'La cita aún no está confirmada: puedes cancelar sin consecuencias.' };
+    if (horas >= 24) return { horas, nivel: 'libre', texto: 'Faltan más de 24 horas: cancelar no tiene costo.' + (quien === 'proveedor' ? ' Te devolvemos la comisión retenida.' : '') };
+    const muy = horas < 2 || ['en_camino', 'llego'].includes(b.status);
+    return quien === 'proveedor' ? { horas, nivel: muy ? 'grave' : 'tardia', texto: `Faltan menos de ${muy ? '2' : '24'} horas: la comisión retenida (${'S/ ' + (b.fee || 0).toFixed(2)}) no se devuelve y bajarás en las búsquedas por 7 días.` }
+      : { horas, nivel: muy ? 'grave' : 'tardia', texto: `Faltan menos de ${muy ? '2' : '24'} horas: queda como cancelación tardía. Con 3 en 90 días no podrás agendar por 7 días.` }; };
+  const _cancelBooking16 = API.cancelBooking, _createBooking16 = API.createBooking, _resolveClaim16 = API.resolveClaim, _listServices16 = API.listServices;
+  Object.assign(window.API, {
+    async cancelPolicy(id) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b) return null; return politica(b, u.id === b.providerId ? 'proveedor' : 'cliente'); },
+    async cancelBooking(id, motivo) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b) return; const quien = u.id === b.providerId ? 'proveedor' : 'cliente'; const pol = politica(b, quien); const fee = b.fee || 0, tenia = b.feeStatus === 'retenida';
+      await _cancelBooking16(id, motivo);
+      if (pol.nivel !== 'libre') { b.cancelTardia = pol.nivel;
+        if (quien === 'proveedor') { if (tenia && fee) { mover(b.providerId, -fee, 'Penalidad por cancelación tardía', 'cobro'); b.feeStatus = 'penalidad'; } (DB.castigo ||= {})[u.id] = Date.now() + 7 * 864e5; }
+        else { const L = ((DB.tardias ||= {})[u.id] ||= []).filter(t => Date.now() - t < 90 * 864e5); L.push(Date.now()); DB.tardias[u.id] = L; if (L.length >= 3) { (DB.bloqueoAgenda ||= {})[u.id] = Date.now() + 7 * 864e5; notificar(u.id, { icon: 'shield', title: 'No podrás agendar por 7 días', text: '3 cancelaciones tardías en 90 días' }); } }
+        save(); }
+      return pol; },
+    async createBooking(bk) { const u = need(); const h = (DB.bloqueoAgenda || {})[u.id]; if (h && h > Date.now()) throw new Error(`Por cancelaciones tardías no puedes agendar hasta el ${new Date(h).toLocaleDateString('es-PE')}.`); return _createBooking16(bk); },
+    async resolveClaim(id, favor, nota, o) { const r = (DB.reclamos || []).find(x => x.id === id); const b = r && DB.bookings.find(x => x.id === r.bookingId); const fee = b && b.fee, tenia = b && ['retenida', 'cobrada'].includes(b.feeStatus);
+      await _resolveClaim16(id, favor, nota, o);
+      // No se presentó: la comisión no se devuelve al proveedor (penalidad) y cuenta como cancelación grave
+      if (r && b && favor === 'cliente' && r.motivo === 'no_vino' && tenia && fee) { mover(b.providerId, -fee, 'Penalidad por no presentarse', 'cobro'); b.feeStatus = 'penalidad'; (DB.castigo ||= {})[b.providerId] = Date.now() + 14 * 864e5; save(); } },
+    // Quien canceló tarde baja en los resultados por unos días
+    async listServices() { const L = await _listServices16(); const K = DB.castigo || {}; return L.map(s => K[s.providerId] > Date.now() ? { ...s, penalizado: true } : s); }
+  });
+  // ==== /v16 demo ====
 })();

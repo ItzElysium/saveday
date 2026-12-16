@@ -2560,3 +2560,93 @@ begin
     'reclamosPorTipo', (select coalesce(jsonb_object_agg(motivo, n), '{}') from (select motivo, count(*) n from reclamos where created_at >= p_desde and created_at < p_hasta group by 1) t)) into r;
   return r;
 end $$;
+
+-- =====================================================================
+-- v16 · Política de cancelación con plazo
+--   · Sin confirmar o con 24 h o más de anticipación: sin costo (se devuelve la comisión retenida).
+--   · Menos de 24 h: el proveedor pierde la comisión retenida y baja en las búsquedas 7 días;
+--     el cliente suma una cancelación tardía (3 en 90 días = 7 días sin poder agendar).
+--   · No presentarse (reclamo "no vino" a favor del cliente): el proveedor pierde la comisión y baja 14 días.
+-- =====================================================================
+alter table public.bookings drop constraint if exists bookings_fee_status_check;
+alter table public.bookings add constraint bookings_fee_status_check check (fee_status in ('retenida','cobrada','devuelta','penalidad'));
+alter table public.bookings add column if not exists cancel_tardia text check (cancel_tardia in ('tardia','grave'));
+alter table public.profiles add column if not exists penalizado_hasta timestamptz;
+alter table public.profiles add column if not exists sin_agendar_hasta timestamptz;
+-- Inicio de la franja ("3 – 5 pm" → 15:00; "11 am – 1 pm" → 11:00)
+create or replace function public.inicio_franja(p_slot text) returns time language plpgsql immutable as $$
+declare m text[]; h int; ap text;
+begin
+  m := regexp_match(coalesce(p_slot, ''), '(\d{1,2})(?::(\d{2}))?\s*(am|pm|m\M)?', 'i');
+  if m is null then return time '12:00'; end if;
+  h := m[1]::int; ap := lower(coalesce(m[3], (regexp_match(p_slot, '(am|pm)', 'i'))[1], ''));
+  if ap = 'pm' and h < 12 then h := h + 12; elsif ap = 'am' and h = 12 then h := 0; end if;
+  return make_time(h, coalesce(m[2], '0')::int, 0);
+end $$;
+drop function if exists public.cancelar_cita(uuid, text);
+create or replace function public.cancelar_cita(p_id uuid, p_motivo text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare b public.bookings; quien text; horas numeric; nivel text := 'libre'; n int;
+begin
+  select * into b from bookings where id = p_id for update;
+  if auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status in ('terminada','cancelada','rechazada') then raise exception 'La cita ya está cerrada'; end if;
+  if length(trim(coalesce(p_motivo, ''))) < 3 then raise exception 'Escribe el motivo de la cancelación'; end if;
+  quien := case when auth.uid() = b.provider_id then 'proveedor' else 'cliente' end;
+  horas := extract(epoch from ((b.date + inicio_franja(b.slot)) at time zone 'America/Lima') - now()) / 3600;
+  if b.status in ('confirmada','en_camino','llego') and horas < 24 then nivel := case when horas < 2 or b.status in ('en_camino','llego') then 'grave' else 'tardia' end; end if;
+  update bookings set status = 'cancelada', cancel_reason = ocultar_contacto(trim(p_motivo)), cancelled_by = quien, cancel_user = auth.uid(), cancel_tardia = nullif(nivel, 'libre'),
+    fee_status = case when fee_status = 'retenida' then case when nivel <> 'libre' and quien = 'proveedor' then 'penalidad' else 'devuelta' end else fee_status end where id = p_id;
+  if b.fee_status = 'retenida' then
+    update wallets set retenido = greatest(0, retenido - b.fee) where user_id = b.provider_id;
+    if nivel = 'libre' or quien = 'cliente' then perform mover_saldo(b.provider_id, b.fee, 'devolucion', 'Devolución de retención · cita cancelada', b.id);
+    else insert into wallet_movements (user_id, monto, tipo, txt, booking_id) values (b.provider_id, 0, 'cobro', 'Penalidad por cancelación tardía S/ ' || b.fee, b.id); end if;
+  end if;
+  perform set_config('saveday.sys', '1', true);
+  if nivel <> 'libre' and quien = 'proveedor' then update profiles set penalizado_hasta = now() + interval '7 days' where id = b.provider_id; end if;
+  if nivel <> 'libre' and quien = 'cliente' then
+    select count(*) into n from bookings where cancel_user = b.client_id and cancel_tardia is not null and created_at > now() - interval '90 days';
+    if n >= 3 then update profiles set sin_agendar_hasta = now() + interval '7 days' where id = b.client_id;
+      insert into notifications (user_id, icon, title, body) values (b.client_id, 'shield', 'No podrás agendar por 7 días', '3 cancelaciones tardías en 90 días'); end if;
+  end if;
+  perform set_config('saveday.sys', '', true);
+  perform aviso_cita(b, 'Cita cancelada por ' || case quien when 'proveedor' then 'quien ofrece el servicio' else 'el cliente' end || case when nivel <> 'libre' then ' (tardía)' else '' end || '. Motivo: ' || ocultar_contacto(trim(p_motivo)));
+  insert into notifications (user_id, icon, title, body, chat_id) values (case when quien = 'proveedor' then b.client_id else b.provider_id end, 'x', 'Cita cancelada', ocultar_contacto(trim(p_motivo)), b.conversation_id);
+  return jsonb_build_object('nivel', nivel, 'horas', round(horas, 1));
+end $$;
+-- Quien tiene castigo para agendar no puede crear citas
+create or replace function public.puede_agendar() returns trigger language plpgsql security definer set search_path = public as $$
+declare h timestamptz;
+begin
+  select sin_agendar_hasta into h from profiles where id = new.client_id;
+  if h is not null and h > now() then raise exception 'Por cancelaciones tardías no puedes agendar hasta el %', to_char(h at time zone 'America/Lima', 'DD/MM/YYYY'); end if;
+  return new;
+end $$;
+drop trigger if exists t_puede_agendar on public.bookings;
+create trigger t_puede_agendar before insert on public.bookings for each row execute function public.puede_agendar();
+-- No presentarse: al resolver "no vino" a favor del cliente, la comisión queda como penalidad
+create or replace function public.penalidad_no_vino() returns trigger language plpgsql security definer set search_path = public as $$
+declare b public.bookings;
+begin
+  if new.estado = 'a_favor_cliente' and old.estado = 'abierto' and new.motivo = 'no_vino' then
+    select * into b from bookings where id = new.booking_id;
+    if b.fee_status = 'devuelta' and b.fee > 0 then
+      perform mover_saldo(b.provider_id, -b.fee, 'cobro', 'Penalidad por no presentarse', b.id);
+      update bookings set fee_status = 'penalidad' where id = b.id;
+    end if;
+    perform set_config('saveday.sys', '1', true); update profiles set penalizado_hasta = now() + interval '14 days' where id = b.provider_id; perform set_config('saveday.sys', '', true);
+  end if;
+  return null;
+end $$;
+drop trigger if exists t_penalidad_no_vino on public.reclamos;
+create trigger t_penalidad_no_vino after update of estado on public.reclamos for each row execute function public.penalidad_no_vino();
+-- El usuario no puede quitarse los castigos
+create or replace function public.guard_profile() returns trigger language plpgsql as $$
+begin
+  if current_setting('saveday.sys', true) = '1' or auth.uid() is null or auth.role() = 'service_role' or public.is_admin() then return new; end if;
+  if new.role = 'admin' and old.role <> 'admin' then new.role := old.role; end if;
+  new.is_verified := old.is_verified; new.oro_aprobado := old.oro_aprobado; new.formacion_verificada := old.formacion_verificada;
+  new.dni_ult := old.dni_ult; new.suspended := old.suspended; new.motivo_suspension := old.motivo_suspension;
+  new.tipo_cuenta := old.tipo_cuenta; new.advertencias := old.advertencias; new.eliminada_at := old.eliminada_at;
+  new.penalizado_hasta := old.penalizado_hasta; new.sin_agendar_hasta := old.sin_agendar_hasta;
+  return new;
+end $$;

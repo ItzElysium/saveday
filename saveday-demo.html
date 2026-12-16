@@ -959,6 +959,14 @@ details.zonas .lbl{display:block;margin-top:10px;font-weight:800;font-size:13px}
 .kpis.admk .kpi small.ok-t,.kpis.admk .kpi small.bad-t{font-weight:700}
 .recl>.row:first-child{flex-wrap:wrap;gap:10px}.recl>.row:first-child>div{flex:1 1 240px;min-width:0}.recl>.row:first-child>.btn{flex:none}
 
+/* v16: política de cancelación */
+.politica{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px;background:var(--sunk)}
+.politica svg{flex:none;width:18px;height:18px;margin-top:1px}
+.politica.libre{background:color-mix(in srgb,var(--ok) 12%,var(--surface));color:var(--fg)}.politica.libre svg{color:var(--ok)}
+.politica.tardia{background:color-mix(in srgb,var(--warn) 16%,var(--surface))}.politica.tardia svg{color:var(--warn)}
+.politica.grave{background:color-mix(in srgb,var(--bad) 14%,var(--surface))}.politica.grave svg{color:var(--bad)}
+.pol-lista{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -2509,6 +2517,35 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
         citasCsv: DB.bookings.filter(b => enR(tsB(b), ini, fin)).map(b => ({ codigo: codCita(b), fecha: b.date, franja: b.slot, distrito: b.dist || '', servicio: (DB.services.find(x => x.id === b.serviceId) || {}).sub || '', monto: b.total, comision: b.fee || 0, estado: b.status })) }; }
   });
   // ==== /v15 demo ====
+
+  // ==== v16 demo: política de cancelación con plazo ====
+  const inicioCita = b => { const t = String(b.slot || ''); const m = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|m\b)?/i.exec(t); let h = m ? +m[1] : 12; const ap = (m && m[3]) || ((/(am|pm)/i.exec(t) || [])[1]) || '';
+    if (/pm/i.test(ap) && h < 12) h += 12; if (/am/i.test(ap) && h === 12) h = 0; const d = new Date(b.date + 'T00:00'); d.setHours(h, m && m[2] ? +m[2] : 0, 0, 0); return d.getTime(); };
+  const politica = (b, quien) => { const horas = (inicioCita(b) - Date.now()) / 36e5; const confirmada = ['confirmada', 'en_camino', 'llego'].includes(b.status);
+    if (!confirmada) return { horas, nivel: 'libre', texto: 'La cita aún no está confirmada: puedes cancelar sin consecuencias.' };
+    if (horas >= 24) return { horas, nivel: 'libre', texto: 'Faltan más de 24 horas: cancelar no tiene costo.' + (quien === 'proveedor' ? ' Te devolvemos la comisión retenida.' : '') };
+    const muy = horas < 2 || ['en_camino', 'llego'].includes(b.status);
+    return quien === 'proveedor' ? { horas, nivel: muy ? 'grave' : 'tardia', texto: `Faltan menos de ${muy ? '2' : '24'} horas: la comisión retenida (${'S/ ' + (b.fee || 0).toFixed(2)}) no se devuelve y bajarás en las búsquedas por 7 días.` }
+      : { horas, nivel: muy ? 'grave' : 'tardia', texto: `Faltan menos de ${muy ? '2' : '24'} horas: queda como cancelación tardía. Con 3 en 90 días no podrás agendar por 7 días.` }; };
+  const _cancelBooking16 = API.cancelBooking, _createBooking16 = API.createBooking, _resolveClaim16 = API.resolveClaim, _listServices16 = API.listServices;
+  Object.assign(window.API, {
+    async cancelPolicy(id) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b) return null; return politica(b, u.id === b.providerId ? 'proveedor' : 'cliente'); },
+    async cancelBooking(id, motivo) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b) return; const quien = u.id === b.providerId ? 'proveedor' : 'cliente'; const pol = politica(b, quien); const fee = b.fee || 0, tenia = b.feeStatus === 'retenida';
+      await _cancelBooking16(id, motivo);
+      if (pol.nivel !== 'libre') { b.cancelTardia = pol.nivel;
+        if (quien === 'proveedor') { if (tenia && fee) { mover(b.providerId, -fee, 'Penalidad por cancelación tardía', 'cobro'); b.feeStatus = 'penalidad'; } (DB.castigo ||= {})[u.id] = Date.now() + 7 * 864e5; }
+        else { const L = ((DB.tardias ||= {})[u.id] ||= []).filter(t => Date.now() - t < 90 * 864e5); L.push(Date.now()); DB.tardias[u.id] = L; if (L.length >= 3) { (DB.bloqueoAgenda ||= {})[u.id] = Date.now() + 7 * 864e5; notificar(u.id, { icon: 'shield', title: 'No podrás agendar por 7 días', text: '3 cancelaciones tardías en 90 días' }); } }
+        save(); }
+      return pol; },
+    async createBooking(bk) { const u = need(); const h = (DB.bloqueoAgenda || {})[u.id]; if (h && h > Date.now()) throw new Error(`Por cancelaciones tardías no puedes agendar hasta el ${new Date(h).toLocaleDateString('es-PE')}.`); return _createBooking16(bk); },
+    async resolveClaim(id, favor, nota, o) { const r = (DB.reclamos || []).find(x => x.id === id); const b = r && DB.bookings.find(x => x.id === r.bookingId); const fee = b && b.fee, tenia = b && ['retenida', 'cobrada'].includes(b.feeStatus);
+      await _resolveClaim16(id, favor, nota, o);
+      // No se presentó: la comisión no se devuelve al proveedor (penalidad) y cuenta como cancelación grave
+      if (r && b && favor === 'cliente' && r.motivo === 'no_vino' && tenia && fee) { mover(b.providerId, -fee, 'Penalidad por no presentarse', 'cobro'); b.feeStatus = 'penalidad'; (DB.castigo ||= {})[b.providerId] = Date.now() + 14 * 864e5; save(); } },
+    // Quien canceló tarde baja en los resultados por unos días
+    async listServices() { const L = await _listServices16(); const K = DB.castigo || {}; return L.map(s => K[s.providerId] > Date.now() ? { ...s, penalizado: true } : s); }
+  });
+  // ==== /v16 demo ====
 })();
 
 // SaveDay · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.SAVEDAY_CONFIG.
@@ -2645,7 +2682,7 @@ function badgesOf(s){
   return b;
 }
 const bdg = ([i, t]) => `<span class="bdg">${I(i)}${esc(t)}</span>`;
-const score = s => (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10;
+const score = s => (s.penalizado ? -400 : 0) + (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10;
 
 // ---------------- Navegación ----------------
 async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); renderNav(); }
@@ -4441,7 +4478,7 @@ function cardCita(b, tr){
     <div class="cinfo"><span>${I('cal')} ${esc(fechaLarga(b.date))}</span><span>${I('clock')} ${esc(b.slot)}</span><span>${I('key')} ${soles(b.total)}</span>${b.dist?`<span>${I('pin')} ${esc(b.dist)}</span>`:''}</div>
     ${b.status !== 'cancelada' && b.status !== 'rechazada' ? `<ol class="pasos">${PASOS_CITA.map((p, k) => `<li class="${k < idx || b.status==='terminada' ? 'ok' : k === idx ? 'on' : ''}">${p[1]}</li>`).join('')}</ol>` : `<p class="note">${b.cancelReason ? `Motivo: ${esc(b.cancelReason)} · canceló ${b.cancelBy === 'proveedor' ? (yo ? 'tú' : 'quien ofrece el servicio') : (yo ? 'el cliente' : 'tú')}` : 'No se pudo atender.'}</p>`}
     ${tr ? seguimiento(b, tr) : ''}
-    ${yo && b.fee ? `<div class="fee">${I('key')} Comisión 7%: <b>${soles(b.fee)}</b> · ${({retenida:'retenida de tu saldo', cobrada:'cobrada', devuelta:'devuelta a tu saldo'})[b.feeStatus] || ''}</div>` : yo && b.status === 'pendiente' ? `<div class="fee">${I('key')} Al confirmar se retiene el 7%: <b>${soles(comision(b.total))}</b></div>` : ''}
+    ${yo && b.fee ? `<div class="fee">${I('key')} Comisión 7%: <b>${soles(b.fee)}</b> · ${({retenida:'retenida de tu saldo', cobrada:'cobrada', devuelta:'devuelta a tu saldo', penalidad:'cobrada como penalidad'})[b.feeStatus] || ''}</div>` : yo && b.status === 'pendiente' ? `<div class="fee">${I('key')} Al confirmar se retiene el 7%: <b>${soles(comision(b.total))}</b></div>` : ''}
     ${b.auto ? '<p class="note">Se cerró sola: pasaron 2 días sin que nadie la cerrara.</p>' : ''}
     ${b.reclamo ? `<div class="reclamo ${b.reclamo.estado}">${I('shield')}<span><b>${b.reclamo.estado === 'abierto' ? 'Reclamo abierto' : b.reclamo.estado === 'a_favor_cliente' ? 'Reclamo resuelto a favor del cliente' : 'Reclamo resuelto a favor de quien ofrece el servicio'}</b> · ${esc(CLAIM_TXT[b.reclamo.motivo] || '')}${b.reclamo.estado === 'abierto' ? '. La comisión queda congelada hasta que el equipo lo revise.' : ''}</span></div>` : ''}
     <details class="hist" data-hist="${b.id}" ${(S.histOpen||new Set()).has(b.id)?'open':''}><summary>Historial de la cita</summary><ol class="hlist"><li class="note">Cargando…</li></ol></details>
@@ -4519,15 +4556,16 @@ function cancelarCita(b, despues){
   openModal(`<div class="pad"><h2>Cancelar cita</h2><p class="note">${esc(fechaLarga(b.date))} · ${esc(b.slot)} con ${esc(b.other.name)}. Cuéntanos el motivo: lo verá la otra persona.</p>
     <div class="chips wrap">${M.map(m => `<button class="chip" data-mot="${esc(m)}">${esc(m)}</button>`).join('')}</div>
     <div class="field"><label for="cmot">Detalle del motivo</label><textarea id="cmot" rows="3" maxlength="200" placeholder="Escribe el motivo (obligatorio)"></textarea></div>
-    ${b.iAmProvider && b.feeStatus === 'retenida' ? `<div class="wz-res">${I('key')}<span>Te devolvemos los ${soles(b.fee)} retenidos a tu saldo.</span></div>` : ''}
-    <div class="wz-res">${I('shield')}<span>Registramos las cancelaciones de cada persona. Cancelar seguido baja tu posición en las búsquedas.</span></div>
+    <div class="politica" id="cpol"><span class="note">Revisando la política de cancelación…</span></div>
+    <details class="hist"><summary>Política de cancelación de SaveDay</summary><ul class="pol-lista"><li><b>Más de 24 h antes</b> o cita sin confirmar: sin costo.</li><li><b>Menos de 24 h:</b> el proveedor pierde la comisión retenida y baja en las búsquedas 7 días; el cliente suma una cancelación tardía.</li><li><b>3 cancelaciones tardías en 90 días:</b> el cliente no puede agendar por 7 días.</li><li><b>No presentarse:</b> se resuelve por reclamo; el proveedor pierde la comisión y baja 14 días.</li></ul></details>
     <div class="wz-foot"><button class="btn line" id="cno">Volver</button><button class="btn aji danger" id="csi">Cancelar cita</button></div></div>`);
   let pre = '';
+  if (API.cancelPolicy) API.cancelPolicy(b.id).then(pol => { const box = $('#cpol'); if (!box || !pol) return; box.className = 'politica ' + pol.nivel; box.innerHTML = `${I(pol.nivel === 'libre' ? 'check' : 'clock')}<span>${esc(pol.texto)}</span>`; }).catch(() => {});
   $$('[data-mot]').forEach(x => x.onclick = () => { pre = x.dataset.mot; $$('[data-mot]').forEach(y => y.setAttribute('aria-pressed', y === x)); if (!$('#cmot').value.trim() || $('#cmot').dataset.auto) { $('#cmot').value = pre === 'Otro motivo' ? '' : pre; $('#cmot').dataset.auto = 1; } });
   $('#cmot').oninput = () => { delete $('#cmot').dataset.auto; };
   $('#cno').onclick = close;
   $('#csi').onclick = run(async () => { const m = protegerTexto($('#cmot').value.trim()).texto; if (m.length < 3) return toast('Escribe el motivo de la cancelación');
-    await API.cancelBooking(b.id, m); close(); S.wallet = await API.wallet(); renderNav(); toast(b.iAmProvider && b.feeStatus === 'retenida' ? 'Cita cancelada. Te devolvimos la retención.' : 'Cita cancelada'); despues && despues(); });
+    const pol = await API.cancelBooking(b.id, m); close(); S.wallet = await API.wallet(); renderNav(); toast(pol && pol.nivel && pol.nivel !== 'libre' ? 'Cita cancelada como tardía.' : b.iAmProvider && b.feeStatus === 'retenida' ? 'Cita cancelada. Te devolvimos la retención.' : 'Cita cancelada'); despues && despues(); });
 }
 function calificarCita(b, despues){
   const TAGS = b.iAmProvider ? [['puntual','Puntual'],['respetuoso','Respetuoso'],['claro','Explicó bien'],['pago','Pagó a tiempo']] : [['puntual','Llegó puntual'],['rapido','Rápido'],['amable','Amable'],['igual','Igual a lo acordado']];
@@ -4749,7 +4787,7 @@ function resumenCita(b){ if (!b || !window.Correo) return;
   imprimirDoc(Correo.documento({ titulo: 'Resumen de cita', numero: 'SD-' + String(b.id).slice(-6).toUpperCase(),
     partes: [[b.iAmProvider ? 'Cliente' : 'Quién atiende', b.other ? b.other.name : ''], [b.iAmProvider ? 'Quién atiende' : 'Cliente', S.user.name]],
     filas: [['Servicio', (b.other && b.other.sub) || b.desc || ''], ['Detalle', b.desc || ''], ['Fecha', fechaLarga(b.date)], ['Hora', b.slot], ['Distrito', b.dist || ''], ['Monto acordado', soles(b.total)],
-      b.iAmProvider && b.fee ? ['Comisión SaveDay (7%)', soles(b.fee) + ' · ' + ({ retenida: 'retenida', cobrada: 'cobrada', devuelta: 'devuelta' }[b.feeStatus] || '')] : null, ['Estado', est]],
+      b.iAmProvider && b.fee ? ['Comisión SaveDay (7%)', soles(b.fee) + ' · ' + ({ retenida: 'retenida', cobrada: 'cobrada', devuelta: 'devuelta', penalidad: 'penalidad' }[b.feeStatus] || '')] : null, ['Estado', est]],
     nota: b.status === 'terminada' ? 'Servicio terminado' : 'Cita ' + est.toLowerCase() })); }
 // ---------- Ayuda y soporte: tickets ----------
 const TIPO_TK = { cuenta: 'Mi cuenta o acceso', pago: 'Pagos y saldo', cita: 'Una cita o un trabajo', seguridad: 'Seguridad o fraude', sugerencia: 'Sugerencia', otro: 'Otro tema' };

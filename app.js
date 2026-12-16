@@ -132,7 +132,7 @@ function badgesOf(s){
   return b;
 }
 const bdg = ([i, t]) => `<span class="bdg">${I(i)}${esc(t)}</span>`;
-const score = s => (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10;
+const score = s => (s.penalizado ? -400 : 0) + (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10;
 
 // ---------------- Navegación ----------------
 async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); renderNav(); }
@@ -1928,7 +1928,7 @@ function cardCita(b, tr){
     <div class="cinfo"><span>${I('cal')} ${esc(fechaLarga(b.date))}</span><span>${I('clock')} ${esc(b.slot)}</span><span>${I('key')} ${soles(b.total)}</span>${b.dist?`<span>${I('pin')} ${esc(b.dist)}</span>`:''}</div>
     ${b.status !== 'cancelada' && b.status !== 'rechazada' ? `<ol class="pasos">${PASOS_CITA.map((p, k) => `<li class="${k < idx || b.status==='terminada' ? 'ok' : k === idx ? 'on' : ''}">${p[1]}</li>`).join('')}</ol>` : `<p class="note">${b.cancelReason ? `Motivo: ${esc(b.cancelReason)} · canceló ${b.cancelBy === 'proveedor' ? (yo ? 'tú' : 'quien ofrece el servicio') : (yo ? 'el cliente' : 'tú')}` : 'No se pudo atender.'}</p>`}
     ${tr ? seguimiento(b, tr) : ''}
-    ${yo && b.fee ? `<div class="fee">${I('key')} Comisión 7%: <b>${soles(b.fee)}</b> · ${({retenida:'retenida de tu saldo', cobrada:'cobrada', devuelta:'devuelta a tu saldo'})[b.feeStatus] || ''}</div>` : yo && b.status === 'pendiente' ? `<div class="fee">${I('key')} Al confirmar se retiene el 7%: <b>${soles(comision(b.total))}</b></div>` : ''}
+    ${yo && b.fee ? `<div class="fee">${I('key')} Comisión 7%: <b>${soles(b.fee)}</b> · ${({retenida:'retenida de tu saldo', cobrada:'cobrada', devuelta:'devuelta a tu saldo', penalidad:'cobrada como penalidad'})[b.feeStatus] || ''}</div>` : yo && b.status === 'pendiente' ? `<div class="fee">${I('key')} Al confirmar se retiene el 7%: <b>${soles(comision(b.total))}</b></div>` : ''}
     ${b.auto ? '<p class="note">Se cerró sola: pasaron 2 días sin que nadie la cerrara.</p>' : ''}
     ${b.reclamo ? `<div class="reclamo ${b.reclamo.estado}">${I('shield')}<span><b>${b.reclamo.estado === 'abierto' ? 'Reclamo abierto' : b.reclamo.estado === 'a_favor_cliente' ? 'Reclamo resuelto a favor del cliente' : 'Reclamo resuelto a favor de quien ofrece el servicio'}</b> · ${esc(CLAIM_TXT[b.reclamo.motivo] || '')}${b.reclamo.estado === 'abierto' ? '. La comisión queda congelada hasta que el equipo lo revise.' : ''}</span></div>` : ''}
     <details class="hist" data-hist="${b.id}" ${(S.histOpen||new Set()).has(b.id)?'open':''}><summary>Historial de la cita</summary><ol class="hlist"><li class="note">Cargando…</li></ol></details>
@@ -2006,15 +2006,16 @@ function cancelarCita(b, despues){
   openModal(`<div class="pad"><h2>Cancelar cita</h2><p class="note">${esc(fechaLarga(b.date))} · ${esc(b.slot)} con ${esc(b.other.name)}. Cuéntanos el motivo: lo verá la otra persona.</p>
     <div class="chips wrap">${M.map(m => `<button class="chip" data-mot="${esc(m)}">${esc(m)}</button>`).join('')}</div>
     <div class="field"><label for="cmot">Detalle del motivo</label><textarea id="cmot" rows="3" maxlength="200" placeholder="Escribe el motivo (obligatorio)"></textarea></div>
-    ${b.iAmProvider && b.feeStatus === 'retenida' ? `<div class="wz-res">${I('key')}<span>Te devolvemos los ${soles(b.fee)} retenidos a tu saldo.</span></div>` : ''}
-    <div class="wz-res">${I('shield')}<span>Registramos las cancelaciones de cada persona. Cancelar seguido baja tu posición en las búsquedas.</span></div>
+    <div class="politica" id="cpol"><span class="note">Revisando la política de cancelación…</span></div>
+    <details class="hist"><summary>Política de cancelación de SaveDay</summary><ul class="pol-lista"><li><b>Más de 24 h antes</b> o cita sin confirmar: sin costo.</li><li><b>Menos de 24 h:</b> el proveedor pierde la comisión retenida y baja en las búsquedas 7 días; el cliente suma una cancelación tardía.</li><li><b>3 cancelaciones tardías en 90 días:</b> el cliente no puede agendar por 7 días.</li><li><b>No presentarse:</b> se resuelve por reclamo; el proveedor pierde la comisión y baja 14 días.</li></ul></details>
     <div class="wz-foot"><button class="btn line" id="cno">Volver</button><button class="btn aji danger" id="csi">Cancelar cita</button></div></div>`);
   let pre = '';
+  if (API.cancelPolicy) API.cancelPolicy(b.id).then(pol => { const box = $('#cpol'); if (!box || !pol) return; box.className = 'politica ' + pol.nivel; box.innerHTML = `${I(pol.nivel === 'libre' ? 'check' : 'clock')}<span>${esc(pol.texto)}</span>`; }).catch(() => {});
   $$('[data-mot]').forEach(x => x.onclick = () => { pre = x.dataset.mot; $$('[data-mot]').forEach(y => y.setAttribute('aria-pressed', y === x)); if (!$('#cmot').value.trim() || $('#cmot').dataset.auto) { $('#cmot').value = pre === 'Otro motivo' ? '' : pre; $('#cmot').dataset.auto = 1; } });
   $('#cmot').oninput = () => { delete $('#cmot').dataset.auto; };
   $('#cno').onclick = close;
   $('#csi').onclick = run(async () => { const m = protegerTexto($('#cmot').value.trim()).texto; if (m.length < 3) return toast('Escribe el motivo de la cancelación');
-    await API.cancelBooking(b.id, m); close(); S.wallet = await API.wallet(); renderNav(); toast(b.iAmProvider && b.feeStatus === 'retenida' ? 'Cita cancelada. Te devolvimos la retención.' : 'Cita cancelada'); despues && despues(); });
+    const pol = await API.cancelBooking(b.id, m); close(); S.wallet = await API.wallet(); renderNav(); toast(pol && pol.nivel && pol.nivel !== 'libre' ? 'Cita cancelada como tardía.' : b.iAmProvider && b.feeStatus === 'retenida' ? 'Cita cancelada. Te devolvimos la retención.' : 'Cita cancelada'); despues && despues(); });
 }
 function calificarCita(b, despues){
   const TAGS = b.iAmProvider ? [['puntual','Puntual'],['respetuoso','Respetuoso'],['claro','Explicó bien'],['pago','Pagó a tiempo']] : [['puntual','Llegó puntual'],['rapido','Rápido'],['amable','Amable'],['igual','Igual a lo acordado']];
@@ -2236,7 +2237,7 @@ function resumenCita(b){ if (!b || !window.Correo) return;
   imprimirDoc(Correo.documento({ titulo: 'Resumen de cita', numero: 'SD-' + String(b.id).slice(-6).toUpperCase(),
     partes: [[b.iAmProvider ? 'Cliente' : 'Quién atiende', b.other ? b.other.name : ''], [b.iAmProvider ? 'Quién atiende' : 'Cliente', S.user.name]],
     filas: [['Servicio', (b.other && b.other.sub) || b.desc || ''], ['Detalle', b.desc || ''], ['Fecha', fechaLarga(b.date)], ['Hora', b.slot], ['Distrito', b.dist || ''], ['Monto acordado', soles(b.total)],
-      b.iAmProvider && b.fee ? ['Comisión SaveDay (7%)', soles(b.fee) + ' · ' + ({ retenida: 'retenida', cobrada: 'cobrada', devuelta: 'devuelta' }[b.feeStatus] || '')] : null, ['Estado', est]],
+      b.iAmProvider && b.fee ? ['Comisión SaveDay (7%)', soles(b.fee) + ' · ' + ({ retenida: 'retenida', cobrada: 'cobrada', devuelta: 'devuelta', penalidad: 'penalidad' }[b.feeStatus] || '')] : null, ['Estado', est]],
     nota: b.status === 'terminada' ? 'Servicio terminado' : 'Cita ' + est.toLowerCase() })); }
 // ---------- Ayuda y soporte: tickets ----------
 const TIPO_TK = { cuenta: 'Mi cuenta o acceso', pago: 'Pagos y saldo', cita: 'Una cita o un trabajo', seguridad: 'Seguridad o fraude', sugerencia: 'Sugerencia', otro: 'Otro tema' };

@@ -68,7 +68,7 @@
 
     async listServices() {
       const [rows, stats] = await Promise.all([
-        sb.from('services').select('*, p:profiles!services_provider_id_fkey(full_name,gender,birth_year,avatar_seed,is_verified,last_seen,formacion,formacion_detalle,formacion_verificada)').then(ok),
+        sb.from('services').select('*, p:profiles!services_provider_id_fkey(full_name,gender,birth_year,avatar_seed,is_verified,last_seen,formacion,formacion_detalle,formacion_verificada,penalizado_hasta)').then(ok),
         sb.from('provider_stats').select('*').then(ok)
       ]);
       const st = Object.fromEntries(stats.map(s => [s.provider_id, s]));
@@ -82,7 +82,7 @@
           video: s.video_path ? sb.storage.from('videos').getPublicUrl(s.video_path).data.publicUrl : null,
           views: s.views, active: s.is_active, featured: s.featured_until && new Date(s.featured_until) > now, boosted: s.boosted_until && new Date(s.boosted_until) > now,
           name: s.p.full_name, formacion: s.p.formacion || 'independiente', formacionDet: s.p.formacion_detalle || '', formacionOk: !!s.p.formacion_verificada, g: s.p.gender, age: age(s.p.birth_year), seed: s.p.avatar_seed, verified: s.p.is_verified,
-          online: now - new Date(s.p.last_seen) < 10 * 60e3, respMin: null,
+          online: now - new Date(s.p.last_seen) < 10 * 60e3, penalizado: !!(s.p.penalizado_hasta && new Date(s.p.penalizado_hasta) > now), respMin: null,
           n: x.n || 0, rating: +x.rating || 0, tags: { rapido: x.rapido || 0, puntual: x.puntual || 0, amable: x.amable || 0, igual: x.igual || 0 },
           reportes: x.reportes || 0, culVence: x.cul_vence, oro: x.oro_aprobado, created: s.created_at.slice(0, 10)
         };
@@ -518,5 +518,16 @@
       const citas = ok(await sb.from('bookings').select('id, date, slot, district, total, fee, status').gte('created_at', a.toISOString()).lt('created_at', z.toISOString()).limit(2000));
       return { periodo: p, dias, actual: fix(m.actual), anterior: fix(m.anterior), serie: m.serie.map(x => ({ ...x, t: Date.parse(x.t) })), topCats: m.topCats, topDist: m.topDist, reclamosPorTipo: m.reclamosPorTipo,
         citasCsv: citas.map(b => ({ codigo: 'SD-' + b.id.replace(/-/g, '').slice(-6).toUpperCase(), fecha: b.date, franja: b.slot, distrito: b.district || '', monto: b.total, comision: b.fee || 0, estado: b.status })) }; }
+  });
+
+  // ---- v16: política de cancelación ----
+  Object.assign(window.API, {
+    async cancelPolicy(id) { const u = await me(); const b = ok(await sb.from('bookings').select('date, slot, status, fee, provider_id').eq('id', id).single());
+      const m = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i.exec(b.slot || ''); let h = m ? +m[1] : 12; const ap = (m && m[3]) || ((/(am|pm)/i.exec(b.slot || '') || [])[1]) || ''; if (/pm/i.test(ap) && h < 12) h += 12;
+      const horas = (new Date(b.date + 'T' + String(h).padStart(2, '0') + ':' + (m && m[2] || '00') + ':00-05:00') - Date.now()) / 36e5; const prov = b.provider_id === u.id;
+      if (!['confirmada', 'en_camino', 'llego'].includes(b.status) || horas >= 24) return { horas, nivel: 'libre', texto: 'Cancelar no tiene costo.' };
+      const muy = horas < 2 || b.status !== 'confirmada';
+      return { horas, nivel: muy ? 'grave' : 'tardia', texto: prov ? `Faltan menos de ${muy ? 2 : 24} horas: la comisión retenida no se devuelve y bajarás en las búsquedas por 7 días.` : `Faltan menos de ${muy ? 2 : 24} horas: queda como cancelación tardía. Con 3 en 90 días no podrás agendar por 7 días.` }; },
+    async cancelBooking(id, motivo) { return ok(await sb.rpc('cancelar_cita', { p_id: id, p_motivo: motivo })); }
   });
 })();

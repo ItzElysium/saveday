@@ -953,3 +953,11 @@ details.zonas .lbl{display:block;margin-top:10px;font-weight:800;font-size:13px}
 .fun i{display:block;height:10px;border-radius:6px;background:var(--aji);min-width:4px}
 .kpis.admk .kpi small.ok-t,.kpis.admk .kpi small.bad-t{font-weight:700}
 .recl>.row:first-child{flex-wrap:wrap;gap:10px}.recl>.row:first-child>div{flex:1 1 240px;min-width:0}.recl>.row:first-child>.btn{flex:none}
+
+/* v16: política de cancelación */
+.politica{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px;background:var(--sunk)}
+.politica svg{flex:none;width:18px;height:18px;margin-top:1px}
+.politica.libre{background:color-mix(in srgb,var(--ok) 12%,var(--surface));color:var(--fg)}.politica.libre svg{color:var(--ok)}
+.politica.tardia{background:color-mix(in srgb,var(--warn) 16%,var(--surface))}.politica.tardia svg{color:var(--warn)}
+.politica.grave{background:color-mix(in srgb,var(--bad) 14%,var(--surface))}.politica.grave svg{color:var(--bad)}
+.pol-lista{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
