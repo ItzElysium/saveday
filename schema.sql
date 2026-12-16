@@ -1658,3 +1658,11 @@ drop policy if exists "reseñar si desbloqueé" on public.reviews;
 drop policy if exists "calificar a mi cliente" on public.client_reviews;
 create policy "reseñar mi cita" on public.reviews for insert with check (auth.uid() = author_id and booking_id is not null);
 create policy "calificar a mi cliente por la cita" on public.client_reviews for insert with check (auth.uid() = provider_id and booking_id is not null);
+-- Relaciones que existían sin clave foránea
+alter table public.conversations drop constraint if exists conversations_need_fk;
+alter table public.conversations add constraint conversations_need_fk foreign key (need_id) references public.needs(id) on delete set null;
+alter table public.notifications drop constraint if exists notifications_chat_fk;
+alter table public.notifications add constraint notifications_chat_fk foreign key (chat_id) references public.conversations(id) on delete set null;
+alter table public.bookings drop constraint if exists bookings_cancel_user_fk;
+alter table public.bookings add constraint bookings_cancel_user_fk foreign key (cancel_user) references public.profiles(id) on delete set null;
+alter table public.messages add column if not exists booking_id uuid references public.bookings(id) on delete set null;
