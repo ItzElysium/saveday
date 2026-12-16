@@ -896,6 +896,42 @@ details.zonas .lbl{display:block;margin-top:10px;font-weight:800;font-size:13px}
 .row.wrap{flex-wrap:wrap}
 .chips.sm{padding:0}.chips.sm .chip{padding:5px 10px;font-size:12.5px}
 
+/* ===== v14: cuentas seguras, soporte, panel de control, buscador de dirección ===== */
+.pwd{display:flex;gap:6px;align-items:center}.pwd input{flex:1}
+.fuerza{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}
+.fuerza i{display:block;flex:none;width:72px;height:6px;border-radius:9px;background:var(--sunk);position:relative;overflow:hidden}
+.fuerza i::after{content:"";position:absolute;inset:0;width:0;background:var(--bad);transition:width .2s}
+.fuerza[data-n="2"] i::after{width:50%;background:var(--warn,#E0A800)}.fuerza[data-n="3"] i::after{width:75%;background:var(--ok)}.fuerza[data-n="4"] i::after{width:100%;background:var(--ok)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);margin:4px 0 12px}.check input{margin-top:3px;width:18px;height:18px;flex:none}
+.check a{color:var(--fg)}
+.codigo-in{font:800 26px/1 ui-monospace,Menlo,monospace!important;letter-spacing:10px;text-align:center}
+.ic-round.grande{width:64px;height:64px}.ic-round.grande svg{width:30px;height:30px}
+.aviso-correo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,var(--aji) 18%,var(--surface));border:1px solid color-mix(in srgb,var(--aji) 50%,var(--line));border-radius:14px;padding:10px 14px;margin:12px auto 0;max-width:1180px;font-size:14px}
+.aviso-correo>svg{width:20px;height:20px;flex:none}.aviso-correo span{flex:1 1 220px}
+.seglist{display:flex;flex-direction:column;gap:8px}
+.segitem{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.segitem>svg{flex:none;width:22px;height:22px;color:var(--muted)}.segitem.ok>svg{color:var(--ok)}.segitem.warn>svg{color:var(--bad)}
+.segitem div{flex:1;display:flex;flex-direction:column;min-width:0}.segitem span{font-size:12.5px;color:var(--muted)}
+.mailframe{width:100%;height:560px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:14px}
+.printframe{position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0}
+.tkhead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin:10px 0}
+.tkmsgs{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.bub.equipo{border-left:3px solid var(--aji)}
+.admtabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:16px}
+.admtabs button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+.admtabs button svg{width:16px;height:16px}.admtabs button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.kpis.admk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.kpis.admk .kpi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:16px;padding:14px;cursor:pointer;font:inherit}
+.kpis.admk .kpi b{font-size:24px;font-family:var(--font-display)}.kpis.admk .kpi span{font-size:13px;color:var(--muted)}.kpis.admk .kpi small{font-size:12px;color:var(--muted)}
+.kpis.admk .ic-round{width:34px;height:34px}.kpis.admk .ic-round svg{width:18px;height:18px}
+.tabla-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+.tabla{width:100%;border-collapse:collapse;font-size:13.5px}.tabla th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tabla td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}.tabla tr:last-child td{border-bottom:0}.tabla tr.susp td{opacity:.55}
+.mbusca{display:flex;gap:6px;margin-top:8px}.mbusca input{flex:1;min-width:0}
+.mres{display:flex;flex-direction:column;gap:4px;margin-top:6px}.mres:empty{display:none}
+.mopt{display:flex;gap:8px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
+.mopt svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--muted)}.mopt:hover{border-color:var(--fg)}
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -926,6 +962,7 @@ window.SAVEDAY_CONFIG = {
   // Ingresar con Google: pega aquí el "ID de cliente" de OAuth (tipo Aplicación web) de Google Cloud.
   // Orígenes autorizados: https://itzelysium.github.io  (y el dominio de SaveDay cuando lo tengan).
   // Con Supabase, activa también Google en Authentication › Providers con el mismo ID de cliente.
+  TURNSTILE_SITE_KEY: '',   // Cloudflare Turnstile (gratis): frena registros automáticos. Vacío = sin captcha
   GOOGLE_CLIENT_ID: '833925362362-uhapup6a7memu82spaur44tukr4gqb5m.apps.googleusercontent.com',
 
   // Planes para clientes: cantidad de contactos que pueden ver (deben coincidir con la tabla "plans")
@@ -1233,6 +1270,95 @@ window.SAVEDAY_CONFIG = {
   window.BIO = { getHuman, ocrDNI, rostroDeFoto, escaneoEnVivo, similarity, decidir, camaraDisponible };
 })();
 
+// SaveDay · plantillas de correo y de resumen en PDF (las usa la app, el demo y, copiadas, la función enviar-correo)
+(function () {
+  const AMA = '#FFD952', NEG = '#131416', GRI = '#6B6B6B', FON = '#F6F3EE', LIN = '#E7E2D9';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const soles = n => 'S/ ' + Number(n || 0).toFixed(2).replace(/\.00$/, '');
+  const URL_APP = 'https://itzelysium.github.io/saveday/';
+
+  const marca = (alto = 30) => `<span style="display:inline-block;background:${NEG};color:${AMA};font:800 ${Math.round(alto * .7)}px/1 'League Spartan',Arial,sans-serif;letter-spacing:-.5px;padding:${Math.round(alto * .2)}px ${Math.round(alto * .35)}px;border-radius:8px">SaveDay</span>`;
+  const filas = items => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:16px 0;border:1px solid ${LIN};border-radius:10px">
+    ${items.filter(x => x && x[1] != null && x[1] !== '').map(([k, v], i) => `<tr><td style="padding:10px 14px;font:13px Arial,sans-serif;color:${GRI};${i ? `border-top:1px solid ${LIN};` : ''}width:40%">${esc(k)}</td><td style="padding:10px 14px;font:600 14px Arial,sans-serif;color:${NEG};${i ? `border-top:1px solid ${LIN};` : ''}">${v}</td></tr>`).join('')}</table>`;
+  const boton = (txt, href) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:${AMA};border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:13px 26px;font:700 15px Arial,sans-serif;color:${NEG};text-decoration:none">${esc(txt)}</a></td></tr></table>`;
+  const codigo = c => `<div style="margin:18px 0;text-align:center"><span style="display:inline-block;font:800 32px/1 'Courier New',monospace;letter-spacing:10px;background:${FON};border:2px dashed ${NEG};border-radius:12px;padding:16px 22px;color:${NEG}">${esc(c)}</span></div>`;
+  const p = t => `<p style="margin:0 0 12px;font:15px/1.55 Arial,sans-serif;color:${NEG}">${t}</p>`;
+  const nota = t => `<p style="margin:12px 0 0;font:12.5px/1.5 Arial,sans-serif;color:${GRI}">${t}</p>`;
+
+  function marco({ asunto, previa, titulo, cuerpo }) {
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(asunto)}</title></head>
+<body style="margin:0;background:${FON}"><span style="display:none;max-height:0;overflow:hidden">${esc(previa || '')}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FON}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid ${LIN}">
+<tr><td style="background:${AMA};padding:20px 28px">${marca(30)}</td></tr>
+<tr><td style="padding:28px">
+<h1 style="margin:0 0 14px;font:800 24px/1.2 'League Spartan',Arial,sans-serif;color:${NEG}">${titulo}</h1>
+${cuerpo}
+</td></tr>
+<tr><td style="padding:18px 28px;background:${FON};border-top:1px solid ${LIN};font:12px/1.5 Arial,sans-serif;color:${GRI}">
+Coordina todo por el chat de SaveDay: así tu cita y tu pago quedan protegidos. Nunca te pediremos tu contraseña ni códigos por teléfono.<br>
+SaveDay · Lima, Perú · <a href="${URL_APP}#reclamaciones" style="color:${GRI}">Libro de Reclamaciones</a> · Este correo se envió automáticamente, no respondas a esta dirección.
+</td></tr></table></td></tr></table></body></html>`;
+  }
+
+  const T = {
+    verificar: d => ({ asunto: `${d.codigo} es tu código para confirmar tu correo`, previa: 'Confirma tu correo para activar tu cuenta',
+      titulo: 'Confirma tu correo', cuerpo: p(`Hola ${esc(d.nombre)}, gracias por unirte a SaveDay. Escribe este código en la app para activar tu cuenta:`) + codigo(d.codigo)
+        + (d.enlace ? p('O toca el botón desde este mismo celular:') + boton('Confirmar mi correo', d.enlace) : '') + nota('El código vence en 30 minutos. Si no creaste una cuenta, ignora este correo.') }),
+    recuperar: d => ({ asunto: 'Recupera tu cuenta de SaveDay', previa: 'Código para crear una nueva contraseña',
+      titulo: 'Crea una nueva contraseña', cuerpo: p(`Hola ${esc(d.nombre)}, recibimos un pedido para cambiar la contraseña de tu cuenta.`) + codigo(d.codigo)
+        + (d.enlace ? boton('Crear nueva contraseña', d.enlace) : '') + nota('El código vence en 15 minutos y sirve una sola vez. Si no fuiste tú, ignora este correo: tu contraseña no cambia.') }),
+    bienvenida: d => ({ asunto: '¡Tu cuenta de SaveDay está lista!', previa: 'Ya puedes pedir cotizaciones y agendar',
+      titulo: `¡Bienvenido, ${esc(d.nombre)}!`, cuerpo: p('Tu correo quedó confirmado. Ya puedes pedir cotizaciones gratis, comparar precios y agendar con personas verificadas.')
+        + (d.proveedor ? p('Como ofreces servicios, verifica tu identidad (DNI, selfie y Certificado Único Laboral) para aparecer en las búsquedas. Al aprobarse te regalamos S/ 10 de saldo.') : '') + boton('Abrir SaveDay', URL_APP) }),
+    cotizacion: d => ({ asunto: `${d.proveedor} te cotizó ${soles(d.monto)} · ${d.servicio}`, previa: 'Compárala con las demás y elige',
+      titulo: d.prev ? 'Te dieron un nuevo precio' : 'Recibiste una cotización', cuerpo: p(`Hola ${esc(d.nombre)}, ${esc(d.proveedor)} respondió a tu solicitud.`)
+        + filas([['Servicio', esc(d.servicio)], ['Precio', (d.prev ? `<s style="color:${GRI};font-weight:400">${soles(d.prev)}</s> ` : '') + soles(d.monto)], ['Incluye', esc(d.detalle || '')], ['Cuándo pediste', esc(d.cuando || '')]])
+        + boton('Comparar cotizaciones', URL_APP) + nota('Puedes aceptar, proponer otro precio o preguntar en el chat. No pagues nada fuera de SaveDay.') }),
+    cotizacion_elegida: d => ({ asunto: `¡${d.cliente} eligió tu cotización!`, previa: `${d.servicio} · ${soles(d.monto)}`,
+      titulo: '¡Te eligieron!', cuerpo: p(`Hola ${esc(d.nombre)}, ${esc(d.cliente)} eligió tu cotización. Coordinen la fecha en el chat.`)
+        + filas([['Servicio', esc(d.servicio)], ['Monto acordado', soles(d.monto)], ['Distrito', esc(d.distrito || '')]]) + boton('Ir al chat', URL_APP)
+        + nota('La ubicación exacta del servicio ya está en el chat. Al confirmar la cita se retiene el 7% de comisión de tu saldo.') }),
+    cita: d => { const T2 = { solicitada: ['Nueva cita por confirmar', 'Tienes una cita nueva'], confirmada: ['Cita confirmada', 'Tu cita está confirmada'], terminada: ['Trabajo terminado', 'Resumen de tu servicio'], cancelada: ['Cita cancelada', 'Se canceló una cita'] }[d.estado] || ['Cita', 'Cita'];
+      return { asunto: `${T2[0]} · ${d.servicio} · ${d.fecha}`, previa: `${d.fecha} · ${d.franja}`, titulo: T2[1],
+        cuerpo: p(`Hola ${esc(d.nombre)}, ${d.estado === 'solicitada' ? (d.soyProv ? `${esc(d.otro)} quiere agendar contigo. Confírmala en la app.` : `enviamos tu pedido a ${esc(d.otro)}. Te avisamos cuando la confirme.`) : d.estado === 'confirmada' ? `tu cita con ${esc(d.otro)} quedó confirmada.` : d.estado === 'terminada' ? `tu servicio con ${esc(d.otro)} terminó. ¡Gracias por usar SaveDay!` : `la cita con ${esc(d.otro)} se canceló${d.motivo ? ': ' + esc(d.motivo) : ''}.`}`)
+          + filas([['N.º de cita', esc(d.codigo)], ['Servicio', esc(d.servicio)], [d.soyProv ? 'Cliente' : 'Quién te atiende', esc(d.otro)], ['Fecha', esc(d.fecha)], ['Hora', esc(d.franja)], ['Distrito', esc(d.distrito || '')], ['Dirección', d.soyProv || !d.direccion ? null : esc(d.direccion)],
+            ['Monto acordado', soles(d.monto)], d.soyProv && d.comision ? ['Comisión SaveDay (7%)', soles(d.comision) + (d.estado === 'terminada' ? ' · cobrada' : d.estado === 'cancelada' ? ' · devuelta' : ' · retenida')] : null])
+          + boton(d.estado === 'terminada' ? 'Calificar el servicio' : 'Ver la cita', URL_APP)
+          + nota(d.estado === 'terminada' ? 'Tienes 72 horas para reportar un problema desde la cita. Adjuntamos el resumen en PDF desde la app (botón "Resumen PDF").' : 'Si algo cambia, avisa por el chat. Cancelar exige un motivo y queda registrado.') }; },
+    ticket: d => ({ asunto: `Ticket #${d.numero}: ${d.asunto}`, previa: d.estado === 'resuelto' ? 'Tu caso quedó resuelto' : 'Hay una respuesta del equipo',
+      titulo: d.estado === 'resuelto' ? 'Resolvimos tu caso' : d.nuevo ? 'Recibimos tu ticket' : 'Te respondimos',
+      cuerpo: p(`Hola ${esc(d.nombre)}, ${d.nuevo ? 'recibimos tu ticket y lo atenderemos en menos de 24 horas hábiles.' : 'el equipo de SaveDay respondió tu ticket:'}`)
+        + (d.mensaje ? `<blockquote style="margin:0 0 12px;padding:12px 16px;background:${FON};border-left:4px solid ${AMA};font:14px/1.5 Arial,sans-serif;color:${NEG}">${esc(d.mensaje)}</blockquote>` : '')
+        + filas([['Ticket', '#' + esc(d.numero)], ['Asunto', esc(d.asunto)], ['Estado', esc(d.estadoTxt || d.estado)]]) + boton('Ver mi ticket', URL_APP) }),
+    reclamo: d => ({ asunto: `Tu reclamo sobre ${d.servicio} fue resuelto`, previa: d.favor === 'cliente' ? 'Se resolvió a tu favor' : 'Revisa la resolución',
+      titulo: 'Reclamo resuelto', cuerpo: p(`Hola ${esc(d.nombre)}, el equipo revisó el reclamo de la cita ${esc(d.codigo)}.`) + filas([['Resultado', d.favor === 'cliente' ? 'A favor del cliente' : 'A favor de quien atendió'], ['Nota del equipo', esc(d.nota || '')]]) + boton('Ver la cita', URL_APP) })
+  };
+
+  function render(tipo, datos) { const f = T[tipo]; if (!f) throw new Error('Plantilla desconocida: ' + tipo); const r = f(datos || {}); return { asunto: r.asunto, html: marco(r) }; }
+
+  // Resumen membretado (se abre para imprimir o guardar como PDF)
+  function documento({ titulo, numero, filas: F, nota: N, partes }) {
+    const hoy = new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)} ${esc(numero)}</title>
+<style>@page{size:A4;margin:18mm}*{box-sizing:border-box}body{font:13px/1.5 Arial,sans-serif;color:${NEG};margin:0}
+.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid ${AMA};padding-bottom:14px}
+.hd small{color:${GRI};display:block;text-align:right}h1{font:800 22px 'League Spartan',Arial,sans-serif;margin:24px 0 4px}
+.sub{color:${GRI};margin:0 0 18px}table{width:100%;border-collapse:collapse}td{padding:9px 12px;border-bottom:1px solid ${LIN};vertical-align:top}
+td:first-child{color:${GRI};width:38%}td:last-child{font-weight:600}.partes{display:flex;gap:14px;margin:18px 0}.partes div{flex:1;background:${FON};border-radius:10px;padding:12px}
+.partes b{display:block;font-size:11px;color:${GRI};text-transform:uppercase;letter-spacing:.06em}.pie{margin-top:28px;padding-top:12px;border-top:1px solid ${LIN};color:${GRI};font-size:11px}
+.sello{display:inline-block;border:2px solid ${NEG};border-radius:8px;padding:4px 10px;font-weight:700;margin-top:14px}</style></head><body>
+<div class="hd">${marca(34)}<small>SaveDay · Lima, Perú<br>itzelysium.github.io/saveday<br>Emitido el ${esc(hoy)}</small></div>
+<h1>${esc(titulo)}</h1><p class="sub">N.º ${esc(numero)}</p>
+${partes ? `<div class="partes">${partes.map(([k, v]) => `<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div>` : ''}
+<table>${F.filter(x => x && x[1] != null && x[1] !== '').map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
+${N ? `<p class="sello">${esc(N)}</p>` : ''}
+<div class="pie">Documento informativo generado por SaveDay. No es un comprobante de pago electrónico (SUNAT). Los datos de contacto se comparten solo dentro de la app. Reclamos: Libro de Reclamaciones en la app.</div>
+</body></html>`;
+  }
+  window.Correo = { render, documento, soles };
+})();
+
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.SAVEDAY_CONFIG;
@@ -1461,7 +1587,7 @@ window.SAVEDAY_CONFIG = {
   const files = {};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)) } catch (e) {} };
   const me = () => DB.session && Object.values(DB.users).find(u => u.id === DB.session);
-  const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, g: u.g, age: u.age, seed: u.seed, photo: u.photo || null, google: !!u.google });
+  const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, g: u.g, age: u.age, seed: u.seed, photo: u.photo || null, google: !!u.google, emailOk: u.emailOk !== false, dni: u.dniUlt ? '•••••' + u.dniUlt : null, suspended: !!u.suspended });
   const need = () => { const u = me(); if (!u) throw new Error('Inicia sesión para continuar'); return u; };
   const wallet = id => { const w = (DB.wallets[id] ||= { credits: C.CONTACTOS_BIENVENIDA, plan: null }); if (w.saldo == null) { w.saldo = 0; w.retenido = 0; w.movs = []; } return w; };
   const mover = (id, monto, txt, tipo) => { const w = wallet(id); w.saldo = Math.round((w.saldo + monto) * 100) / 100; w.movs.unshift({ ts: Date.now(), monto, txt, tipo }); w.movs = w.movs.slice(0, 40); };
@@ -1562,7 +1688,7 @@ window.SAVEDAY_CONFIG = {
     file: (vid, k) => files[vid + k],
     async createService(s) {
       const u = need(); await wait();
-      if (!DB.services.some(x => x.providerId === u.id) && !wallet(u.id).bienvenida) { wallet(u.id).bienvenida = true; mover(u.id, C.SALDO_BIENVENIDA || 10, 'Saldo de bienvenida', 'bono'); }
+      if (!DB.services.some(x => x.providerId === u.id) && !wallet(u.id).bienvenida && u.emailOk !== false && (u.dniHash || !u.nuevo) && !((DB.bonoDni ||= {})[u.dniHash || u.id])) { wallet(u.id).bienvenida = true; DB.bonoDni[u.dniHash || u.id] = u.id; mover(u.id, C.SALDO_BIENVENIDA || 10, 'Saldo de bienvenida', 'bono'); }
       const v = DB.verifs.find(x => x.userId === u.id); const ok = !!v && v.status === 'aprobado';
       const row = { ...s, id: uid(), providerId: u.id, name: u.name, g: u.g, age: u.age, seed: u.seed, n: 0, rating: 0, tags: {}, reportes: 0,
         culVence: v && v.cul.fecha ? new Date(new Date(v.cul.fecha).getTime() + C.CUL_VIGENCIA_DIAS * 864e5).toISOString().slice(0, 10) : null,
@@ -2066,6 +2192,141 @@ window.SAVEDAY_CONFIG = {
       if (n && c && (n.lat != null || n.addr)) { pushMsg(c, n.clientId, 'location', null, { lat: n.lat, lng: n.lng, addr: n.addr || '', dist: n.dist }); save(); } }
   });
   // ==== /v13 demo ====
+
+  // ==== v14 demo: cuentas seguras, DNI único, recuperar clave, correos, tickets y panel de control ====
+  const hashDni = d => { let h = 2166136261; for (const ch of 'saveday|' + d) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return 'h' + (h >>> 0).toString(16); };
+  const dniValido = d => /^\d{8}$/.test(String(d || '').trim());
+  const claveFuerte = c => String(c || '').length >= 8 && /[a-zA-Z]/.test(c) && /\d/.test(c);
+  const codigo6 = () => String(Math.floor(100000 + Math.random() * 900000));
+  const dispositivo = () => { try { let d = localStorage.getItem('saveday.dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem('saveday.dev', d); } return d; } catch (e) { return 'd-sin-almacenamiento'; } };
+  const anotarDispositivo = u => { const d = dispositivo(); const L = ((DB.dispositivos ||= {})[d] ||= []); if (!L.includes(u.id)) L.push(u.id); };
+  const usuario = id => Object.values(DB.users).find(x => x.id === id);
+  const nombreDe = id => { const u = usuario(id); if (u) return u.name; const s = DB.services.find(x => x.providerId === id); return s ? s.name : 'Usuario'; };
+  const correoDe = id => { const u = usuario(id); return u ? u.email : null; };
+  // Bandeja de salida: en producción la función enviar-correo los manda con Resend; aquí se guardan para verlos
+  function enviarCorreo(destId, tipo, datos) { const to = typeof destId === 'string' && destId.includes('@') ? destId : correoDe(destId); if (!to || !window.Correo) return;
+    const r = window.Correo.render(tipo, { nombre: (nombreDe(destId) || '').split(' ')[0], ...datos });
+    (DB.correos ||= []).unshift({ id: uid(), to, userId: destId, tipo, asunto: r.asunto, html: r.html, ts: Date.now() }); DB.correos = DB.correos.slice(0, 120); }
+  const codCita = b => 'SD-' + String(b.id).slice(-6).toUpperCase();
+  const datosCita = (b, paraProv) => { const s = DB.services.find(x => x.id === b.serviceId) || {};
+    return { codigo: codCita(b), servicio: s.sub || 'Servicio', otro: paraProv ? nombreDe(b.clientId) : s.name, fecha: b.date, franja: b.slot, distrito: b.dist, monto: b.total, comision: b.fee || Math.round(b.total * (C.COMISION || .07) * 100) / 100, soyProv: paraProv, direccion: b.addr || null }; };
+  const _signIn = API.signIn, _createBooking = API.createBooking, _updateBooking = API.updateBooking, _finishBooking = API.finishBooking, _cancelBooking = API.cancelBooking,
+    _sendQuote = API.sendQuote, _chooseQuote2 = API.chooseQuote, _createNeed2 = API.createNeed, _quoteNeed = API.quoteNeed, _createService = API.createService, _resolveClaim = API.resolveClaim, _useReferral = API.useReferral, _sgt = API.signInGoogleToken;
+  const exigeCorreo = () => { const u = need(); if (u.suspended) throw new Error('Tu cuenta está suspendida. Escríbenos desde Ayuda y soporte.'); if (u.emailOk === false) throw new Error('Confirma tu correo para continuar. Revisa tu bandeja o reenvía el código desde tu perfil.'); return u; };
+  const exigeDni = u => { if (!u.dniHash && u.nuevo) throw new Error('Registra tu DNI en tu perfil para continuar.'); };
+  Object.assign(window.API, {
+    async signIn({ email, password }) { email = String(email || '').trim().toLowerCase();
+      const L = ((DB.intentos ||= {})[email] ||= { n: 0, hasta: 0 }); if (L.hasta > Date.now()) throw new Error(`Demasiados intentos. Espera ${Math.ceil((L.hasta - Date.now()) / 60000)} min o recupera tu contraseña.`);
+      try { const r = await _signIn({ email, password }); L.n = 0; const u = me(); if (u.suspended) { DB.session = null; save(); throw new Error('Esta cuenta está suspendida. Escríbenos a soporte.'); } anotarDispositivo(u); save(); return r; }
+      catch (e) { if (/incorrectos/.test(e.message)) { L.n++; if (L.n >= 5) { L.hasta = Date.now() + 5 * 60e3; L.n = 0; } save(); } throw e; } },
+    async signUp({ name, email, password, role, dni, acepta }) { await wait(); email = String(email || '').trim().toLowerCase(); name = String(name || '').trim();
+      if (name.split(/\s+/).length < 2) throw new Error('Escribe tu nombre y apellido');
+      if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) throw new Error('Escribe un correo válido');
+      if (!claveFuerte(password)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
+      if (!dniValido(dni)) throw new Error('El DNI debe tener 8 dígitos');
+      if (!acepta) throw new Error('Acepta los términos y la política de datos personales');
+      if (Object.values(DB.users).some(x => x.email === email)) throw new Error('Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.');
+      const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.'); }
+      const u = { id: uid(), email, password, name, role: role === 'proveedor' ? 'proveedor' : 'cliente', g: 'x', age: 30, seed: Math.floor(Math.random() * 1e5), emailOk: false, nuevo: true, dniHash: h, dniUlt: dni.trim().slice(-3), creado: Date.now(),
+        refCode: Math.random().toString(36).slice(2, 8).toUpperCase(), consentimiento: { ts: Date.now(), version: '2026-12' } };
+      DB.users[u.id] = u; DB.session = u.id; wallet(u.id); anotarDispositivo(u);
+      u.verif = { codigo: codigo6(), vence: Date.now() + 30 * 60e3, intentos: 0 };
+      enviarCorreo(u.id, 'verificar', { codigo: u.verif.codigo });
+      try { const ref = localStorage.getItem('saveday.ref'); if (ref) await API.useReferral(ref).catch(() => {}); } catch (e) {}
+      save(); return pub(u); },
+    async verifyEmail(code) { const u = need(); if (u.emailOk !== false) return true; const v = u.verif || {};
+      if (Date.now() > v.vence) throw new Error('El código venció. Pide uno nuevo.');
+      if ((v.intentos = (v.intentos || 0) + 1) > 5) throw new Error('Demasiados intentos. Pide un código nuevo.');
+      if (String(code).trim() !== v.codigo) { save(); throw new Error('Código incorrecto'); }
+      u.emailOk = true; delete u.verif; enviarCorreo(u.id, 'bienvenida', { proveedor: u.role === 'proveedor' }); save(); return true; },
+    async resendVerification() { const u = need(); if (u.emailOk !== false) return; const v = u.verif || {};
+      if (v.enviado && Date.now() - v.enviado < 60e3) throw new Error('Espera un minuto para pedir otro código');
+      u.verif = { codigo: codigo6(), vence: Date.now() + 30 * 60e3, intentos: 0, enviado: Date.now() }; enviarCorreo(u.id, 'verificar', { codigo: u.verif.codigo }); save(); },
+    // Recuperar contraseña: siempre responde igual (no revela si el correo existe)
+    async requestPasswordReset(email) { await wait(); email = String(email || '').trim().toLowerCase(); const u = Object.values(DB.users).find(x => x.email === email);
+      if (u) { u.reset = { codigo: codigo6(), vence: Date.now() + 15 * 60e3, intentos: 0 }; enviarCorreo(u.id, 'recuperar', { codigo: u.reset.codigo }); save(); } return true; },
+    async resetPassword(email, code, nueva) { await wait(); email = String(email || '').trim().toLowerCase(); const u = Object.values(DB.users).find(x => x.email === email); const r = u && u.reset;
+      if (!r || Date.now() > r.vence) throw new Error('El código venció o no es válido. Pide uno nuevo.');
+      if ((r.intentos = (r.intentos || 0) + 1) > 5) { delete u.reset; save(); throw new Error('Demasiados intentos. Pide un código nuevo.'); }
+      if (String(code).trim() !== r.codigo) { save(); throw new Error('Código incorrecto'); }
+      if (!claveFuerte(nueva)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
+      u.password = nueva; delete u.reset; u.emailOk = true; (DB.intentos || {})[email] = { n: 0, hasta: 0 }; save(); return true; },
+    async changePassword(actual, nueva) { const u = need(); if (u.password && u.password !== actual) throw new Error('Tu contraseña actual no es correcta'); if (!claveFuerte(nueva)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números'); u.password = nueva; save(); },
+    async registerDni(dni) { const u = need(); if (u.dniHash) throw new Error('Ya registraste tu DNI. Para cambiarlo escríbenos a soporte.'); if (!dniValido(dni)) throw new Error('El DNI debe tener 8 dígitos');
+      const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email: u.email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene otra cuenta en SaveDay.'); }
+      u.dniHash = h; u.dniUlt = dni.trim().slice(-3); save(); return pub(u); },
+    async signInGoogleToken(perfil) { const r = await _sgt(perfil); const u = me(); if (u) { if (!u.creado) { u.creado = Date.now(); u.nuevo = true; } u.emailOk = true; anotarDispositivo(u); save(); } return pub(u); },
+    // Acciones que exigen correo confirmado (y DNI en cuentas nuevas)
+    async createNeed(n) { exigeCorreo(); return _createNeed2(n); },
+    async createBooking(b) { const u = exigeCorreo(); const r = await _createBooking(b); const bk = DB.bookings[DB.bookings.length - 1];
+      if (bk && bk.clientId === u.id) { if (b.addr) bk.addr = b.addr; enviarCorreo(bk.clientId, 'cita', { ...datosCita(bk, false), estado: 'solicitada' }); enviarCorreo(bk.providerId, 'cita', { ...datosCita(bk, true), estado: 'solicitada' }); save(); } return r; },
+    async quoteNeed(id, q) { const u = exigeCorreo(); exigeDni(u); return _quoteNeed(id, q); },
+    async createService(sv) { const u = exigeCorreo(); exigeDni(u); return _createService(sv); },
+    async sendQuote(id, q) { const u = exigeCorreo(); await _sendQuote(id, q); const c = DB.chats.find(x => x.id === id); const m = c && [...c.msgs].reverse().find(x => x.kind === 'quote');
+      if (c && m) { const s = DB.services.find(x => x.id === c.serviceId) || {}; const nd = c.needId && DB.needs.find(x => x.id === c.needId);
+        enviarCorreo(c.clientId, 'cotizacion', { proveedor: u.name, servicio: (nd && nd.sub) || s.sub, monto: m.data.amount, prev: m.data.prev, detalle: m.data.detail, cuando: nd ? nd.when + (nd.slot ? ' · ' + nd.slot : '') : '' }); save(); } },
+    async chooseQuote(needId, chatId, msgId) { await _chooseQuote2(needId, chatId, msgId); const c = DB.chats.find(x => x.id === chatId); const n = DB.needs.find(x => x.id === needId); const m = c && c.msgs.find(x => x.id === msgId);
+      if (c && n) { enviarCorreo(c.providerId, 'cotizacion_elegida', { cliente: nombreDe(c.clientId).split(' ')[0], servicio: n.sub, monto: m ? m.data.amount : 0, distrito: n.dist }); save(); } },
+    async updateBooking(id, st) { const r = await _updateBooking(id, st); const b = DB.bookings.find(x => x.id === id);
+      if (b && st === 'confirmada') { enviarCorreo(b.clientId, 'cita', { ...datosCita(b, false), estado: 'confirmada' }); enviarCorreo(b.providerId, 'cita', { ...datosCita(b, true), estado: 'confirmada' }); save(); } return r; },
+    async finishBooking(id, auto) { const b0 = DB.bookings.find(x => x.id === id); const antes = b0 && b0.status; const r = await _finishBooking(id, auto); const b = DB.bookings.find(x => x.id === id);
+      if (b && antes !== 'terminada' && b.status === 'terminada') { enviarCorreo(b.clientId, 'cita', { ...datosCita(b, false), estado: 'terminada' }); enviarCorreo(b.providerId, 'cita', { ...datosCita(b, true), estado: 'terminada' }); save(); } return r; },
+    async cancelBooking(id, motivo) { const r = await _cancelBooking(id, motivo); const b = DB.bookings.find(x => x.id === id);
+      if (b && b.status === 'cancelada') { enviarCorreo(b.clientId, 'cita', { ...datosCita(b, false), estado: 'cancelada', motivo }); enviarCorreo(b.providerId, 'cita', { ...datosCita(b, true), estado: 'cancelada', motivo }); save(); } return r; },
+    async resolveClaim(id, favor, nota) { const rc = (DB.reclamos || []).find(x => x.id === id); const r = await _resolveClaim(id, favor, nota);
+      if (rc) { const b = DB.bookings.find(x => x.id === rc.bookingId) || {}; [b.clientId, b.providerId].forEach(uid2 => uid2 && enviarCorreo(uid2, 'reclamo', { servicio: (DB.services.find(x => x.id === b.serviceId) || {}).sub || '', codigo: codCita(b), favor: /cliente/.test(favor) ? 'cliente' : 'proveedor', nota })); save(); } return r; },
+    async useReferral(code) { const u = me(); const inv = Object.values(DB.users).find(x => (x.refCode || '').toUpperCase() === String(code).trim().toUpperCase());
+      if (u && inv && ((DB.dispositivos || {})[dispositivo()] || []).includes(inv.id)) throw new Error('Ese código es de una cuenta usada en este mismo equipo');
+      if (u && inv && u.dniHash && u.dniHash === inv.dniHash) throw new Error('No puedes usar un código de tu misma persona');
+      return _useReferral(code); },
+    async emailsFor(email) { email = String(email || '').trim().toLowerCase(); return (DB.correos || []).filter(c => c.to === email); },   // solo demo
+    async myEmails() { const u = need(); return (DB.correos || []).filter(c => c.userId === u.id || c.to === u.email); },
+    // Tickets de soporte
+    async createTicket({ tipo, asunto, mensaje, bookingId }) { const u = need(); if (!asunto || asunto.trim().length < 4) throw new Error('Escribe el asunto'); if (!mensaje || mensaje.trim().length < 10) throw new Error('Cuéntanos un poco más');
+      const n = (DB.ticketSeq = (DB.ticketSeq || 1000) + 1); const t = { id: uid(), numero: n, userId: u.id, tipo: tipo || 'otro', asunto: asunto.trim().slice(0, 120), estado: 'abierto', prioridad: tipo === 'seguridad' || tipo === 'pago' ? 'alta' : 'normal', bookingId: bookingId || null, ts: Date.now(), upd: Date.now(),
+        msgs: [{ por: u.id, equipo: false, texto: mensaje.trim().slice(0, 2000), ts: Date.now() }] };
+      (DB.tickets ||= []).unshift(t); enviarCorreo(u.id, 'ticket', { numero: n, asunto: t.asunto, estado: 'abierto', estadoTxt: 'Abierto', nuevo: true });
+      setTimeout(() => { t.msgs.push({ por: 'equipo', equipo: true, texto: `Hola ${u.name.split(' ')[0]}, recibimos tu ticket #${n}. Una persona del equipo lo revisará en menos de 24 horas hábiles.`, ts: Date.now(), auto: true }); save(); }, 1200);
+      save(); return t.id; },
+    async myTickets() { const u = need(); return (DB.tickets || []).filter(t => t.userId === u.id).map(t => ({ ...t, ultimo: t.msgs[t.msgs.length - 1] })); },
+    async ticket(id) { const u = need(); const t = (DB.tickets || []).find(x => x.id === id); if (!t || (t.userId !== u.id && u.role !== 'admin')) return null;
+      return { ...t, usuario: nombreDe(t.userId), email: correoDe(t.userId), msgs: t.msgs.map(m => ({ ...m, autor: m.equipo ? 'Equipo SaveDay' : nombreDe(m.por), mio: m.por === u.id })) }; },
+    async replyTicket(id, texto) { const u = need(); const t = (DB.tickets || []).find(x => x.id === id); if (!t) return; const equipo = u.role === 'admin';
+      if (!equipo && t.userId !== u.id) throw new Error('No autorizado'); if (!texto || !texto.trim()) return;
+      t.msgs.push({ por: u.id, equipo, texto: texto.trim().slice(0, 2000), ts: Date.now() }); t.upd = Date.now();
+      if (equipo) { if (t.estado === 'abierto') t.estado = 'en_proceso'; enviarCorreo(t.userId, 'ticket', { numero: t.numero, asunto: t.asunto, mensaje: texto.trim(), estado: t.estado, estadoTxt: 'En proceso' });
+        notificar(t.userId, { icon: 'chat', title: `Respuesta a tu ticket #${t.numero}`, text: texto.trim().slice(0, 60), ticketId: t.id }); }
+      else if (t.estado === 'resuelto') t.estado = 'abierto';
+      save(); },
+    async setTicketStatus(id, estado) { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo'); const t = (DB.tickets || []).find(x => x.id === id); if (!t) return;
+      t.estado = estado; t.upd = Date.now(); if (estado === 'resuelto') enviarCorreo(t.userId, 'ticket', { numero: t.numero, asunto: t.asunto, estado, estadoTxt: 'Resuelto' }); save(); },
+    async allTickets() { const u = need(); if (u.role !== 'admin') return []; return (DB.tickets || []).map(t => ({ ...t, usuario: nombreDe(t.userId), ultimo: t.msgs[t.msgs.length - 1] })); },
+    // Panel de control
+    async adminOverview() { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo'); const hoy = new Date().toISOString().slice(0, 10); const mes = hoy.slice(0, 7); const dia = Date.now() - 864e5;
+      const users = Object.values(DB.users); const comisiones = DB.bookings.filter(b => b.status === 'terminada' && b.fee && String(b.date).slice(0, 7) === mes).reduce((a, b) => a + b.fee, 0);
+      const alertas = await API.adminAlerts();
+      return { usuarios: users.length, nuevos7: users.filter(x => x.creado && x.creado > Date.now() - 7 * 864e5).length, sinCorreo: users.filter(x => x.emailOk === false).length, sinDni: users.filter(x => x.nuevo && !x.dniHash).length,
+        proveedores: new Set(DB.services.map(s => s.providerId)).size, verifPend: DB.verifs.filter(v => v.status === 'pendiente').length,
+        citasHoy: DB.bookings.filter(b => b.date === hoy && !['cancelada', 'rechazada'].includes(b.status)).length, citasActivas: DB.bookings.filter(b => ['pendiente', 'confirmada', 'en_camino', 'llego'].includes(b.status)).length,
+        solicitudes24: (DB.needs || []).filter(n => n.ts > dia).length, cotizaciones24: DB.chats.reduce((a, c) => a + c.msgs.filter(m => m.kind === 'quote' && m.ts > dia).length, 0),
+        comisionesMes: Math.round(comisiones * 100) / 100, reclamosAbiertos: (DB.reclamos || []).filter(r => r.estado === 'abierto').length,
+        ticketsAbiertos: (DB.tickets || []).filter(t => ['abierto', 'en_proceso'].includes(t.estado)).length, alertas: alertas.length, correos24: (DB.correos || []).filter(c => c.ts > dia).length }; },
+    async adminUsers(q) { const u = need(); if (u.role !== 'admin') return []; q = String(q || '').toLowerCase();
+      const comparte = id => Object.values(DB.dispositivos || {}).filter(L => L.includes(id)).reduce((a, L) => a + L.length - 1, 0);
+      return Object.values(DB.users).filter(x => !q || (x.name + ' ' + x.email).toLowerCase().includes(q)).map(x => ({ id: x.id, name: x.name, email: x.email, role: x.role, emailOk: x.emailOk !== false, dni: x.dniUlt ? '•••••' + x.dniUlt : (x.nuevo ? null : 'demo'),
+        suspended: !!x.suspended, motivo: x.motivoSusp || '', strikes: (DB.strikes || {})[x.id] || 0, cancelaciones: (((DB.cancels || {})[x.id] || {}).cliente || 0) + (((DB.cancels || {})[x.id] || {}).proveedor || 0), comparteEquipo: comparte(x.id), creado: x.creado || null, seed: x.seed, g: x.g, age: x.age })); },
+    async suspendUser(id, on, motivo) { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo'); const x = usuario(id); if (!x) return; if (x.id === u.id) throw new Error('No puedes suspenderte a ti mismo');
+      x.suspended = !!on; x.motivoSusp = on ? (motivo || '') : ''; DB.services.filter(s => s.providerId === id).forEach(s => { s.active = !on && s.verified; }); (DB.auditoria ||= []).unshift({ ts: Date.now(), por: u.id, accion: on ? 'suspender' : 'reactivar', usuario: id, motivo }); save(); },
+    async adminAlerts() { const L = [];
+      Object.entries(DB.dispositivos || {}).forEach(([d, ids]) => { if (ids.length > 1) L.push({ tipo: 'dispositivo', texto: `${ids.length} cuentas en el mismo equipo: ${ids.map(nombreDe).join(', ')}`, ids }); });
+      (DB.alertas || []).slice(0, 20).forEach(a => L.push({ tipo: a.tipo, texto: a.tipo === 'dni_repetido' ? `Intento de crear otra cuenta con un DNI ya registrado (termina en ${a.dniUlt}) desde ${a.email}` : a.tipo, ts: a.ts }));
+      Object.entries(DB.strikes || {}).forEach(([id, n]) => { if (n >= 3) L.push({ tipo: 'contacto', texto: `${nombreDe(id)} intentó compartir datos de contacto ${n} veces`, ids: [id] }); });
+      Object.entries(DB.cancels || {}).forEach(([id, c]) => { const n = (c.cliente || 0) + (c.proveedor || 0); if (n >= 3) L.push({ tipo: 'cancelaciones', texto: `${nombreDe(id)} canceló ${n} citas`, ids: [id] }); });
+      return L; },
+    async allEmails() { const u = need(); if (u.role !== 'admin') return []; return DB.correos || []; },
+    async audit() { const u = need(); if (u.role !== 'admin') return []; return (DB.auditoria || []).map(a => ({ ...a, porN: nombreDe(a.por), usuarioN: nombreDe(a.usuario) })); }
+  });
+  // ==== /v14 demo ====
 })();
 
 // SaveDay · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.SAVEDAY_CONFIG.
@@ -2224,7 +2485,7 @@ function go(v){ S.view = v; renderNav(); render(); window.scrollTo(0, 0); }
 function requireLogin(next, msg){ if (S.user) return true; S.after = next; close(); go('cuenta'); toast(msg || 'Inicia sesión para continuar'); return false; }
 const VIEWS = {};
 let rotTimer;
-async function render(){ clearInterval(rotTimer); await VIEWS[S.view](); }
+async function render(){ clearInterval(rotTimer); await VIEWS[S.view](); avisoCorreo(); }
 
 // ---------------- Inicio ----------------
 function card(s){
@@ -2591,37 +2852,94 @@ VIEWS.cuenta = async function(){
   if (S.user.role === 'proveedor') return panelProveedor();
   return panelCliente();
 };
-function login(){
-  let mode = 'in';
+function login(modo){
+  let mode = modo || 'in';
   const draw = () => {
+    if (mode === 'olvide') return olvideClave();
     $('#app').innerHTML = `<div class="auth"><h1 style="font-size:32px;margin-bottom:6px">${mode==='in'?'Hola de nuevo':'Únete a SaveDay'}</h1>
-    <p class="lead">${mode==='in'?'Ingresa para pedir cotizaciones, agendar y chatear.':'Es gratis. Si ofreces un servicio, te regalamos S/ 10 de saldo.'}</p>
-    <form class="panel" id="af">
+    <p class="lead">${mode==='in'?'Ingresa para pedir cotizaciones, agendar y chatear.':'Es gratis. Te enviaremos un código para confirmar tu correo.'}</p>
+    <form class="panel" id="af" novalidate>
       <div class="seg"><button type="button" data-m="in" aria-pressed="${mode==='in'}">Ingresar</button><button type="button" data-m="up" aria-pressed="${mode==='up'}">Registrarme</button></div>
-      ${mode==='up' ? `<div class="field"><label for="an">Nombre completo</label><input id="an" required autocomplete="name"></div>
+      ${mode==='up' ? `<div class="field"><label for="an">Nombre y apellido</label><input id="an" required autocomplete="name" maxlength="80"></div>
+        <div class="field"><label for="adni">DNI</label><input id="adni" required inputmode="numeric" maxlength="8" pattern="\\d{8}" autocomplete="off" placeholder="8 dígitos"><span class="note">Una cuenta por persona. Lo guardamos cifrado y nunca se muestra completo.</span></div>
         <div class="field"><span class="lbl">Quiero</span><div class="seg"><button type="button" data-r="cliente" aria-pressed="true">Contratar</button><button type="button" data-r="proveedor" aria-pressed="false">Ofrecer servicios</button></div></div>` : ''}
       <div class="field"><label for="ae">Correo</label><input id="ae" type="email" required autocomplete="email"></div>
-      <div class="field"><label for="ap">Contraseña</label><input id="ap" type="password" required minlength="${mode==='up'?8:1}" autocomplete="${mode==='up'?'new-password':'current-password'}"></div>
+      <div class="field"><label for="ap">Contraseña</label><div class="pwd"><input id="ap" type="password" required minlength="${mode==='up'?8:1}" autocomplete="${mode==='up'?'new-password':'current-password'}"><button type="button" class="iconbtn" id="apv" aria-label="Mostrar contraseña">${I('eye')}</button></div>
+        ${mode==='up' ? '<div class="fuerza" id="afz"><i></i><span>8 caracteres o más, con letras y números</span></div>' : '<button type="button" class="link" id="olv" style="align-self:flex-end;margin-top:6px">¿Olvidaste tu contraseña?</button>'}</div>
+      ${mode==='up' ? `<label class="check"><input type="checkbox" id="acep"> <span>Acepto los <a href="#terminos" target="_blank">términos</a> y la <a href="#privacidad" target="_blank">política de datos personales</a> (Ley 29733). Mi DNI se usa solo para verificar que soy una sola persona.</span></label>
+        <div id="captcha"></div>` : ''}
       <button class="btn big" type="submit">${mode==='in'?'Ingresar':'Crear cuenta'}</button>
       <div class="or">o</div>
       <div id="ggbox" class="ggbox"><button class="btn line gg" type="button" id="gg"><span class="glogo" aria-hidden="true"></span>Continuar con Google</button></div>
       ${mode==='up' ? `<div class="field"><label for="aref">Código de invitación (opcional)</label><input id="aref" maxlength="12" autocomplete="off" value="${esc(refGuardado()||'')}" placeholder="Ej. LUIS42"></div>` : ''}
       ${API.mode==='demo' ? `<div class="field" style="margin-top:6px"><span class="lbl">Probar con cuentas demo</span>
         <div class="quick"><button type="button" data-q="cliente">${av({seed:4411,g:'f',age:28})}Cliente</button><button type="button" data-q="proveedor">${av({seed:9087,g:'m',age:32})}Proveedor</button><button type="button" data-q="admin">${av({seed:77,g:'x',age:30})}Admin</button></div>
-        <span class="note">Clave de todas: saveday123</span></div>` : ''}
+        <span class="note">Clave de todas: saveday123. En el demo los correos no salen: se ven en Perfil → Mis correos.</span></div>` : ''}
     </form></div>`;
     let role = 'cliente';
     $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
     $$('[data-r]').forEach(b => b.onclick = () => { role = b.dataset.r; $$('[data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $('#apv').onclick = () => { const i = $('#ap'); i.type = i.type === 'password' ? 'text' : 'password'; };
+    { const o = $('#olv'); if (o) o.onclick = () => { mode = 'olvide'; draw(); }; }
+    { const i = $('#ap'), f = $('#afz'); if (f) i.oninput = () => { const v = i.value; const n = (v.length >= 8) + /[a-z]/i.test(v) + /\d/.test(v) + (v.length >= 12 || /[^a-z0-9]/i.test(v)); f.dataset.n = n; f.querySelector('span').textContent = n >= 4 ? 'Contraseña fuerte' : n === 3 ? 'Bien. Más largo es más seguro' : '8 caracteres o más, con letras y números'; }; }
+    { const d = $('#adni'); if (d) d.oninput = () => { d.value = d.value.replace(/\D/g, '').slice(0, 8); }; }
+    if (mode === 'up') montarCaptcha();
     $('#gg').onclick = run(async () => { await entrarConGoogle(); });
     if (C.GOOGLE_CLIENT_ID) prepararGoogle();
     $$('[data-q]').forEach(b => b.onclick = run(async () => { await API.quickLogin(b.dataset.q); await loggedIn(); }));
     $('#af').onsubmit = run(async e => { e.preventDefault();
-      if (mode === 'in') await API.signIn({ email: $('#ae').value, password: $('#ap').value });
-      else { const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim()); await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role }); }
-      await loggedIn(); });
+      if (mode === 'in') { await API.signIn({ email: $('#ae').value, password: $('#ap').value }); return loggedIn(); }
+      const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim());
+      const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), acepta: $('#acep').checked, captcha: S.captcha || null });
+      await refreshUser(); pantallaVerificar($('#ae').value.trim()); });
   };
   draw();
+}
+// Cloudflare Turnstile (si hay TURNSTILE_SITE_KEY): frena registros automáticos
+function montarCaptcha(){ const k = C.TURNSTILE_SITE_KEY; const box = $('#captcha'); if (!k || !box) return; S.captcha = null;
+  const pintar = () => window.turnstile && window.turnstile.render(box, { sitekey: k, language: 'es', callback: t => { S.captcha = t; } });
+  if (window.turnstile) return pintar(); const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; sc.async = true; sc.onload = pintar; document.head.appendChild(sc); }
+// Confirmar el correo con el código de 6 dígitos (demo) o con el enlace (Supabase)
+function pantallaVerificar(email, soloEnlace){
+  $('#app').innerHTML = `<div class="auth"><span class="ic-round grande">${I('send')}</span><h1 style="font-size:30px;margin:12px 0 6px">Revisa tu correo</h1>
+    <p class="lead">Enviamos ${soloEnlace ? 'un enlace' : 'un código de 6 dígitos'} a <b>${esc(email)}</b> para confirmar que es tuyo.</p>
+    <div class="panel">${soloEnlace ? `<p class="note">Abre el enlace desde este celular o computadora. Después vuelve aquí e ingresa.</p><button class="btn big" id="vin">Ya lo confirmé, ingresar</button>`
+      : `<div class="field"><label for="vcod">Código</label><input id="vcod" class="codigo-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div><button class="btn big" id="vok">Confirmar correo</button>`}
+      <div class="row" style="justify-content:space-between"><button class="link" id="vre">Reenviar ${soloEnlace ? 'enlace' : 'código'}</button>${API.mode === 'demo' ? '<button class="link" id="vbox">Ver el correo (demo)</button>' : ''}</div>
+      <p class="note">¿No llega? Revisa spam o promociones. Mientras no confirmes puedes mirar, pero no pedir cotizaciones, cotizar ni agendar.</p>
+      ${soloEnlace ? '' : '<button class="link" id="vluego">Hacerlo después</button>'}</div></div>`;
+  const ok = $('#vok'); if (ok) ok.onclick = run(async () => { await API.verifyEmail($('#vcod').value, email); await refreshUser(); confetti(); toast('¡Correo confirmado!'); loggedIn(); });
+  const c = $('#vcod'); if (c) { c.oninput = () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) ok.click(); }; c.focus(); }
+  $('#vre').onclick = run(async () => { await API.resendVerification(email); toast('Te enviamos otro'); });
+  const vb = $('#vbox'); if (vb) vb.onclick = () => misCorreos();
+  const vi = $('#vin'); if (vi) vi.onclick = () => login('in');
+  const vl = $('#vluego'); if (vl) vl.onclick = () => S.user ? loggedIn() : login('in');
+}
+function olvideClave(){
+  let paso = 1, email = '';
+  const draw = () => {
+    $('#app').innerHTML = `<div class="auth"><h1 style="font-size:30px;margin-bottom:6px">Recupera tu cuenta</h1>
+      <p class="lead">${paso === 1 ? 'Escribe el correo de tu cuenta y te enviaremos ' + (API.mode === 'demo' ? 'un código.' : 'un enlace para crear una nueva contraseña.') : paso === 2 ? `Si <b>${esc(email)}</b> tiene una cuenta, te llegó un código. Escríbelo con tu nueva contraseña.` : `Revisa <b>${esc(email)}</b>: si tiene una cuenta, te llegó un enlace para crear una nueva contraseña.`}</p>
+      <form class="panel" id="rf" novalidate>${paso === 1 ? `<div class="field"><label for="re">Correo</label><input id="re" type="email" required autocomplete="email" value="${esc(email)}"></div><button class="btn big">Enviar</button>`
+        : paso === 2 ? `<div class="field"><label for="rc">Código</label><input id="rc" class="codigo-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+          <div class="field"><label for="rn">Nueva contraseña</label><input id="rn" type="password" autocomplete="new-password" minlength="8"><span class="note">8 caracteres o más, con letras y números.</span></div><button class="btn big">Cambiar contraseña</button>
+          ${API.mode === 'demo' ? '<button type="button" class="link" id="rbox">Ver el correo (demo)</button>' : ''}`
+        : `<button type="button" class="btn big" id="rvolver">Volver a ingresar</button>`}
+        <button type="button" class="link" id="rback">${paso === 1 ? 'Volver' : 'Usar otro correo'}</button></form></div>`;
+    $('#rback').onclick = () => { if (paso === 1) login('in'); else { paso = 1; draw(); } };
+    const rv = $('#rvolver'); if (rv) rv.onclick = () => login('in');
+    const rb = $('#rbox'); if (rb) rb.onclick = () => misCorreos(email);
+    $('#rf').onsubmit = run(async e => { e.preventDefault();
+      if (paso === 1) { email = $('#re').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return toast('Escribe un correo válido'); await API.requestPasswordReset(email); paso = API.mode === 'demo' ? 2 : 3; return draw(); }
+      await API.resetPassword(email, $('#rc').value, $('#rn').value); toast('Contraseña cambiada. Ya puedes ingresar.'); login('in'); });
+  };
+  draw();
+}
+// Supabase: al abrir el enlace de recuperación la app pide la nueva contraseña
+function nuevaClave(){
+  openModal(`<div class="pad"><h2>Crea una nueva contraseña</h2><div class="field"><label for="nc1">Nueva contraseña</label><input id="nc1" type="password" autocomplete="new-password"></div>
+    <div class="field"><label for="nc2">Repítela</label><input id="nc2" type="password" autocomplete="new-password"></div><button class="btn big aji" id="ncok">Guardar</button></div>`);
+  $('#ncok').onclick = run(async () => { const a = $('#nc1').value; if (a !== $('#nc2').value) return toast('No coinciden'); await API.updatePassword(a); close(); toast('Contraseña actualizada'); await refreshUser(); render(); });
 }
 async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
@@ -2637,12 +2955,12 @@ function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') 
 const TEMAS = [['oscuro','Oscuro'],['claro','Claro'],['sistema','Como mi celular']];
 function temaPicker(){ const cur = temaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Modo de pantalla</span><div class="palpick">${TEMAS.map(([id,n])=>`<button type="button" data-tema="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')}</div></div>`; }
 function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
-function accountFoot(){ return '<div id="cuentaExtra"></div>' + palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
+function accountFoot(){ return '<div id="seguridad"></div><div id="cuentaExtra"></div>' + palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
 function bindFoot(){
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-pal]').forEach(b => b.onclick = () => { aplicarPaleta(b.dataset.pal); $$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Paleta ' + b.textContent.trim()); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
-  pintarCuentaExtra();
+  pintarCuentaExtra(); pintarSeguridad();
   const r = $('#rst'); if (r) r.onclick = run(async () => { await API.reset(); S.seen.clear(); await refreshUser(); go('inicio'); toast('Datos demo reiniciados'); });
 }
 
@@ -2889,7 +3207,8 @@ function serviceForm(hasVerif){
 }
 
 // ---------------- Admin ----------------
-async function panelAdmin(){
+async function panelAdmin(){ return panelControl(); }
+async function panelRevision(){
   const [vs, ps0, st, nts, canc] = await Promise.all([API.pendingVerifications(), API.pendingPurchases(), API.stats(), API.paymentNotices(), API.cancelStats ? API.cancelStats().catch(() => []) : []]);
   const ps = ps0.filter(x => !x.channel || x.channel === 'manual');
   const NST = { cruzado: ['ok','Confirmó una compra'], sin_cruce: ['warn','Sin compra con ese monto'], duplicado: ['','Aviso repetido'] };
@@ -3465,8 +3784,9 @@ function publicarNecesidad(pre = {}){
         <button class="chip" data-wh="" aria-pressed="${d.hora==null}">Cualquier hora</button></div>
       <div class="dispo" id="ndispo"></div>
       <span class="lbl">¿Dónde? <span class="note">(tu ubicación exacta)</span></span>
-      <div class="ubi ${['gps','pin'].includes(d.origen)?'ok':''}" id="nubi">${I('pin')}${ubiTxt(d)}<button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
+      <div class="ubi ${['gps','pin','busqueda'].includes(d.origen)?'ok':''}" id="nubi">${I('pin')}${ubiTxt(d)}<button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
       ${d.errUbi && !['gps','pin'].includes(d.origen) ? `<p class="note">${esc(d.errUbi)}</p>` : ''}
+      <form class="mbusca" id="nbus" role="search"><input id="nbq" autocomplete="off" placeholder="¿Es en otro lugar? Busca calle, número o lugar" aria-label="Buscar otra dirección"><button class="btn sm line" aria-label="Buscar">${I('search')}</button></form><div class="mres" id="nbres"></div>
       <div class="wz-mapa" id="nmapa"></div><p class="note" id="nmapan">Toca el mapa o arrastra el pin hasta tu puerta.</p>
       <div class="field"><label for="nad">Dirección o referencia <span class="note">(opcional)</span></label><input id="nad" maxlength="140" autocomplete="street-address" placeholder="Ej.: Jr. Las Flores 245, dpto. 302, puerta verde" value="${esc(d.addr)}"></div>
       <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(d.dist, false)}</select></div>
@@ -3484,7 +3804,13 @@ function publicarNecesidad(pre = {}){
     $$('[data-wh]').forEach(b => b.onclick = () => { d.hora = b.dataset.wh === '' ? null : +b.dataset.wh; d.slot = d.hora == null ? 'Cualquier hora' : horaTxt(d.hora); $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); pintarDispo(d); });
     $$('[data-wbv]').forEach(b => b.onclick = () => { d.budgetAmt = b.dataset.wbv; const i = $('#nbu'); if (i) i.value = d.budgetAmt; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     { const i = $('#nbu'); if (i) i.oninput = () => { d.budgetAmt = i.value; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.wbv === i.value || (!i.value && x.dataset.wbv === ''))); }; }
-    if (paso === 3) { pintarDispo(d); mapaPedido(d); }
+    if (paso === 3) { pintarDispo(d); mapaPedido(d);
+      $('#nbus').onsubmit = run(async e => { e.preventDefault(); const q = $('#nbq').value.trim(); if (q.length < 3) return toast('Escribe una dirección o un lugar'); const box = $('#nbres'); box.innerHTML = '<span class="note">Buscando…</span>';
+        let L = []; try { L = await buscarDireccion(q + (/lima|callao|per[uú]/i.test(q) ? '' : ', Perú')); } catch (err) { box.innerHTML = `<span class="note">${esc(err.message)}</span>`; return; }
+        box.innerHTML = L.length ? L.map((r, i) => `<button type="button" class="mopt" data-mr="${i}">${I('pin')}<span>${esc(r.nombre)}</span></button>`).join('') : '<span class="note">No encontramos esa dirección. Prueba con la calle y el distrito, o mueve el pin.</span>';
+        $$('[data-mr]').forEach(b => b.onclick = () => { const r = L[+b.dataset.mr]; guardar(); d.lat = +r.lat.toFixed(6); d.lng = +r.lng.toFixed(6); d.origen = 'busqueda'; const k = distritoCercano(d.lat, d.lng); if (k) d.dist = k;
+          if (!d.addr) d.addr = r.nombre.split(',').slice(0, 2).join(',').trim(); box.innerHTML = ''; $('#nbq').value = ''; const sel = $('#ndi'); if (sel && k) sel.value = k; const ad = $('#nad'); if (ad) ad.value = d.addr;
+          const u = $('#nubi'); if (u) { u.classList.add('ok'); const t = u.querySelector('.ubi-tx'); if (t) t.outerHTML = ubiTxt(d); } mapaPedido(d); pintarDispo(d); toast('Ubicación cambiada. Ajusta el pin si hace falta.'); }); }); }
     $$('[data-quitaf]').forEach(b => b.onclick = () => { guardar(); d.fotos.splice(+b.dataset.quitaf, 1); dibujar(); });
     const nf = $('#nf'); if (nf) nf.onchange = run(async e => { guardar(); for (const f of [...e.target.files].slice(0, 3 - d.fotos.length)) if (/^image\//.test(f.type)) d.fotos.push(await achicarFoto(f, 1024, .75)); dibujar(); });
     const na = $('#na'); if (na) na.onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); guardar(); d.audio = await readFile(f); dibujar(); });
@@ -3529,7 +3855,7 @@ function puedeA(s, h, iso){
   const enHora = a == null || b == null || b <= a ? true : h >= a && h + 1 <= b + 0.01;
   const dia = !iso || !Array.isArray(s.days) || !s.days.length || s.days.includes(new Date(iso + 'T12:00').getDay());
   return enHora && dia; }
-function ubiTxt(d){ const t = d.origen === 'gps' ? 'Ubicación exacta con tu GPS' : d.origen === 'pin' ? 'Marcaste el punto en el mapa' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito · marca tu punto en el mapa' : d.origen === 'manual' ? 'Elegido por ti · marca tu punto en el mapa' : 'Usa tu ubicación o marca el punto en el mapa';
+function ubiTxt(d){ const t = d.origen === 'gps' ? 'Ubicación exacta con tu GPS' : d.origen === 'pin' ? 'Marcaste el punto en el mapa' : d.origen === 'busqueda' ? 'Dirección buscada · ajusta el pin si hace falta' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito · marca tu punto en el mapa' : d.origen === 'manual' ? 'Elegido por ti · marca tu punto en el mapa' : 'Usa tu ubicación o marca el punto en el mapa';
   return `<div class="ubi-tx"><b>${esc(d.dist)}</b><span>${t}</span></div>`; }
 async function pintarDispo(d){
   const box = $('#ndispo'); if (!box || !d.cat) return;
@@ -3754,8 +4080,8 @@ VIEWS.urgencias = async function(){
 async function abrirNotis(){
   if (!S.user) return go('cuenta');
   const ns = await API.notifications();
-  openModal(`<div class="pad"><h2>Notificaciones</h2>${ns.length ? `<div class="list">${ns.map(n=>`<button class="row-item" data-ncid="${n.bookingId?'':(n.chatId||'')}" data-nneed="${n.needId||''}" data-nbk="${n.bookingId||''}"><span class="ic-round">${I(n.icon||'bell')}</span><div class="info"><b>${esc(n.title)}</b><br><span class="note">${esc(n.text)}</span></div><span class="note">${esc(n.when||'')}</span></button>`).join('')}</div>` : '<div class="empty">No tienes notificaciones nuevas.</div>'}</div>`);
-  $$('[data-ncid]').forEach(b => b.onclick = () => { if (b.dataset.ncid) { close(); abrirChat(b.dataset.ncid); } else if (b.dataset.nbk) { close(); S.cotSeg = 'citas'; S.citaAbierta = b.dataset.nbk; go('cotizaciones'); } else if (b.dataset.nneed) { close(); S.cotSeg = null; S.solAbierta = b.dataset.nneed; go('cotizaciones'); } });
+  openModal(`<div class="pad"><h2>Notificaciones</h2>${ns.length ? `<div class="list">${ns.map(n=>`<button class="row-item" data-ncid="${n.bookingId?'':(n.chatId||'')}" data-nneed="${n.needId||''}" data-nbk="${n.bookingId||''}" data-ntk="${n.ticketId||''}"><span class="ic-round">${I(n.icon||'bell')}</span><div class="info"><b>${esc(n.title)}</b><br><span class="note">${esc(n.text)}</span></div><span class="note">${esc(n.when||'')}</span></button>`).join('')}</div>` : '<div class="empty">No tienes notificaciones nuevas.</div>'}</div>`);
+  $$('[data-ncid]').forEach(b => b.onclick = () => { if (b.dataset.ntk) { close(); return verTicket(b.dataset.ntk); } if (b.dataset.ncid) { close(); abrirChat(b.dataset.ncid); } else if (b.dataset.nbk) { close(); S.cotSeg = 'citas'; S.citaAbierta = b.dataset.nbk; go('cotizaciones'); } else if (b.dataset.nneed) { close(); S.cotSeg = null; S.solAbierta = b.dataset.nneed; go('cotizaciones'); } });
   await API.markNotificationsRead(); renderNav();
 }
 
@@ -3912,6 +4238,7 @@ function cardCita(b, tr){
   if (!fin) acc.push(`<button class="btn sm line" data-cact="chat" data-chat="${b.chatId}">${I('chat')} Chat</button>`, `<button class="btn sm ghost danger" data-cact="cancelar" data-id="${b.id}">Cancelar</button>`);
   if (b.status === 'terminada' && !b.rated) acc.push(`<button class="btn sm aji" data-cact="calificar" data-id="${b.id}">${I('star')} Calificar a ${nombre}</button>`);
   const puedeReclamar = !b.reclamo && (['confirmada','en_camino','llego'].includes(b.status) || (b.status === 'terminada' && Date.now() - (b.finTs || 0) < 72 * 36e5));
+  if (!['cancelada','rechazada'].includes(b.status)) acc.push(`<button class="btn sm ghost" data-pdf="${b.id}">${I('doc')} Resumen PDF</button>`);
   if (puedeReclamar) acc.push(`<button class="btn sm ghost" data-cact="reclamo" data-id="${b.id}">${I('shield')} ${b.iAmProvider ? 'Reportar un problema' : '¿No vino? Reportar'}</button>`);
   return `<article class="cita ${fin?'fin':''}" id="cita-${b.id}">
     <header>${av(b.other)}<div style="flex:1;min-width:0"><span class="rol ${yo?'prov':'cli'}">${yo ? 'Te contrataron' : 'Contrataste'}</span><br><b>${esc(b.other && b.other.name || '')}</b><br><span class="note">${esc(b.other && b.other.sub || '')}</span></div>
@@ -3957,6 +4284,7 @@ function bindCitas(bks, repintar){
   $$('[data-hist]').forEach(d => d.addEventListener('toggle', async () => { (S.histOpen ||= new Set())[d.open ? 'add' : 'delete'](d.dataset.hist); if (!d.open || d.dataset.ok) return; d.dataset.ok = 1;
     const ev = API.bookingEvents ? await API.bookingEvents(d.dataset.hist) : [];
     d.querySelector('.hlist').innerHTML = ev.length ? ev.map(e => `<li><b>${esc(EST_HIST[e.estado] || e.estado)}</b><span>${new Date(e.ts).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${e.por && e.por !== 'sistema' ? ' · ' + (e.por === 'proveedor' ? 'quien ofrece el servicio' : 'cliente') : ''}${e.nota ? ' · ' + esc(e.nota) : ''}</span></li>`).join('') : '<li class="note">Sin movimientos todavía.</li>'; }));
+  $$('[data-pdf]').forEach(btn => btn.onclick = () => resumenCita(bks.find(x => x.id === btn.dataset.pdf)));
   $$('[data-cact]').forEach(btn => btn.onclick = run(async () => {
     const a = btn.dataset.cact, id = btn.dataset.id, b = bks.find(x => x.id === id);
     if (a === 'chat') { clearInterval(citaPoll); return abrirChat(btn.dataset.chat); }
@@ -4159,6 +4487,149 @@ window.addEventListener('saveday:auth', () => refreshUser());
 (async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); render(); })();
 // Botón de tema en la barra superior
 (() => { const b = document.getElementById('themeBtn'); if (!b) return; aplicarTema(temaActual()); b.onclick = () => { const r = document.documentElement; const oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); aplicarTema(oscuro ? 'claro' : 'oscuro'); }; })();
+
+// ===================== v14: cuenta segura, soporte, correos, PDF y panel de control =====================
+function avisoCorreo(){
+  const old = $('#avisoCorreo'); if (old) old.remove();
+  if (!S.user || S.user.emailOk !== false || S.view === 'cuenta') return;
+  const d = document.createElement('div'); d.id = 'avisoCorreo'; d.className = 'aviso-correo';
+  d.innerHTML = `${I('send')}<span><b>Confirma tu correo</b> para pedir cotizaciones, cotizar y agendar.</span><button class="btn sm aji">Ingresar código</button>`;
+  d.querySelector('button').onclick = () => pantallaVerificar(S.user.email); const app = $('#app'); app.prepend(d);
+}
+async function pintarSeguridad(){
+  const box = $('#seguridad'); if (!box || !S.user) return; const u = S.user;
+  const [tk, co] = await Promise.all([API.myTickets ? API.myTickets().catch(() => []) : [], API.myEmails ? API.myEmails().catch(() => []) : []]);
+  const abiertos = tk.filter(t => ['abierto', 'en_proceso'].includes(t.estado)).length;
+  box.innerHTML = `<div class="section-h"><h2>${I('lock')} Seguridad y cuenta</h2></div>
+    <div class="seglist">
+      <div class="segitem ${u.emailOk ? 'ok' : 'warn'}">${I('send')}<div><b>Correo</b><span>${esc(u.email)} · ${u.emailOk ? 'confirmado' : 'sin confirmar'}</span></div>${u.emailOk ? '' : '<button class="btn sm aji" id="sgv">Confirmar</button>'}</div>
+      <div class="segitem ${u.dni ? 'ok' : 'warn'}">${I('idcard')}<div><b>DNI</b><span>${u.dni ? esc(u.dni) + ' · registrado, una cuenta por persona' : 'Sin registrar: lo necesitas para ofrecer servicios y recibir bonos'}</span></div>${u.dni ? '' : '<button class="btn sm aji" id="sgd">Registrar</button>'}</div>
+      <div class="segitem">${I('key')}<div><b>Contraseña</b><span>${u.google ? 'Ingresas con Google' : 'Cámbiala si crees que alguien la conoce'}</span></div><button class="btn sm line" id="sgc">Cambiar</button></div>
+      <div class="segitem">${I('chat')}<div><b>Ayuda y soporte</b><span>${tk.length ? `${tk.length} ${tk.length === 1 ? 'ticket' : 'tickets'}${abiertos ? ` · ${abiertos} abierto${abiertos > 1 ? 's' : ''}` : ''}` : 'Escríbenos si algo salió mal'}</span></div><button class="btn sm line" id="sgt">Abrir</button></div>
+      ${API.mode === 'demo' ? `<div class="segitem">${I('doc')}<div><b>Mis correos (demo)</b><span>${co.length} correos que en la versión real llegan a tu bandeja</span></div><button class="btn sm line" id="sgm">Ver</button></div>` : ''}
+    </div>`;
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
+  on('sgv', () => pantallaVerificar(u.email)); on('sgt', () => soporte()); on('sgm', () => misCorreos());
+  on('sgd', () => { openModal(`<div class="pad"><h2>Registra tu DNI</h2><p class="note">Una cuenta por persona: así nadie se aprovecha de los bonos. Lo guardamos cifrado y solo se muestran los últimos 3 dígitos.</p>
+      <div class="field"><label for="ddn">DNI</label><input id="ddn" inputmode="numeric" maxlength="8"></div><button class="btn big aji" id="ddok">Guardar</button></div>`);
+    $('#ddn').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
+    $('#ddok').onclick = run(async () => { await API.registerDni($('#ddn').value); close(); await refreshUser(); toast('DNI registrado'); render(); }); });
+  on('sgc', () => { if (u.google && API.mode !== 'demo') return toast('Ingresas con Google: tu contraseña la maneja Google');
+    openModal(`<div class="pad"><h2>Cambiar contraseña</h2>${u.google ? '' : '<div class="field"><label for="ca1">Contraseña actual</label><input id="ca1" type="password" autocomplete="current-password"></div>'}
+      <div class="field"><label for="ca2">Nueva contraseña</label><input id="ca2" type="password" autocomplete="new-password"><span class="note">8 caracteres o más, con letras y números.</span></div><button class="btn big aji" id="caok">Guardar</button></div>`);
+    $('#caok').onclick = run(async () => { await API.changePassword(($('#ca1') || {}).value || '', $('#ca2').value); close(); toast('Contraseña actualizada'); }); });
+}
+// Bandeja de correos del demo (en producción salen por Resend)
+async function misCorreos(email){
+  const L = S.user ? await API.myEmails() : API.emailsFor ? await API.emailsFor(email) : [];
+  bandeja(L, 'Mis correos');
+}
+function bandeja(L, titulo){
+  openModal(`<div class="pad"><h2>${esc(titulo)}</h2><p class="note">En el demo los correos no salen de tu equipo: aquí ves exactamente lo que recibiría cada persona.</p>
+    ${L.length ? `<div class="list">${L.map((c, i) => `<button class="row-item" data-mail="${i}"><span class="ic-round">${I('send')}</span><div class="info"><b>${esc(c.asunto)}</b><br><span class="note">Para ${esc(c.to)} · ${new Date(c.ts).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div></button>`).join('')}</div>` : '<div class="empty">Aún no hay correos.</div>'}
+    <div id="mailview"></div></div>`);
+  $$('[data-mail]').forEach(b => b.onclick = () => { const c = L[+b.dataset.mail]; const v = $('#mailview'); v.innerHTML = `<iframe class="mailframe" title="Vista del correo" sandbox=""></iframe>`; v.querySelector('iframe').srcdoc = c.html; v.scrollIntoView({ behavior: 'smooth' }); });
+}
+// Resumen membretado de la cita: se abre el diálogo de impresión para guardarlo como PDF
+function imprimirDoc(html){
+  const f = document.createElement('iframe'); f.className = 'printframe'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f);
+  f.srcdoc = html; f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { const w = window.open(); if (w) { w.document.write(html); w.document.close(); w.print(); } } setTimeout(() => f.remove(), 60e3); };
+}
+function resumenCita(b){ if (!b || !window.Correo) return;
+  const est = (ESTADO_CITA[b.status] || [b.status])[0];
+  imprimirDoc(Correo.documento({ titulo: 'Resumen de cita', numero: 'SD-' + String(b.id).slice(-6).toUpperCase(),
+    partes: [[b.iAmProvider ? 'Cliente' : 'Quién atiende', b.other ? b.other.name : ''], [b.iAmProvider ? 'Quién atiende' : 'Cliente', S.user.name]],
+    filas: [['Servicio', (b.other && b.other.sub) || b.desc || ''], ['Detalle', b.desc || ''], ['Fecha', fechaLarga(b.date)], ['Hora', b.slot], ['Distrito', b.dist || ''], ['Monto acordado', soles(b.total)],
+      b.iAmProvider && b.fee ? ['Comisión SaveDay (7%)', soles(b.fee) + ' · ' + ({ retenida: 'retenida', cobrada: 'cobrada', devuelta: 'devuelta' }[b.feeStatus] || '')] : null, ['Estado', est]],
+    nota: b.status === 'terminada' ? 'Servicio terminado' : 'Cita ' + est.toLowerCase() })); }
+// ---------- Ayuda y soporte: tickets ----------
+const TIPO_TK = { cuenta: 'Mi cuenta o acceso', pago: 'Pagos y saldo', cita: 'Una cita o un trabajo', seguridad: 'Seguridad o fraude', sugerencia: 'Sugerencia', otro: 'Otro tema' };
+const EST_TK = { abierto: ['warn', 'Abierto'], en_proceso: ['', 'En proceso'], resuelto: ['ok', 'Resuelto'], cerrado: ['', 'Cerrado'] };
+async function soporte(){
+  if (!requireLogin(() => soporte(), 'Inicia sesión para escribirnos')) return;
+  const L = await API.myTickets();
+  openModal(`<div class="pad"><h2>Ayuda y soporte</h2><p class="note">Respondemos en menos de 24 horas hábiles. Si es un problema con una cita, también puedes reportarlo desde la cita.</p>
+    <button class="btn aji" id="tknew">${I('plus')} Nuevo ticket</button>
+    ${L.length ? `<div class="list" style="margin-top:14px">${L.map(t => `<button class="row-item" data-tk="${t.id}"><span class="ic-round">${I('chat')}</span><div class="info"><b>#${t.numero} · ${esc(t.asunto)}</b><br><span class="note">${esc(TIPO_TK[t.tipo] || t.tipo)} · ${esc((t.ultimo || {}).equipo ? 'Respondió el equipo' : 'Esperando respuesta')}</span></div><span class="pill ${EST_TK[t.estado][0]}">${EST_TK[t.estado][1]}</span></button>`).join('')}</div>` : '<div class="empty" style="margin-top:14px">Aún no tienes tickets.</div>'}</div>`);
+  $('#tknew').onclick = () => nuevoTicket(); $$('[data-tk]').forEach(b => b.onclick = () => verTicket(b.dataset.tk));
+}
+function nuevoTicket(pre = {}){
+  openModal(`<div class="pad"><h2>Nuevo ticket</h2>
+    <div class="field"><label for="tkt">Tema</label><select id="tkt">${Object.entries(TIPO_TK).map(([k, v]) => `<option value="${k}" ${pre.tipo === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="field"><label for="tka">Asunto</label><input id="tka" maxlength="120" value="${esc(pre.asunto || '')}" placeholder="Ej.: No me llega el código de confirmación"></div>
+    <div class="field"><label for="tkm">Cuéntanos qué pasó</label><textarea id="tkm" rows="5" maxlength="2000" placeholder="Qué intentabas hacer, qué viste y cuándo pasó."></textarea></div>
+    <p class="note">Nunca te pediremos tu contraseña ni códigos.</p>
+    <div class="wz-foot"><button class="btn line" id="tkx">Cancelar</button><button class="btn aji" id="tkok">${I('send')} Enviar</button></div></div>`);
+  $('#tkx').onclick = () => soporte();
+  $('#tkok').onclick = run(async () => { const id = await API.createTicket({ tipo: $('#tkt').value, asunto: $('#tka').value, mensaje: protegerTexto($('#tkm').value).texto, bookingId: pre.bookingId });
+    toast('Ticket enviado. Te avisamos por correo.'); verTicket(id); });
+}
+let tkPoll;
+async function verTicket(id){
+  const pintar = async () => { const t = await API.ticket(id); if (!t) return; const adm = S.user && S.user.role === 'admin'; const box = $('#tkbox');
+    const html = `<div class="tkhead"><div><b>#${t.numero} · ${esc(t.asunto)}</b><br><span class="note">${esc(TIPO_TK[t.tipo] || t.tipo)}${adm ? ` · ${esc(t.usuario)} (${esc(t.email || '')}) · prioridad ${esc(t.prioridad)}` : ''}</span></div><span class="pill ${EST_TK[t.estado][0]}">${EST_TK[t.estado][1]}</span></div>
+      <div class="msgs tkmsgs">${t.msgs.map(m => `<div class="bub ${m.equipo === adm ? 'mio' : ''} ${m.equipo ? 'equipo' : ''}"><small><b>${esc(m.autor)}</b></small>${esc(m.texto)}<small>${new Date(m.ts).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>`).join('')}</div>
+      ${t.estado !== 'cerrado' ? `<form class="send" id="tkf"><input id="tkr" autocomplete="off" placeholder="${adm ? 'Responder como equipo…' : 'Escribe un mensaje…'}" aria-label="Mensaje"><button class="btn" aria-label="Enviar">${I('send')}</button></form>` : ''}
+      ${adm ? `<div class="row" style="margin-top:10px">${['en_proceso', 'resuelto', 'cerrado'].filter(e => e !== t.estado).map(e => `<button class="btn sm line" data-tkst="${e}">Marcar ${EST_TK[e][1].toLowerCase()}</button>`).join('')}</div>` : ''}`;
+    if (!box) { openModal(`<div class="pad"><button class="link" id="tkback">${I('back')} ${adm ? 'Tickets' : 'Mis tickets'}</button><div id="tkbox">${html}</div></div>`); $('#tkback').onclick = () => { clearInterval(tkPoll); adm ? (close(), (S.admTab = 'tickets', render())) : soporte(); }; }
+    else { const inp = $('#tkr'); const v = inp ? inp.value : ''; box.innerHTML = html; if ($('#tkr')) $('#tkr').value = v; }
+    const m = $('.tkmsgs'); if (m) m.scrollTop = m.scrollHeight;
+    const f = $('#tkf'); if (f) f.onsubmit = run(async e => { e.preventDefault(); const tx = $('#tkr').value.trim(); if (!tx) return; $('#tkr').value = ''; await API.replyTicket(id, protegerTexto(tx).texto); pintar(); });
+    $$('[data-tkst]').forEach(b => b.onclick = run(async () => { await API.setTicketStatus(id, b.dataset.tkst); toast('Ticket actualizado'); pintar(); }));
+  };
+  await pintar(); clearInterval(tkPoll); tkPoll = setInterval(() => { if (!$('#tkbox')) return clearInterval(tkPoll); pintar(); }, 3000);
+}
+// ---------- Panel de control del equipo ----------
+async function panelControl(){
+  const tab = S.admTab || 'resumen';
+  const TABS = [['resumen', 'chart', 'Resumen'], ['reclamos', 'shield', 'Reclamos'], ['tickets', 'chat', 'Tickets'], ['usuarios', 'users', 'Usuarios'], ['alertas', 'flag', 'Alertas'], ['revision', 'idcard', 'Pagos e identidades'], ['correos', 'send', 'Correos']];
+  const barra = () => `<div class="admtabs" role="tablist">${TABS.map(([k, ic, n]) => `<button role="tab" data-adm="${k}" aria-selected="${k === tab}">${I(ic)} ${n}</button>`).join('')}</div>`;
+  const bindBarra = () => $$('[data-adm]').forEach(b => b.onclick = () => { S.admTab = b.dataset.adm; render(); });
+  if (tab === 'revision') { await panelRevision(); const pg = $('#app .page'); pg.insertAdjacentHTML('afterbegin', `<h1>Panel de control</h1>${barra()}`); bindBarra(); return; }
+  const base = c => { $('#app').innerHTML = `<div class="page" style="max-width:1040px"><h1>Panel de control</h1>${barra()}<div id="admc">${c}</div>${tab === 'resumen' ? accountFoot() : ''}</div>`; bindBarra(); if (tab === 'resumen') bindFoot(); };
+  if (tab === 'resumen') { const o = await API.adminOverview(); const al = (await API.adminAlerts()).slice(0, 5);
+    const K = [['users', o.usuarios, 'Usuarios', `+${o.nuevos7} en 7 días`], ['send', o.sinCorreo, 'Sin confirmar correo', ''], ['idcard', o.verifPend, 'Identidades por revisar', ''], ['cal', o.citasActivas, 'Citas activas', `${o.citasHoy} hoy`],
+      ['quote', o.cotizaciones24, 'Cotizaciones 24 h', `${o.solicitudes24} solicitudes`], ['key', soles(o.comisionesMes), 'Comisiones del mes', 'trabajos terminados'], ['shield', o.reclamosAbiertos, 'Reclamos abiertos', ''], ['chat', o.ticketsAbiertos, 'Tickets abiertos', ''], ['flag', o.alertas, 'Alertas antifraude', ''], ['doc', o.correos24, 'Correos 24 h', '']];
+    base(`<div class="kpis admk">${K.map(([ic, v, l, sub], i) => `<button class="kpi" data-kgo="${['usuarios','usuarios','revision','resumen','resumen','resumen','reclamos','tickets','alertas','correos'][i]}"><span class="ic-round">${I(ic)}</span><b>${v}</b><span>${l}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>
+      <div class="section-h"><h2>Atender primero</h2></div>
+      ${al.length || o.reclamosAbiertos || o.ticketsAbiertos ? `<div class="list">${o.reclamosAbiertos ? `<button class="row-item" data-kgo="reclamos"><span class="ic-round">${I('shield')}</span><div class="info"><b>${o.reclamosAbiertos} reclamo(s) por resolver</b><br><span class="note">La comisión y el cierre automático quedan congelados hasta resolver.</span></div></button>` : ''}
+        ${o.ticketsAbiertos ? `<button class="row-item" data-kgo="tickets"><span class="ic-round">${I('chat')}</span><div class="info"><b>${o.ticketsAbiertos} ticket(s) abiertos</b><br><span class="note">Meta: responder en menos de 24 horas hábiles.</span></div></button>` : ''}
+        ${al.map(a => `<button class="row-item" data-kgo="alertas"><span class="ic-round">${I('flag')}</span><div class="info"><b>${esc(ALERTA_TXT[a.tipo] || a.tipo)}</b><br><span class="note">${esc(a.texto)}</span></div></button>`).join('')}</div>` : '<div class="empty">Todo en orden.</div>'}`);
+    $$('[data-kgo]').forEach(b => b.onclick = () => { S.admTab = b.dataset.kgo; render(); }); return; }
+  if (tab === 'reclamos') { base('<div id="reclamosAdmin"></div>'); return pintarReclamosAdmin(); }
+  if (tab === 'tickets') { const L = await API.allTickets(); const f = S.tkFiltro || 'abiertos'; const V = L.filter(t => f === 'todos' || (f === 'abiertos' ? ['abierto', 'en_proceso'].includes(t.estado) : t.estado === f));
+    base(`<div class="chips">${[['abiertos', 'Abiertos'], ['resuelto', 'Resueltos'], ['cerrado', 'Cerrados'], ['todos', 'Todos']].map(([k, n]) => `<button class="chip" data-tkf="${k}" aria-pressed="${k === f}">${n}</button>`).join('')}</div>
+      ${V.length ? `<div class="list">${V.sort((a, b) => (b.prioridad === 'alta') - (a.prioridad === 'alta') || b.upd - a.upd).map(t => `<button class="row-item" data-tk="${t.id}"><span class="ic-round">${I('chat')}</span><div class="info"><b>#${t.numero} · ${esc(t.asunto)}</b> ${t.prioridad === 'alta' ? '<span class="pill bad">Alta</span>' : ''}<br><span class="note">${esc(t.usuario)} · ${esc(TIPO_TK[t.tipo] || t.tipo)} · ${esc((t.ultimo || {}).equipo ? 'Esperando al usuario' : 'Esperando al equipo')}</span></div><span class="pill ${EST_TK[t.estado][0]}">${EST_TK[t.estado][1]}</span></button>`).join('')}</div>` : '<div class="empty">No hay tickets aquí.</div>'}`);
+    $$('[data-tkf]').forEach(b => b.onclick = () => { S.tkFiltro = b.dataset.tkf; render(); }); $$('[data-tk]').forEach(b => b.onclick = () => verTicket(b.dataset.tk)); return; }
+  if (tab === 'usuarios') { const L = await API.adminUsers(S.admQ || '');
+    base(`<div class="field"><input id="admq" placeholder="Buscar por nombre o correo" value="${esc(S.admQ || '')}" aria-label="Buscar usuario"></div>
+      <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Usuario</th><th>Rol</th><th>Correo</th><th>DNI</th><th>Señales</th><th></th></tr></thead><tbody>
+      ${L.map(x => `<tr class="${x.suspended ? 'susp' : ''}"><td><b>${esc(x.name)}</b><br><span class="note">${esc(x.email)}</span></td><td>${esc(x.role)}</td><td>${x.emailOk ? '<span class="pill ok">Confirmado</span>' : '<span class="pill warn">Pendiente</span>'}</td>
+        <td>${x.dni ? esc(x.dni) : '<span class="pill warn">Sin DNI</span>'}</td><td class="note">${[x.strikes ? x.strikes + ' intentos de contacto' : '', x.cancelaciones ? x.cancelaciones + ' cancelaciones' : '', x.comparteEquipo ? 'comparte equipo con ' + x.comparteEquipo : ''].filter(Boolean).join(' · ') || '—'}</td>
+        <td>${x.role === 'admin' ? '' : `<button class="btn sm ${x.suspended ? 'line' : 'ghost danger'}" data-susp="${x.id}" data-on="${x.suspended ? 0 : 1}">${x.suspended ? 'Reactivar' : 'Suspender'}</button>`}</td></tr>`).join('')}</tbody></table></div>`);
+    const q = $('#admq'); let t0; q.oninput = () => { clearTimeout(t0); t0 = setTimeout(() => { S.admQ = q.value; render().then(() => { const z = $('#admq'); z.focus(); z.setSelectionRange(z.value.length, z.value.length); }); }, 350); };
+    $$('[data-susp]').forEach(b => b.onclick = run(async () => { const on = b.dataset.on === '1'; let mot = '';
+      if (on) { mot = await pedirTexto('Motivo de la suspensión', 'Ej.: comparte teléfonos de forma reiterada'); if (mot == null) return; }
+      await API.suspendUser(b.dataset.susp, on, mot); toast(on ? 'Cuenta suspendida' : 'Cuenta reactivada'); render(); }));
+    return; }
+  if (tab === 'alertas') { const L = await API.adminAlerts(); const au = API.audit ? await API.audit() : [];
+    base(`<p class="note">Señales para revisar a mano: no bloquean solas. Un mismo equipo con varias cuentas, intentos con un DNI ya registrado, quienes intentan pasar su teléfono o cancelan seguido.</p>
+      ${L.length ? `<div class="list">${L.map(a => `<div class="row-item"><span class="ic-round">${I('flag')}</span><div class="info"><b>${esc(ALERTA_TXT[a.tipo] || a.tipo)}</b><br><span class="note">${esc(a.texto)}</span></div></div>`).join('')}</div>` : '<div class="empty">Sin alertas.</div>'}
+      <div class="section-h"><h2>Registro de acciones del equipo</h2></div>${au.length ? `<div class="list">${au.map(a => `<div class="row-item"><div class="info"><b>${esc(a.porN)}</b> ${a.accion === 'suspender' ? 'suspendió' : 'reactivó'} a <b>${esc(a.usuarioN)}</b><br><span class="note">${new Date(a.ts).toLocaleString('es-PE')} ${a.motivo ? '· ' + esc(a.motivo) : ''}</span></div></div>`).join('')}</div>` : '<p class="note">Aún no hay acciones.</p>'}`); return; }
+  if (tab === 'correos') { const L = await API.allEmails(); base(`<p class="note">${L.length} correos generados. En producción salen por Resend desde la función enviar-correo; aquí se ven tal cual.</p><button class="btn line" id="vercorreos">${I('send')} Abrir bandeja</button>`); $('#vercorreos').onclick = () => bandeja(L, 'Correos enviados'); return; }
+}
+const ALERTA_TXT = { dispositivo: 'Varias cuentas en un mismo equipo', dni_repetido: 'DNI ya registrado', contacto: 'Intenta compartir su contacto', cancelaciones: 'Cancela seguido' };
+function pedirTexto(titulo, ph){ return new Promise(res => { openModal(`<div class="pad"><h2>${esc(titulo)}</h2><div class="field"><input id="ptx" maxlength="200" placeholder="${esc(ph || '')}"></div><div class="wz-foot"><button class="btn line" id="ptno">Cancelar</button><button class="btn aji" id="ptsi">Confirmar</button></div></div>`);
+  $('#ptno').onclick = () => { close(); res(null); }; $('#ptsi').onclick = () => { const v = $('#ptx').value.trim(); if (!v) return toast('Escribe el motivo'); close(); res(v); }; }); }
+// ---------- Buscar otra dirección en el mapa del pedido (OpenStreetMap Nominatim) ----------
+async function buscarDireccion(q){
+  const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=pe&limit=6&accept-language=es&addressdetails=0&q=' + encodeURIComponent(q);
+  const r = await fetch(u, { headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error('No pudimos buscar ahora. Mueve el pin a mano.');
+  return (await r.json()).map(x => ({ nombre: x.display_name, lat: +x.lat, lng: +x.lon }));
+}
+
+window.addEventListener('saveday:recovery', () => nuevaClave());
+
 })();
 
 </script>

@@ -1903,3 +1903,351 @@ begin
     case when new.kind in ('quote','counter') then 'S/ ' || (new.data->>'amount') when new.kind = 'location' then coalesce(new.data->>'dist', '') when new.kind = 'image' then 'Toca para verla' else left(coalesce(new.body, ''), 60) end, new.conversation_id);
   return new;
 end $$;
+
+-- =====================================================================
+-- v14 · Cuentas seguras: DNI único y cifrado, dispositivos, suspensión, bonos sin abuso,
+--       tickets de soporte, correos transaccionales (cola) y panel de control
+-- Requisitos en Supabase: Auth > "Confirm email" activado, SMTP propio (Resend) y plantillas de /correos-auth,
+-- Auth > Captcha con Cloudflare Turnstile, y un Database Webhook de correos_salida → función enviar-correo.
+-- =====================================================================
+create extension if not exists pgcrypto;
+create schema if not exists private;                                   -- no se expone por la API
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.ajustes (clave text primary key, valor text not null);
+insert into private.ajustes values ('pimienta_dni', encode(gen_random_bytes(32), 'hex')) on conflict do nothing;   -- secreto para el hash
+insert into private.ajustes values ('llave_dni', encode(gen_random_bytes(32), 'hex')) on conflict do nothing;      -- llave para cifrar
+
+alter table public.profiles add column if not exists dni_ult text;                 -- solo los 3 últimos dígitos, para mostrar
+alter table public.profiles add column if not exists suspended boolean not null default false;
+alter table public.profiles add column if not exists motivo_suspension text;
+
+-- Identidad: 1 DNI = 1 cuenta. Hash con pimienta secreta (único) + DNI cifrado (para soporte y verificación)
+create table if not exists public.identidades (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  dni_hash text not null unique, dni_cifrado bytea not null, dni_ult text not null,
+  consentimiento text, created_at timestamptz not null default now()
+);
+alter table public.identidades enable row level security;                          -- sin políticas: solo funciones del sistema
+create or replace function private.hash_dni(p text) returns text language sql stable security definer set search_path = public, private as $$
+  select encode(hmac(trim(p), (select valor from private.ajustes where clave = 'pimienta_dni'), 'sha256'), 'hex');
+$$;
+create or replace function public.dni_disponible(p_dni text) returns boolean language sql stable security definer set search_path = public, private as $$
+  select trim(p_dni) ~ '^\d{8}$' and not exists (select 1 from identidades where dni_hash = private.hash_dni(p_dni));
+$$;
+create or replace function private.guardar_identidad(p_user uuid, p_dni text, p_cons text) returns void language plpgsql security definer set search_path = public, private as $$
+begin
+  if trim(coalesce(p_dni, '')) !~ '^\d{8}$' then raise exception 'El DNI debe tener 8 dígitos'; end if;
+  if exists (select 1 from identidades where dni_hash = private.hash_dni(p_dni)) then
+    insert into alertas_seguridad (tipo, user_id, detalle) values ('dni_repetido', p_user, 'DNI terminado en ' || right(trim(p_dni), 3));
+    raise exception 'DNI ya registrado en otra cuenta';
+  end if;
+  insert into identidades (user_id, dni_hash, dni_cifrado, dni_ult, consentimiento)
+  values (p_user, private.hash_dni(p_dni), pgp_sym_encrypt(trim(p_dni), (select valor from private.ajustes where clave = 'llave_dni')), right(trim(p_dni), 3), p_cons);
+  perform set_config('saveday.sys', '1', true);
+  update profiles set dni_ult = right(trim(p_dni), 3) where id = p_user;
+  perform set_config('saveday.sys', '', true);
+end $$;
+create table if not exists public.alertas_seguridad (
+  id bigserial primary key, tipo text not null, user_id uuid references public.profiles(id) on delete set null, detalle text,
+  revisada boolean not null default false, created_at timestamptz not null default now()
+);
+alter table public.alertas_seguridad enable row level security;
+create policy "alertas: equipo" on public.alertas_seguridad for select using (public.is_admin());
+-- Al registrarse: el DNI llega en los metadatos, se guarda cifrado y se borra de auth.users
+create or replace function public.dni_al_registrarse() returns trigger language plpgsql security definer set search_path = public, private as $$
+begin
+  if new.raw_user_meta_data ? 'dni' then
+    perform private.guardar_identidad(new.id, new.raw_user_meta_data->>'dni', new.raw_user_meta_data->>'consentimiento');
+    update auth.users set raw_user_meta_data = raw_user_meta_data - 'dni' where id = new.id;
+  end if;
+  return null;
+end $$;
+drop trigger if exists t_zz_dni_registro on auth.users;
+create trigger t_zz_dni_registro after insert on auth.users for each row execute function public.dni_al_registrarse();
+-- Para cuentas creadas con Google: registran su DNI después
+create or replace function public.registrar_dni(p_dni text) returns void language plpgsql security definer set search_path = public, private as $$
+begin
+  if auth.uid() is null then raise exception 'Inicia sesión'; end if;
+  if exists (select 1 from identidades where user_id = auth.uid()) then raise exception 'Ya registraste tu DNI. Para cambiarlo escríbenos a soporte.'; end if;
+  perform private.guardar_identidad(auth.uid(), p_dni, '2026-12');
+end $$;
+-- Los usuarios no pueden tocar su DNI ni su suspensión
+create or replace function public.guard_profile() returns trigger language plpgsql as $$
+begin
+  if current_setting('saveday.sys', true) = '1' or auth.uid() is null
+     or auth.role() = 'service_role' or public.is_admin() then return new; end if;
+  if new.role = 'admin' and old.role <> 'admin' then new.role := old.role; end if;
+  new.is_verified := old.is_verified; new.oro_aprobado := old.oro_aprobado;
+  new.formacion_verificada := old.formacion_verificada;
+  new.dni_ult := old.dni_ult; new.suspended := old.suspended; new.motivo_suspension := old.motivo_suspension;
+  return new;
+end $$;
+
+-- Dispositivos: varias cuentas en un mismo equipo = alerta (no bloquea)
+create table if not exists public.dispositivos (
+  user_id uuid not null references public.profiles(id) on delete cascade, device_id text not null,
+  primero timestamptz not null default now(), ultimo timestamptz not null default now(), primary key (user_id, device_id)
+);
+alter table public.dispositivos enable row level security;
+create policy "dispositivos: equipo" on public.dispositivos for select using (public.is_admin());
+create or replace function public.registrar_dispositivo(p_device text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or length(coalesce(p_device, '')) < 6 then return; end if;
+  insert into dispositivos (user_id, device_id) values (auth.uid(), left(p_device, 64))
+  on conflict (user_id, device_id) do update set ultimo = now();
+end $$;
+
+-- Suspendidos: no pueden publicar, escribir, cotizar ni agendar (políticas restrictivas)
+create or replace function public.estoy_activo() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select not suspended from profiles where id = auth.uid()), false);
+$$;
+drop policy if exists "activos: needs" on public.needs;
+create policy "activos: needs" on public.needs as restrictive for insert with check (public.estoy_activo());
+drop policy if exists "activos: messages" on public.messages;
+create policy "activos: messages" on public.messages as restrictive for insert with check (public.estoy_activo());
+drop policy if exists "activos: bookings" on public.bookings;
+create policy "activos: bookings" on public.bookings as restrictive for insert with check (public.estoy_activo());
+drop policy if exists "activos: services" on public.services;
+create policy "activos: services" on public.services as restrictive for insert with check (public.estoy_activo());
+create table if not exists public.auditoria (
+  id bigserial primary key, por uuid references public.profiles(id) on delete set null, accion text not null,
+  usuario uuid references public.profiles(id) on delete set null, motivo text, created_at timestamptz not null default now()
+);
+alter table public.auditoria enable row level security;
+create policy "auditoria: equipo" on public.auditoria for select using (public.is_admin());
+create or replace function public.suspender_usuario(p_user uuid, p_on boolean, p_motivo text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo'; end if;
+  if p_user = auth.uid() then raise exception 'No puedes suspenderte a ti mismo'; end if;
+  perform set_config('saveday.sys', '1', true);
+  update profiles set suspended = p_on, motivo_suspension = case when p_on then p_motivo end where id = p_user;
+  update services set is_active = false where provider_id = p_user and p_on;
+  perform set_config('saveday.sys', '', true);
+  begin execute 'update auth.users set banned_until = $1 where id = $2' using case when p_on then 'infinity'::timestamptz end, p_user; exception when undefined_column then null; end;
+  insert into auditoria (por, accion, usuario, motivo) values (auth.uid(), case when p_on then 'suspender' else 'reactivar' end, p_user, p_motivo);
+end $$;
+
+-- Bonos sin abuso: el saldo de bienvenida se da UNA vez por DNI y solo con la identidad aprobada
+create table if not exists public.bonos_dni (dni_hash text primary key, user_id uuid references public.profiles(id) on delete set null, created_at timestamptz not null default now());
+alter table public.bonos_dni enable row level security;
+create or replace function public.saldo_bienvenida() returns trigger language plpgsql security definer set search_path = public as $$
+declare h text;
+begin
+  select dni_hash into h from identidades where user_id = new.provider_id;
+  if h is null or not coalesce((select is_verified from profiles where id = new.provider_id), false) then return new; end if;
+  insert into wallets (user_id) values (new.provider_id) on conflict (user_id) do nothing;
+  insert into bonos_dni (dni_hash, user_id) values (h, new.provider_id) on conflict do nothing;
+  if found then
+    update wallets set bienvenida = true where user_id = new.provider_id;
+    perform mover_saldo(new.provider_id, 10, 'bono', 'Saldo de bienvenida', null);
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_saldo_bienvenida on public.services;
+create trigger t_saldo_bienvenida after insert or update of is_active on public.services for each row when (new.is_active) execute function public.saldo_bienvenida();
+
+-- Trabajos que cuentan para metas y referidos: terminados por las dos partes (no cierre automático), desde S/ 20,
+-- sin reclamo abierto, de clientes con DNI registrado, y como máximo 3 por cliente
+create or replace function public.trabajos_validos(p_provider uuid) returns int language sql stable security definer set search_path = public as $$
+  select coalesce(sum(least(n, 3)), 0)::int from (
+    select b.client_id, count(*) n from bookings b
+    where b.provider_id = p_provider and b.status = 'terminada' and not coalesce(b.auto_closed, false) and b.total >= 20
+      and exists (select 1 from identidades i where i.user_id = b.client_id)
+      and not exists (select 1 from reclamos r where r.booking_id = b.id and r.estado = 'abierto')
+    group by b.client_id) t;
+$$;
+create or replace function public.terminar_cita(p_id uuid, p_auto boolean default false) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings; hechos int; m public.metas; rf public.referidos; mismo_equipo boolean;
+begin
+  select * into b from bookings where id = p_id for update;
+  if not p_auto and auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status not in ('confirmada','en_camino','llego') then return; end if;
+  update bookings set status = 'terminada', finished_at = now(), auto_closed = p_auto, fee_status = case when fee_status = 'retenida' then 'cobrada' else fee_status end where id = p_id;
+  if b.fee_status = 'retenida' then
+    update wallets set retenido = greatest(0, retenido - b.fee) where user_id = b.provider_id;
+    insert into wallet_movements (user_id, monto, tipo, txt, booking_id) values (b.provider_id, 0, 'cobro', 'Comisión cobrada S/ ' || b.fee || ' · trabajo terminado', b.id);
+  end if;
+  hechos := trabajos_validos(b.provider_id);
+  for m in select * from metas where activa and tipo = 'trabajos_terminados' and cantidad <= hechos
+           and id not in (select meta_id from logros where user_id = b.provider_id) loop
+    insert into logros (user_id, meta_id) values (b.provider_id, m.id);
+    perform mover_saldo(b.provider_id, m.bono, 'bono', 'Bono por ' || m.cantidad || ' trabajos terminados', b.id);
+    insert into notifications (user_id, icon, title, body) values (b.provider_id, 'trophy', '¡Llegaste a ' || m.cantidad || ' trabajos terminados!', 'Te regalamos S/ ' || m.bono || ' de saldo');
+  end loop;
+  select * into rf from referidos where invitado_id = b.provider_id and pagado_at is null;
+  if rf.invitado_id is not null and hechos >= 1 then
+    select exists (select 1 from dispositivos a join dispositivos d on d.device_id = a.device_id where a.user_id = rf.invita_id and d.user_id = rf.invitado_id) into mismo_equipo;
+    if mismo_equipo or b.client_id = rf.invita_id then
+      insert into alertas_seguridad (tipo, user_id, detalle) values ('referido_sospechoso', rf.invita_id, 'Invitó a una cuenta de su mismo equipo o fue su cliente');
+    else
+      perform mover_saldo(rf.invita_id, rf.bono, 'bono', 'Bono por invitar a alguien que terminó su primer trabajo', b.id);
+      update referidos set pagado_at = now() where invitado_id = b.provider_id;
+    end if;
+  end if;
+  perform aviso_cita(b, case when p_auto then 'La cita se cerró sola como terminada (pasaron 2 días sin que nadie la cerrara).' else 'Trabajo terminado. ¡Califiquen la experiencia!' end);
+end $$;
+
+-- ---------------- Tickets de soporte ----------------
+create table if not exists public.tickets (
+  id uuid primary key default gen_random_uuid(), numero bigserial unique,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  tipo text not null default 'otro' check (tipo in ('cuenta','pago','cita','seguridad','sugerencia','otro')),
+  asunto text not null check (length(asunto) between 4 and 120),
+  estado text not null default 'abierto' check (estado in ('abierto','en_proceso','resuelto','cerrado')),
+  prioridad text not null default 'normal' check (prioridad in ('normal','alta')),
+  booking_id uuid references public.bookings(id) on delete set null, asignado_a uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create table if not exists public.ticket_mensajes (
+  id bigserial primary key, ticket_id uuid not null references public.tickets(id) on delete cascade,
+  autor_id uuid references public.profiles(id) on delete set null, es_equipo boolean not null default false,
+  cuerpo text not null check (length(cuerpo) between 1 and 2000), created_at timestamptz not null default now()
+);
+create index if not exists tickets_estado on public.tickets (estado, updated_at desc);
+alter table public.tickets enable row level security;
+alter table public.ticket_mensajes enable row level security;
+create policy "tickets: los míos o el equipo" on public.tickets for select using (user_id = auth.uid() or public.is_admin());
+create policy "tickets: crear el mío" on public.tickets for insert with check (user_id = auth.uid());
+create policy "ticket_mensajes: ver" on public.ticket_mensajes for select using (exists (select 1 from public.tickets t where t.id = ticket_id and (t.user_id = auth.uid() or public.is_admin())));
+create policy "ticket_mensajes: escribir" on public.ticket_mensajes for insert with check (exists (select 1 from public.tickets t where t.id = ticket_id and t.estado <> 'cerrado' and (t.user_id = auth.uid() or public.is_admin())));
+create or replace function public.antes_ticket() returns trigger language plpgsql as $$
+begin
+  new.prioridad := case when new.tipo in ('seguridad','pago') then 'alta' else 'normal' end;
+  new.estado := 'abierto'; return new;
+end $$;
+drop trigger if exists t_antes_ticket on public.tickets;
+create trigger t_antes_ticket before insert on public.tickets for each row execute function public.antes_ticket();
+create or replace function public.mensaje_ticket() returns trigger language plpgsql security definer set search_path = public as $$
+declare t public.tickets;
+begin
+  new.autor_id := auth.uid(); new.es_equipo := public.is_admin(); new.cuerpo := ocultar_contacto(new.cuerpo);
+  select * into t from tickets where id = new.ticket_id;
+  update tickets set updated_at = now(), estado = case when new.es_equipo and estado = 'abierto' then 'en_proceso' when not new.es_equipo and estado = 'resuelto' then 'abierto' else estado end where id = t.id;
+  if new.es_equipo then
+    insert into notifications (user_id, icon, title, body) values (t.user_id, 'chat', 'Respuesta a tu ticket #' || t.numero, left(new.cuerpo, 60));
+    perform encolar_correo(t.user_id, 'ticket', jsonb_build_object('numero', t.numero, 'asunto', t.asunto, 'mensaje', new.cuerpo, 'estado', 'en_proceso', 'estadoTxt', 'En proceso'));
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_mensaje_ticket on public.ticket_mensajes;
+create trigger t_mensaje_ticket before insert on public.ticket_mensajes for each row execute function public.mensaje_ticket();
+create or replace function public.estado_ticket(p_id uuid, p_estado text) returns void language plpgsql security definer set search_path = public as $$
+declare t public.tickets;
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo'; end if;
+  update tickets set estado = p_estado, updated_at = now(), asignado_a = coalesce(asignado_a, auth.uid()) where id = p_id returning * into t;
+  if p_estado = 'resuelto' then perform encolar_correo(t.user_id, 'ticket', jsonb_build_object('numero', t.numero, 'asunto', t.asunto, 'estado', 'resuelto', 'estadoTxt', 'Resuelto')); end if;
+end $$;
+
+-- ---------------- Correos transaccionales: cola que vacía la función enviar-correo (Resend) ----------------
+create table if not exists public.correos_salida (
+  id bigserial primary key, user_id uuid references public.profiles(id) on delete cascade, para text not null,
+  tipo text not null, datos jsonb not null default '{}', asunto text, html text,
+  estado text not null default 'pendiente' check (estado in ('pendiente','enviado','error')), intentos int not null default 0, error text,
+  created_at timestamptz not null default now(), enviado_at timestamptz
+);
+create index if not exists correos_pendientes on public.correos_salida (estado, created_at) where estado = 'pendiente';
+alter table public.correos_salida enable row level security;
+create policy "correos: los míos" on public.correos_salida for select using (user_id = auth.uid() or public.is_admin());
+create or replace function public.encolar_correo(p_user uuid, p_tipo text, p_datos jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare mail text; nombre text;
+begin
+  select email into mail from auth.users where id = p_user; select split_part(full_name, ' ', 1) into nombre from profiles where id = p_user;
+  if mail is null then return; end if;
+  insert into correos_salida (user_id, para, tipo, datos) values (p_user, mail, p_tipo, p_datos || jsonb_build_object('nombre', coalesce(nombre, '')));
+end $$;
+create or replace function public.codigo_cita(p uuid) returns text language sql immutable as $$ select 'SD-' || upper(right(replace(p::text, '-', ''), 6)) $$;
+create or replace function public.datos_cita(b public.bookings, para_prov boolean) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('codigo', codigo_cita(b.id), 'servicio', coalesce(s.subcategory, s.title, 'Servicio'),
+    'otro', case when para_prov then pc.full_name else pp.full_name end, 'fecha', to_char(b.date, 'DD/MM/YYYY'), 'franja', b.slot, 'distrito', b.district,
+    'monto', b.total, 'comision', b.fee, 'soyProv', para_prov)
+  from profiles pc, profiles pp left join services s on s.id = b.service_id where pc.id = b.client_id and pp.id = b.provider_id;
+$$;
+-- Disparadores de correo: cotización, elección, cita (creada / confirmada / terminada / cancelada) y reclamo resuelto
+create or replace function public.correo_cotizacion() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations; n public.needs; quien text;
+begin
+  if new.kind <> 'quote' then return null; end if;
+  select * into c from conversations where id = new.conversation_id; select * into n from needs where id = c.need_id;
+  select full_name into quien from profiles where id = c.provider_id;
+  perform encolar_correo(c.client_id, 'cotizacion', jsonb_build_object('proveedor', quien, 'servicio', coalesce(n.subcategory, (select subcategory from services where id = c.service_id), 'Servicio'), 'monto', new.data->'amount', 'prev', new.data->'prev', 'detalle', new.data->>'detail', 'cuando', coalesce(n.when_txt, '') || coalesce(' · ' || n.slot, '')));
+  return null;
+end $$;
+drop trigger if exists t_correo_cotizacion on public.messages;
+create trigger t_correo_cotizacion after insert on public.messages for each row execute function public.correo_cotizacion();
+create or replace function public.correo_eleccion() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations; m public.messages;
+begin
+  if new.chosen_conversation is null or new.chosen_conversation is not distinct from old.chosen_conversation then return null; end if;
+  select * into c from conversations where id = new.chosen_conversation;
+  select * into m from messages where conversation_id = c.id and kind = 'quote' order by created_at desc limit 1;
+  perform encolar_correo(c.provider_id, 'cotizacion_elegida', jsonb_build_object('cliente', (select split_part(full_name, ' ', 1) from profiles where id = new.client_id), 'servicio', new.subcategory, 'monto', m.data->'amount', 'distrito', new.district));
+  return null;
+end $$;
+drop trigger if exists t_correo_eleccion on public.needs;
+create trigger t_correo_eleccion after update of chosen_conversation on public.needs for each row execute function public.correo_eleccion();
+create or replace function public.correo_cita() returns trigger language plpgsql security definer set search_path = public as $$
+declare est text;
+begin
+  est := case when tg_op = 'INSERT' then 'solicitada' when new.status = old.status then null
+              when new.status = 'confirmada' then 'confirmada' when new.status = 'terminada' then 'terminada' when new.status = 'cancelada' then 'cancelada' end;
+  if est is null then return null; end if;
+  perform encolar_correo(new.client_id, 'cita', datos_cita(new, false) || jsonb_build_object('estado', est, 'motivo', new.cancel_reason));
+  perform encolar_correo(new.provider_id, 'cita', datos_cita(new, true) || jsonb_build_object('estado', est, 'motivo', new.cancel_reason));
+  return null;
+end $$;
+drop trigger if exists t_correo_cita on public.bookings;
+create trigger t_correo_cita after insert or update of status on public.bookings for each row execute function public.correo_cita();
+create or replace function public.correo_reclamo() returns trigger language plpgsql security definer set search_path = public as $$
+declare b public.bookings;
+begin
+  if new.estado = old.estado or new.estado = 'abierto' then return null; end if;
+  select * into b from bookings where id = new.booking_id;
+  perform encolar_correo(x, 'reclamo', jsonb_build_object('servicio', (select subcategory from services where id = b.service_id), 'codigo', codigo_cita(b.id),
+    'favor', case when new.estado = 'a_favor_cliente' then 'cliente' else 'proveedor' end, 'nota', new.resolucion)) from unnest(array[b.client_id, b.provider_id]) x;
+  return null;
+end $$;
+drop trigger if exists t_correo_reclamo on public.reclamos;
+create trigger t_correo_reclamo after update of estado on public.reclamos for each row execute function public.correo_reclamo();
+
+-- ---------------- Panel de control (solo equipo) ----------------
+create or replace function public.admin_resumen() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare r jsonb;
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo'; end if;
+  select jsonb_build_object(
+    'usuarios', (select count(*) from profiles), 'nuevos7', (select count(*) from profiles where created_at > now() - interval '7 days'),
+    'sinCorreo', (select count(*) from auth.users where email_confirmed_at is null), 'sinDni', (select count(*) from profiles p where not exists (select 1 from identidades i where i.user_id = p.id)),
+    'proveedores', (select count(distinct provider_id) from services), 'verifPend', (select count(*) from verifications where status = 'pendiente'),
+    'citasHoy', (select count(*) from bookings where date = current_date and status not in ('cancelada','rechazada')),
+    'citasActivas', (select count(*) from bookings where status in ('pendiente','confirmada','en_camino','llego')),
+    'solicitudes24', (select count(*) from needs where created_at > now() - interval '1 day'),
+    'cotizaciones24', (select count(*) from cotizaciones where created_at > now() - interval '1 day'),
+    'comisionesMes', (select coalesce(sum(fee), 0) from bookings where status = 'terminada' and fee_status = 'cobrada' and date_trunc('month', finished_at) = date_trunc('month', now())),
+    'reclamosAbiertos', (select count(*) from reclamos where estado = 'abierto'),
+    'ticketsAbiertos', (select count(*) from tickets where estado in ('abierto','en_proceso')),
+    'alertas', (select count(*) from alertas_seguridad where not revisada),
+    'correos24', (select count(*) from correos_salida where created_at > now() - interval '1 day')) into r;
+  return r;
+end $$;
+create or replace function public.admin_usuarios(p_q text) returns jsonb language sql stable security definer set search_path = public as $$
+  select case when not public.is_admin() then '[]'::jsonb else coalesce(jsonb_agg(x order by x->>'name'), '[]'::jsonb) end from (
+    select jsonb_build_object('id', p.id, 'name', p.full_name, 'email', u.email, 'role', p.role, 'emailOk', u.email_confirmed_at is not null,
+      'dni', case when p.dni_ult is not null then '•••••' || p.dni_ult end, 'suspended', p.suspended, 'motivo', p.motivo_suspension, 'strikes', p.contact_strikes,
+      'cancelaciones', (select count(*) from bookings b where b.cancel_user = p.id),
+      'comparteEquipo', (select count(distinct d2.user_id) from dispositivos d1 join dispositivos d2 on d2.device_id = d1.device_id and d2.user_id <> d1.user_id where d1.user_id = p.id),
+      'creado', p.created_at) x
+    from profiles p join auth.users u on u.id = p.id
+    where p_q = '' or p.full_name ilike '%' || p_q || '%' or u.email ilike '%' || p_q || '%'
+    limit 200) t;
+$$;
+create or replace function public.admin_alertas() returns jsonb language sql stable security definer set search_path = public as $$
+  select case when not public.is_admin() then '[]'::jsonb else coalesce(jsonb_agg(a), '[]'::jsonb) end from (
+    select jsonb_build_object('tipo', 'dispositivo', 'texto', count(*) || ' cuentas en el mismo equipo: ' || string_agg(p.full_name, ', ')) a
+      from dispositivos d join profiles p on p.id = d.user_id group by d.device_id having count(*) > 1
+    union all select jsonb_build_object('tipo', s.tipo, 'texto', coalesce(p.full_name, 'Alguien') || ': ' || coalesce(s.detalle, ''), 'ts', s.created_at)
+      from alertas_seguridad s left join profiles p on p.id = s.user_id where not s.revisada
+    union all select jsonb_build_object('tipo', 'contacto', 'texto', full_name || ' intentó compartir datos de contacto ' || contact_strikes || ' veces') from profiles where contact_strikes >= 3
+    union all select jsonb_build_object('tipo', 'cancelaciones', 'texto', p.full_name || ' canceló ' || count(*) || ' citas') from bookings b join profiles p on p.id = b.cancel_user group by p.full_name having count(*) >= 3
+  ) t;
+$$;

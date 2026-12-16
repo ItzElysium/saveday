@@ -226,7 +226,7 @@
   const files = {};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)) } catch (e) {} };
   const me = () => DB.session && Object.values(DB.users).find(u => u.id === DB.session);
-  const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, g: u.g, age: u.age, seed: u.seed, photo: u.photo || null, google: !!u.google });
+  const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, g: u.g, age: u.age, seed: u.seed, photo: u.photo || null, google: !!u.google, emailOk: u.emailOk !== false, dni: u.dniUlt ? '•••••' + u.dniUlt : null, suspended: !!u.suspended });
   const need = () => { const u = me(); if (!u) throw new Error('Inicia sesión para continuar'); return u; };
   const wallet = id => { const w = (DB.wallets[id] ||= { credits: C.CONTACTOS_BIENVENIDA, plan: null }); if (w.saldo == null) { w.saldo = 0; w.retenido = 0; w.movs = []; } return w; };
   const mover = (id, monto, txt, tipo) => { const w = wallet(id); w.saldo = Math.round((w.saldo + monto) * 100) / 100; w.movs.unshift({ ts: Date.now(), monto, txt, tipo }); w.movs = w.movs.slice(0, 40); };
@@ -327,7 +327,7 @@
     file: (vid, k) => files[vid + k],
     async createService(s) {
       const u = need(); await wait();
-      if (!DB.services.some(x => x.providerId === u.id) && !wallet(u.id).bienvenida) { wallet(u.id).bienvenida = true; mover(u.id, C.SALDO_BIENVENIDA || 10, 'Saldo de bienvenida', 'bono'); }
+      if (!DB.services.some(x => x.providerId === u.id) && !wallet(u.id).bienvenida && u.emailOk !== false && (u.dniHash || !u.nuevo) && !((DB.bonoDni ||= {})[u.dniHash || u.id])) { wallet(u.id).bienvenida = true; DB.bonoDni[u.dniHash || u.id] = u.id; mover(u.id, C.SALDO_BIENVENIDA || 10, 'Saldo de bienvenida', 'bono'); }
       const v = DB.verifs.find(x => x.userId === u.id); const ok = !!v && v.status === 'aprobado';
       const row = { ...s, id: uid(), providerId: u.id, name: u.name, g: u.g, age: u.age, seed: u.seed, n: 0, rating: 0, tags: {}, reportes: 0,
         culVence: v && v.cul.fecha ? new Date(new Date(v.cul.fecha).getTime() + C.CUL_VIGENCIA_DIAS * 864e5).toISOString().slice(0, 10) : null,
@@ -831,4 +831,139 @@
       if (n && c && (n.lat != null || n.addr)) { pushMsg(c, n.clientId, 'location', null, { lat: n.lat, lng: n.lng, addr: n.addr || '', dist: n.dist }); save(); } }
   });
   // ==== /v13 demo ====
+
+  // ==== v14 demo: cuentas seguras, DNI único, recuperar clave, correos, tickets y panel de control ====
+  const hashDni = d => { let h = 2166136261; for (const ch of 'saveday|' + d) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return 'h' + (h >>> 0).toString(16); };
+  const dniValido = d => /^\d{8}$/.test(String(d || '').trim());
+  const claveFuerte = c => String(c || '').length >= 8 && /[a-zA-Z]/.test(c) && /\d/.test(c);
+  const codigo6 = () => String(Math.floor(100000 + Math.random() * 900000));
+  const dispositivo = () => { try { let d = localStorage.getItem('saveday.dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem('saveday.dev', d); } return d; } catch (e) { return 'd-sin-almacenamiento'; } };
+  const anotarDispositivo = u => { const d = dispositivo(); const L = ((DB.dispositivos ||= {})[d] ||= []); if (!L.includes(u.id)) L.push(u.id); };
+  const usuario = id => Object.values(DB.users).find(x => x.id === id);
+  const nombreDe = id => { const u = usuario(id); if (u) return u.name; const s = DB.services.find(x => x.providerId === id); return s ? s.name : 'Usuario'; };
+  const correoDe = id => { const u = usuario(id); return u ? u.email : null; };
+  // Bandeja de salida: en producción la función enviar-correo los manda con Resend; aquí se guardan para verlos
+  function enviarCorreo(destId, tipo, datos) { const to = typeof destId === 'string' && destId.includes('@') ? destId : correoDe(destId); if (!to || !window.Correo) return;
+    const r = window.Correo.render(tipo, { nombre: (nombreDe(destId) || '').split(' ')[0], ...datos });
+    (DB.correos ||= []).unshift({ id: uid(), to, userId: destId, tipo, asunto: r.asunto, html: r.html, ts: Date.now() }); DB.correos = DB.correos.slice(0, 120); }
+  const codCita = b => 'SD-' + String(b.id).slice(-6).toUpperCase();
+  const datosCita = (b, paraProv) => { const s = DB.services.find(x => x.id === b.serviceId) || {};
+    return { codigo: codCita(b), servicio: s.sub || 'Servicio', otro: paraProv ? nombreDe(b.clientId) : s.name, fecha: b.date, franja: b.slot, distrito: b.dist, monto: b.total, comision: b.fee || Math.round(b.total * (C.COMISION || .07) * 100) / 100, soyProv: paraProv, direccion: b.addr || null }; };
+  const _signIn = API.signIn, _createBooking = API.createBooking, _updateBooking = API.updateBooking, _finishBooking = API.finishBooking, _cancelBooking = API.cancelBooking,
+    _sendQuote = API.sendQuote, _chooseQuote2 = API.chooseQuote, _createNeed2 = API.createNeed, _quoteNeed = API.quoteNeed, _createService = API.createService, _resolveClaim = API.resolveClaim, _useReferral = API.useReferral, _sgt = API.signInGoogleToken;
+  const exigeCorreo = () => { const u = need(); if (u.suspended) throw new Error('Tu cuenta está suspendida. Escríbenos desde Ayuda y soporte.'); if (u.emailOk === false) throw new Error('Confirma tu correo para continuar. Revisa tu bandeja o reenvía el código desde tu perfil.'); return u; };
+  const exigeDni = u => { if (!u.dniHash && u.nuevo) throw new Error('Registra tu DNI en tu perfil para continuar.'); };
+  Object.assign(window.API, {
+    async signIn({ email, password }) { email = String(email || '').trim().toLowerCase();
+      const L = ((DB.intentos ||= {})[email] ||= { n: 0, hasta: 0 }); if (L.hasta > Date.now()) throw new Error(`Demasiados intentos. Espera ${Math.ceil((L.hasta - Date.now()) / 60000)} min o recupera tu contraseña.`);
+      try { const r = await _signIn({ email, password }); L.n = 0; const u = me(); if (u.suspended) { DB.session = null; save(); throw new Error('Esta cuenta está suspendida. Escríbenos a soporte.'); } anotarDispositivo(u); save(); return r; }
+      catch (e) { if (/incorrectos/.test(e.message)) { L.n++; if (L.n >= 5) { L.hasta = Date.now() + 5 * 60e3; L.n = 0; } save(); } throw e; } },
+    async signUp({ name, email, password, role, dni, acepta }) { await wait(); email = String(email || '').trim().toLowerCase(); name = String(name || '').trim();
+      if (name.split(/\s+/).length < 2) throw new Error('Escribe tu nombre y apellido');
+      if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) throw new Error('Escribe un correo válido');
+      if (!claveFuerte(password)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
+      if (!dniValido(dni)) throw new Error('El DNI debe tener 8 dígitos');
+      if (!acepta) throw new Error('Acepta los términos y la política de datos personales');
+      if (Object.values(DB.users).some(x => x.email === email)) throw new Error('Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.');
+      const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.'); }
+      const u = { id: uid(), email, password, name, role: role === 'proveedor' ? 'proveedor' : 'cliente', g: 'x', age: 30, seed: Math.floor(Math.random() * 1e5), emailOk: false, nuevo: true, dniHash: h, dniUlt: dni.trim().slice(-3), creado: Date.now(),
+        refCode: Math.random().toString(36).slice(2, 8).toUpperCase(), consentimiento: { ts: Date.now(), version: '2026-12' } };
+      DB.users[u.id] = u; DB.session = u.id; wallet(u.id); anotarDispositivo(u);
+      u.verif = { codigo: codigo6(), vence: Date.now() + 30 * 60e3, intentos: 0 };
+      enviarCorreo(u.id, 'verificar', { codigo: u.verif.codigo });
+      try { const ref = localStorage.getItem('saveday.ref'); if (ref) await API.useReferral(ref).catch(() => {}); } catch (e) {}
+      save(); return pub(u); },
+    async verifyEmail(code) { const u = need(); if (u.emailOk !== false) return true; const v = u.verif || {};
+      if (Date.now() > v.vence) throw new Error('El código venció. Pide uno nuevo.');
+      if ((v.intentos = (v.intentos || 0) + 1) > 5) throw new Error('Demasiados intentos. Pide un código nuevo.');
+      if (String(code).trim() !== v.codigo) { save(); throw new Error('Código incorrecto'); }
+      u.emailOk = true; delete u.verif; enviarCorreo(u.id, 'bienvenida', { proveedor: u.role === 'proveedor' }); save(); return true; },
+    async resendVerification() { const u = need(); if (u.emailOk !== false) return; const v = u.verif || {};
+      if (v.enviado && Date.now() - v.enviado < 60e3) throw new Error('Espera un minuto para pedir otro código');
+      u.verif = { codigo: codigo6(), vence: Date.now() + 30 * 60e3, intentos: 0, enviado: Date.now() }; enviarCorreo(u.id, 'verificar', { codigo: u.verif.codigo }); save(); },
+    // Recuperar contraseña: siempre responde igual (no revela si el correo existe)
+    async requestPasswordReset(email) { await wait(); email = String(email || '').trim().toLowerCase(); const u = Object.values(DB.users).find(x => x.email === email);
+      if (u) { u.reset = { codigo: codigo6(), vence: Date.now() + 15 * 60e3, intentos: 0 }; enviarCorreo(u.id, 'recuperar', { codigo: u.reset.codigo }); save(); } return true; },
+    async resetPassword(email, code, nueva) { await wait(); email = String(email || '').trim().toLowerCase(); const u = Object.values(DB.users).find(x => x.email === email); const r = u && u.reset;
+      if (!r || Date.now() > r.vence) throw new Error('El código venció o no es válido. Pide uno nuevo.');
+      if ((r.intentos = (r.intentos || 0) + 1) > 5) { delete u.reset; save(); throw new Error('Demasiados intentos. Pide un código nuevo.'); }
+      if (String(code).trim() !== r.codigo) { save(); throw new Error('Código incorrecto'); }
+      if (!claveFuerte(nueva)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
+      u.password = nueva; delete u.reset; u.emailOk = true; (DB.intentos || {})[email] = { n: 0, hasta: 0 }; save(); return true; },
+    async changePassword(actual, nueva) { const u = need(); if (u.password && u.password !== actual) throw new Error('Tu contraseña actual no es correcta'); if (!claveFuerte(nueva)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números'); u.password = nueva; save(); },
+    async registerDni(dni) { const u = need(); if (u.dniHash) throw new Error('Ya registraste tu DNI. Para cambiarlo escríbenos a soporte.'); if (!dniValido(dni)) throw new Error('El DNI debe tener 8 dígitos');
+      const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email: u.email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene otra cuenta en SaveDay.'); }
+      u.dniHash = h; u.dniUlt = dni.trim().slice(-3); save(); return pub(u); },
+    async signInGoogleToken(perfil) { const r = await _sgt(perfil); const u = me(); if (u) { if (!u.creado) { u.creado = Date.now(); u.nuevo = true; } u.emailOk = true; anotarDispositivo(u); save(); } return pub(u); },
+    // Acciones que exigen correo confirmado (y DNI en cuentas nuevas)
+    async createNeed(n) { exigeCorreo(); return _createNeed2(n); },
+    async createBooking(b) { const u = exigeCorreo(); const r = await _createBooking(b); const bk = DB.bookings[DB.bookings.length - 1];
+      if (bk && bk.clientId === u.id) { if (b.addr) bk.addr = b.addr; enviarCorreo(bk.clientId, 'cita', { ...datosCita(bk, false), estado: 'solicitada' }); enviarCorreo(bk.providerId, 'cita', { ...datosCita(bk, true), estado: 'solicitada' }); save(); } return r; },
+    async quoteNeed(id, q) { const u = exigeCorreo(); exigeDni(u); return _quoteNeed(id, q); },
+    async createService(sv) { const u = exigeCorreo(); exigeDni(u); return _createService(sv); },
+    async sendQuote(id, q) { const u = exigeCorreo(); await _sendQuote(id, q); const c = DB.chats.find(x => x.id === id); const m = c && [...c.msgs].reverse().find(x => x.kind === 'quote');
+      if (c && m) { const s = DB.services.find(x => x.id === c.serviceId) || {}; const nd = c.needId && DB.needs.find(x => x.id === c.needId);
+        enviarCorreo(c.clientId, 'cotizacion', { proveedor: u.name, servicio: (nd && nd.sub) || s.sub, monto: m.data.amount, prev: m.data.prev, detalle: m.data.detail, cuando: nd ? nd.when + (nd.slot ? ' · ' + nd.slot : '') : '' }); save(); } },
+    async chooseQuote(needId, chatId, msgId) { await _chooseQuote2(needId, chatId, msgId); const c = DB.chats.find(x => x.id === chatId); const n = DB.needs.find(x => x.id === needId); const m = c && c.msgs.find(x => x.id === msgId);
+      if (c && n) { enviarCorreo(c.providerId, 'cotizacion_elegida', { cliente: nombreDe(c.clientId).split(' ')[0], servicio: n.sub, monto: m ? m.data.amount : 0, distrito: n.dist }); save(); } },
+    async updateBooking(id, st) { const r = await _updateBooking(id, st); const b = DB.bookings.find(x => x.id === id);
+      if (b && st === 'confirmada') { enviarCorreo(b.clientId, 'cita', { ...datosCita(b, false), estado: 'confirmada' }); enviarCorreo(b.providerId, 'cita', { ...datosCita(b, true), estado: 'confirmada' }); save(); } return r; },
+    async finishBooking(id, auto) { const b0 = DB.bookings.find(x => x.id === id); const antes = b0 && b0.status; const r = await _finishBooking(id, auto); const b = DB.bookings.find(x => x.id === id);
+      if (b && antes !== 'terminada' && b.status === 'terminada') { enviarCorreo(b.clientId, 'cita', { ...datosCita(b, false), estado: 'terminada' }); enviarCorreo(b.providerId, 'cita', { ...datosCita(b, true), estado: 'terminada' }); save(); } return r; },
+    async cancelBooking(id, motivo) { const r = await _cancelBooking(id, motivo); const b = DB.bookings.find(x => x.id === id);
+      if (b && b.status === 'cancelada') { enviarCorreo(b.clientId, 'cita', { ...datosCita(b, false), estado: 'cancelada', motivo }); enviarCorreo(b.providerId, 'cita', { ...datosCita(b, true), estado: 'cancelada', motivo }); save(); } return r; },
+    async resolveClaim(id, favor, nota) { const rc = (DB.reclamos || []).find(x => x.id === id); const r = await _resolveClaim(id, favor, nota);
+      if (rc) { const b = DB.bookings.find(x => x.id === rc.bookingId) || {}; [b.clientId, b.providerId].forEach(uid2 => uid2 && enviarCorreo(uid2, 'reclamo', { servicio: (DB.services.find(x => x.id === b.serviceId) || {}).sub || '', codigo: codCita(b), favor: /cliente/.test(favor) ? 'cliente' : 'proveedor', nota })); save(); } return r; },
+    async useReferral(code) { const u = me(); const inv = Object.values(DB.users).find(x => (x.refCode || '').toUpperCase() === String(code).trim().toUpperCase());
+      if (u && inv && ((DB.dispositivos || {})[dispositivo()] || []).includes(inv.id)) throw new Error('Ese código es de una cuenta usada en este mismo equipo');
+      if (u && inv && u.dniHash && u.dniHash === inv.dniHash) throw new Error('No puedes usar un código de tu misma persona');
+      return _useReferral(code); },
+    async emailsFor(email) { email = String(email || '').trim().toLowerCase(); return (DB.correos || []).filter(c => c.to === email); },   // solo demo
+    async myEmails() { const u = need(); return (DB.correos || []).filter(c => c.userId === u.id || c.to === u.email); },
+    // Tickets de soporte
+    async createTicket({ tipo, asunto, mensaje, bookingId }) { const u = need(); if (!asunto || asunto.trim().length < 4) throw new Error('Escribe el asunto'); if (!mensaje || mensaje.trim().length < 10) throw new Error('Cuéntanos un poco más');
+      const n = (DB.ticketSeq = (DB.ticketSeq || 1000) + 1); const t = { id: uid(), numero: n, userId: u.id, tipo: tipo || 'otro', asunto: asunto.trim().slice(0, 120), estado: 'abierto', prioridad: tipo === 'seguridad' || tipo === 'pago' ? 'alta' : 'normal', bookingId: bookingId || null, ts: Date.now(), upd: Date.now(),
+        msgs: [{ por: u.id, equipo: false, texto: mensaje.trim().slice(0, 2000), ts: Date.now() }] };
+      (DB.tickets ||= []).unshift(t); enviarCorreo(u.id, 'ticket', { numero: n, asunto: t.asunto, estado: 'abierto', estadoTxt: 'Abierto', nuevo: true });
+      setTimeout(() => { t.msgs.push({ por: 'equipo', equipo: true, texto: `Hola ${u.name.split(' ')[0]}, recibimos tu ticket #${n}. Una persona del equipo lo revisará en menos de 24 horas hábiles.`, ts: Date.now(), auto: true }); save(); }, 1200);
+      save(); return t.id; },
+    async myTickets() { const u = need(); return (DB.tickets || []).filter(t => t.userId === u.id).map(t => ({ ...t, ultimo: t.msgs[t.msgs.length - 1] })); },
+    async ticket(id) { const u = need(); const t = (DB.tickets || []).find(x => x.id === id); if (!t || (t.userId !== u.id && u.role !== 'admin')) return null;
+      return { ...t, usuario: nombreDe(t.userId), email: correoDe(t.userId), msgs: t.msgs.map(m => ({ ...m, autor: m.equipo ? 'Equipo SaveDay' : nombreDe(m.por), mio: m.por === u.id })) }; },
+    async replyTicket(id, texto) { const u = need(); const t = (DB.tickets || []).find(x => x.id === id); if (!t) return; const equipo = u.role === 'admin';
+      if (!equipo && t.userId !== u.id) throw new Error('No autorizado'); if (!texto || !texto.trim()) return;
+      t.msgs.push({ por: u.id, equipo, texto: texto.trim().slice(0, 2000), ts: Date.now() }); t.upd = Date.now();
+      if (equipo) { if (t.estado === 'abierto') t.estado = 'en_proceso'; enviarCorreo(t.userId, 'ticket', { numero: t.numero, asunto: t.asunto, mensaje: texto.trim(), estado: t.estado, estadoTxt: 'En proceso' });
+        notificar(t.userId, { icon: 'chat', title: `Respuesta a tu ticket #${t.numero}`, text: texto.trim().slice(0, 60), ticketId: t.id }); }
+      else if (t.estado === 'resuelto') t.estado = 'abierto';
+      save(); },
+    async setTicketStatus(id, estado) { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo'); const t = (DB.tickets || []).find(x => x.id === id); if (!t) return;
+      t.estado = estado; t.upd = Date.now(); if (estado === 'resuelto') enviarCorreo(t.userId, 'ticket', { numero: t.numero, asunto: t.asunto, estado, estadoTxt: 'Resuelto' }); save(); },
+    async allTickets() { const u = need(); if (u.role !== 'admin') return []; return (DB.tickets || []).map(t => ({ ...t, usuario: nombreDe(t.userId), ultimo: t.msgs[t.msgs.length - 1] })); },
+    // Panel de control
+    async adminOverview() { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo'); const hoy = new Date().toISOString().slice(0, 10); const mes = hoy.slice(0, 7); const dia = Date.now() - 864e5;
+      const users = Object.values(DB.users); const comisiones = DB.bookings.filter(b => b.status === 'terminada' && b.fee && String(b.date).slice(0, 7) === mes).reduce((a, b) => a + b.fee, 0);
+      const alertas = await API.adminAlerts();
+      return { usuarios: users.length, nuevos7: users.filter(x => x.creado && x.creado > Date.now() - 7 * 864e5).length, sinCorreo: users.filter(x => x.emailOk === false).length, sinDni: users.filter(x => x.nuevo && !x.dniHash).length,
+        proveedores: new Set(DB.services.map(s => s.providerId)).size, verifPend: DB.verifs.filter(v => v.status === 'pendiente').length,
+        citasHoy: DB.bookings.filter(b => b.date === hoy && !['cancelada', 'rechazada'].includes(b.status)).length, citasActivas: DB.bookings.filter(b => ['pendiente', 'confirmada', 'en_camino', 'llego'].includes(b.status)).length,
+        solicitudes24: (DB.needs || []).filter(n => n.ts > dia).length, cotizaciones24: DB.chats.reduce((a, c) => a + c.msgs.filter(m => m.kind === 'quote' && m.ts > dia).length, 0),
+        comisionesMes: Math.round(comisiones * 100) / 100, reclamosAbiertos: (DB.reclamos || []).filter(r => r.estado === 'abierto').length,
+        ticketsAbiertos: (DB.tickets || []).filter(t => ['abierto', 'en_proceso'].includes(t.estado)).length, alertas: alertas.length, correos24: (DB.correos || []).filter(c => c.ts > dia).length }; },
+    async adminUsers(q) { const u = need(); if (u.role !== 'admin') return []; q = String(q || '').toLowerCase();
+      const comparte = id => Object.values(DB.dispositivos || {}).filter(L => L.includes(id)).reduce((a, L) => a + L.length - 1, 0);
+      return Object.values(DB.users).filter(x => !q || (x.name + ' ' + x.email).toLowerCase().includes(q)).map(x => ({ id: x.id, name: x.name, email: x.email, role: x.role, emailOk: x.emailOk !== false, dni: x.dniUlt ? '•••••' + x.dniUlt : (x.nuevo ? null : 'demo'),
+        suspended: !!x.suspended, motivo: x.motivoSusp || '', strikes: (DB.strikes || {})[x.id] || 0, cancelaciones: (((DB.cancels || {})[x.id] || {}).cliente || 0) + (((DB.cancels || {})[x.id] || {}).proveedor || 0), comparteEquipo: comparte(x.id), creado: x.creado || null, seed: x.seed, g: x.g, age: x.age })); },
+    async suspendUser(id, on, motivo) { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo'); const x = usuario(id); if (!x) return; if (x.id === u.id) throw new Error('No puedes suspenderte a ti mismo');
+      x.suspended = !!on; x.motivoSusp = on ? (motivo || '') : ''; DB.services.filter(s => s.providerId === id).forEach(s => { s.active = !on && s.verified; }); (DB.auditoria ||= []).unshift({ ts: Date.now(), por: u.id, accion: on ? 'suspender' : 'reactivar', usuario: id, motivo }); save(); },
+    async adminAlerts() { const L = [];
+      Object.entries(DB.dispositivos || {}).forEach(([d, ids]) => { if (ids.length > 1) L.push({ tipo: 'dispositivo', texto: `${ids.length} cuentas en el mismo equipo: ${ids.map(nombreDe).join(', ')}`, ids }); });
+      (DB.alertas || []).slice(0, 20).forEach(a => L.push({ tipo: a.tipo, texto: a.tipo === 'dni_repetido' ? `Intento de crear otra cuenta con un DNI ya registrado (termina en ${a.dniUlt}) desde ${a.email}` : a.tipo, ts: a.ts }));
+      Object.entries(DB.strikes || {}).forEach(([id, n]) => { if (n >= 3) L.push({ tipo: 'contacto', texto: `${nombreDe(id)} intentó compartir datos de contacto ${n} veces`, ids: [id] }); });
+      Object.entries(DB.cancels || {}).forEach(([id, c]) => { const n = (c.cliente || 0) + (c.proveedor || 0); if (n >= 3) L.push({ tipo: 'cancelaciones', texto: `${nombreDe(id)} canceló ${n} citas`, ids: [id] }); });
+      return L; },
+    async allEmails() { const u = need(); if (u.role !== 'admin') return []; return DB.correos || []; },
+    async audit() { const u = need(); if (u.role !== 'admin') return []; return (DB.auditoria || []).map(a => ({ ...a, porN: nombreDe(a.por), usuarioN: nombreDe(a.usuario) })); }
+  });
+  // ==== /v14 demo ====
 })();

@@ -154,7 +154,7 @@ function go(v){ S.view = v; renderNav(); render(); window.scrollTo(0, 0); }
 function requireLogin(next, msg){ if (S.user) return true; S.after = next; close(); go('cuenta'); toast(msg || 'Inicia sesión para continuar'); return false; }
 const VIEWS = {};
 let rotTimer;
-async function render(){ clearInterval(rotTimer); await VIEWS[S.view](); }
+async function render(){ clearInterval(rotTimer); await VIEWS[S.view](); avisoCorreo(); }
 
 // ---------------- Inicio ----------------
 function card(s){
@@ -521,37 +521,94 @@ VIEWS.cuenta = async function(){
   if (S.user.role === 'proveedor') return panelProveedor();
   return panelCliente();
 };
-function login(){
-  let mode = 'in';
+function login(modo){
+  let mode = modo || 'in';
   const draw = () => {
+    if (mode === 'olvide') return olvideClave();
     $('#app').innerHTML = `<div class="auth"><h1 style="font-size:32px;margin-bottom:6px">${mode==='in'?'Hola de nuevo':'Únete a SaveDay'}</h1>
-    <p class="lead">${mode==='in'?'Ingresa para pedir cotizaciones, agendar y chatear.':'Es gratis. Si ofreces un servicio, te regalamos S/ 10 de saldo.'}</p>
-    <form class="panel" id="af">
+    <p class="lead">${mode==='in'?'Ingresa para pedir cotizaciones, agendar y chatear.':'Es gratis. Te enviaremos un código para confirmar tu correo.'}</p>
+    <form class="panel" id="af" novalidate>
       <div class="seg"><button type="button" data-m="in" aria-pressed="${mode==='in'}">Ingresar</button><button type="button" data-m="up" aria-pressed="${mode==='up'}">Registrarme</button></div>
-      ${mode==='up' ? `<div class="field"><label for="an">Nombre completo</label><input id="an" required autocomplete="name"></div>
+      ${mode==='up' ? `<div class="field"><label for="an">Nombre y apellido</label><input id="an" required autocomplete="name" maxlength="80"></div>
+        <div class="field"><label for="adni">DNI</label><input id="adni" required inputmode="numeric" maxlength="8" pattern="\\d{8}" autocomplete="off" placeholder="8 dígitos"><span class="note">Una cuenta por persona. Lo guardamos cifrado y nunca se muestra completo.</span></div>
         <div class="field"><span class="lbl">Quiero</span><div class="seg"><button type="button" data-r="cliente" aria-pressed="true">Contratar</button><button type="button" data-r="proveedor" aria-pressed="false">Ofrecer servicios</button></div></div>` : ''}
       <div class="field"><label for="ae">Correo</label><input id="ae" type="email" required autocomplete="email"></div>
-      <div class="field"><label for="ap">Contraseña</label><input id="ap" type="password" required minlength="${mode==='up'?8:1}" autocomplete="${mode==='up'?'new-password':'current-password'}"></div>
+      <div class="field"><label for="ap">Contraseña</label><div class="pwd"><input id="ap" type="password" required minlength="${mode==='up'?8:1}" autocomplete="${mode==='up'?'new-password':'current-password'}"><button type="button" class="iconbtn" id="apv" aria-label="Mostrar contraseña">${I('eye')}</button></div>
+        ${mode==='up' ? '<div class="fuerza" id="afz"><i></i><span>8 caracteres o más, con letras y números</span></div>' : '<button type="button" class="link" id="olv" style="align-self:flex-end;margin-top:6px">¿Olvidaste tu contraseña?</button>'}</div>
+      ${mode==='up' ? `<label class="check"><input type="checkbox" id="acep"> <span>Acepto los <a href="#terminos" target="_blank">términos</a> y la <a href="#privacidad" target="_blank">política de datos personales</a> (Ley 29733). Mi DNI se usa solo para verificar que soy una sola persona.</span></label>
+        <div id="captcha"></div>` : ''}
       <button class="btn big" type="submit">${mode==='in'?'Ingresar':'Crear cuenta'}</button>
       <div class="or">o</div>
       <div id="ggbox" class="ggbox"><button class="btn line gg" type="button" id="gg"><span class="glogo" aria-hidden="true"></span>Continuar con Google</button></div>
       ${mode==='up' ? `<div class="field"><label for="aref">Código de invitación (opcional)</label><input id="aref" maxlength="12" autocomplete="off" value="${esc(refGuardado()||'')}" placeholder="Ej. LUIS42"></div>` : ''}
       ${API.mode==='demo' ? `<div class="field" style="margin-top:6px"><span class="lbl">Probar con cuentas demo</span>
         <div class="quick"><button type="button" data-q="cliente">${av({seed:4411,g:'f',age:28})}Cliente</button><button type="button" data-q="proveedor">${av({seed:9087,g:'m',age:32})}Proveedor</button><button type="button" data-q="admin">${av({seed:77,g:'x',age:30})}Admin</button></div>
-        <span class="note">Clave de todas: saveday123</span></div>` : ''}
+        <span class="note">Clave de todas: saveday123. En el demo los correos no salen: se ven en Perfil → Mis correos.</span></div>` : ''}
     </form></div>`;
     let role = 'cliente';
     $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
     $$('[data-r]').forEach(b => b.onclick = () => { role = b.dataset.r; $$('[data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $('#apv').onclick = () => { const i = $('#ap'); i.type = i.type === 'password' ? 'text' : 'password'; };
+    { const o = $('#olv'); if (o) o.onclick = () => { mode = 'olvide'; draw(); }; }
+    { const i = $('#ap'), f = $('#afz'); if (f) i.oninput = () => { const v = i.value; const n = (v.length >= 8) + /[a-z]/i.test(v) + /\d/.test(v) + (v.length >= 12 || /[^a-z0-9]/i.test(v)); f.dataset.n = n; f.querySelector('span').textContent = n >= 4 ? 'Contraseña fuerte' : n === 3 ? 'Bien. Más largo es más seguro' : '8 caracteres o más, con letras y números'; }; }
+    { const d = $('#adni'); if (d) d.oninput = () => { d.value = d.value.replace(/\D/g, '').slice(0, 8); }; }
+    if (mode === 'up') montarCaptcha();
     $('#gg').onclick = run(async () => { await entrarConGoogle(); });
     if (C.GOOGLE_CLIENT_ID) prepararGoogle();
     $$('[data-q]').forEach(b => b.onclick = run(async () => { await API.quickLogin(b.dataset.q); await loggedIn(); }));
     $('#af').onsubmit = run(async e => { e.preventDefault();
-      if (mode === 'in') await API.signIn({ email: $('#ae').value, password: $('#ap').value });
-      else { const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim()); await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role }); }
-      await loggedIn(); });
+      if (mode === 'in') { await API.signIn({ email: $('#ae').value, password: $('#ap').value }); return loggedIn(); }
+      const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim());
+      const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), acepta: $('#acep').checked, captcha: S.captcha || null });
+      await refreshUser(); pantallaVerificar($('#ae').value.trim()); });
   };
   draw();
+}
+// Cloudflare Turnstile (si hay TURNSTILE_SITE_KEY): frena registros automáticos
+function montarCaptcha(){ const k = C.TURNSTILE_SITE_KEY; const box = $('#captcha'); if (!k || !box) return; S.captcha = null;
+  const pintar = () => window.turnstile && window.turnstile.render(box, { sitekey: k, language: 'es', callback: t => { S.captcha = t; } });
+  if (window.turnstile) return pintar(); const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; sc.async = true; sc.onload = pintar; document.head.appendChild(sc); }
+// Confirmar el correo con el código de 6 dígitos (demo) o con el enlace (Supabase)
+function pantallaVerificar(email, soloEnlace){
+  $('#app').innerHTML = `<div class="auth"><span class="ic-round grande">${I('send')}</span><h1 style="font-size:30px;margin:12px 0 6px">Revisa tu correo</h1>
+    <p class="lead">Enviamos ${soloEnlace ? 'un enlace' : 'un código de 6 dígitos'} a <b>${esc(email)}</b> para confirmar que es tuyo.</p>
+    <div class="panel">${soloEnlace ? `<p class="note">Abre el enlace desde este celular o computadora. Después vuelve aquí e ingresa.</p><button class="btn big" id="vin">Ya lo confirmé, ingresar</button>`
+      : `<div class="field"><label for="vcod">Código</label><input id="vcod" class="codigo-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div><button class="btn big" id="vok">Confirmar correo</button>`}
+      <div class="row" style="justify-content:space-between"><button class="link" id="vre">Reenviar ${soloEnlace ? 'enlace' : 'código'}</button>${API.mode === 'demo' ? '<button class="link" id="vbox">Ver el correo (demo)</button>' : ''}</div>
+      <p class="note">¿No llega? Revisa spam o promociones. Mientras no confirmes puedes mirar, pero no pedir cotizaciones, cotizar ni agendar.</p>
+      ${soloEnlace ? '' : '<button class="link" id="vluego">Hacerlo después</button>'}</div></div>`;
+  const ok = $('#vok'); if (ok) ok.onclick = run(async () => { await API.verifyEmail($('#vcod').value, email); await refreshUser(); confetti(); toast('¡Correo confirmado!'); loggedIn(); });
+  const c = $('#vcod'); if (c) { c.oninput = () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) ok.click(); }; c.focus(); }
+  $('#vre').onclick = run(async () => { await API.resendVerification(email); toast('Te enviamos otro'); });
+  const vb = $('#vbox'); if (vb) vb.onclick = () => misCorreos();
+  const vi = $('#vin'); if (vi) vi.onclick = () => login('in');
+  const vl = $('#vluego'); if (vl) vl.onclick = () => S.user ? loggedIn() : login('in');
+}
+function olvideClave(){
+  let paso = 1, email = '';
+  const draw = () => {
+    $('#app').innerHTML = `<div class="auth"><h1 style="font-size:30px;margin-bottom:6px">Recupera tu cuenta</h1>
+      <p class="lead">${paso === 1 ? 'Escribe el correo de tu cuenta y te enviaremos ' + (API.mode === 'demo' ? 'un código.' : 'un enlace para crear una nueva contraseña.') : paso === 2 ? `Si <b>${esc(email)}</b> tiene una cuenta, te llegó un código. Escríbelo con tu nueva contraseña.` : `Revisa <b>${esc(email)}</b>: si tiene una cuenta, te llegó un enlace para crear una nueva contraseña.`}</p>
+      <form class="panel" id="rf" novalidate>${paso === 1 ? `<div class="field"><label for="re">Correo</label><input id="re" type="email" required autocomplete="email" value="${esc(email)}"></div><button class="btn big">Enviar</button>`
+        : paso === 2 ? `<div class="field"><label for="rc">Código</label><input id="rc" class="codigo-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+          <div class="field"><label for="rn">Nueva contraseña</label><input id="rn" type="password" autocomplete="new-password" minlength="8"><span class="note">8 caracteres o más, con letras y números.</span></div><button class="btn big">Cambiar contraseña</button>
+          ${API.mode === 'demo' ? '<button type="button" class="link" id="rbox">Ver el correo (demo)</button>' : ''}`
+        : `<button type="button" class="btn big" id="rvolver">Volver a ingresar</button>`}
+        <button type="button" class="link" id="rback">${paso === 1 ? 'Volver' : 'Usar otro correo'}</button></form></div>`;
+    $('#rback').onclick = () => { if (paso === 1) login('in'); else { paso = 1; draw(); } };
+    const rv = $('#rvolver'); if (rv) rv.onclick = () => login('in');
+    const rb = $('#rbox'); if (rb) rb.onclick = () => misCorreos(email);
+    $('#rf').onsubmit = run(async e => { e.preventDefault();
+      if (paso === 1) { email = $('#re').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return toast('Escribe un correo válido'); await API.requestPasswordReset(email); paso = API.mode === 'demo' ? 2 : 3; return draw(); }
+      await API.resetPassword(email, $('#rc').value, $('#rn').value); toast('Contraseña cambiada. Ya puedes ingresar.'); login('in'); });
+  };
+  draw();
+}
+// Supabase: al abrir el enlace de recuperación la app pide la nueva contraseña
+function nuevaClave(){
+  openModal(`<div class="pad"><h2>Crea una nueva contraseña</h2><div class="field"><label for="nc1">Nueva contraseña</label><input id="nc1" type="password" autocomplete="new-password"></div>
+    <div class="field"><label for="nc2">Repítela</label><input id="nc2" type="password" autocomplete="new-password"></div><button class="btn big aji" id="ncok">Guardar</button></div>`);
+  $('#ncok').onclick = run(async () => { const a = $('#nc1').value; if (a !== $('#nc2').value) return toast('No coinciden'); await API.updatePassword(a); close(); toast('Contraseña actualizada'); await refreshUser(); render(); });
 }
 async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
@@ -567,12 +624,12 @@ function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') 
 const TEMAS = [['oscuro','Oscuro'],['claro','Claro'],['sistema','Como mi celular']];
 function temaPicker(){ const cur = temaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Modo de pantalla</span><div class="palpick">${TEMAS.map(([id,n])=>`<button type="button" data-tema="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')}</div></div>`; }
 function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
-function accountFoot(){ return '<div id="cuentaExtra"></div>' + palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
+function accountFoot(){ return '<div id="seguridad"></div><div id="cuentaExtra"></div>' + palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
 function bindFoot(){
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-pal]').forEach(b => b.onclick = () => { aplicarPaleta(b.dataset.pal); $$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Paleta ' + b.textContent.trim()); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
-  pintarCuentaExtra();
+  pintarCuentaExtra(); pintarSeguridad();
   const r = $('#rst'); if (r) r.onclick = run(async () => { await API.reset(); S.seen.clear(); await refreshUser(); go('inicio'); toast('Datos demo reiniciados'); });
 }
 
@@ -819,7 +876,8 @@ function serviceForm(hasVerif){
 }
 
 // ---------------- Admin ----------------
-async function panelAdmin(){
+async function panelAdmin(){ return panelControl(); }
+async function panelRevision(){
   const [vs, ps0, st, nts, canc] = await Promise.all([API.pendingVerifications(), API.pendingPurchases(), API.stats(), API.paymentNotices(), API.cancelStats ? API.cancelStats().catch(() => []) : []]);
   const ps = ps0.filter(x => !x.channel || x.channel === 'manual');
   const NST = { cruzado: ['ok','Confirmó una compra'], sin_cruce: ['warn','Sin compra con ese monto'], duplicado: ['','Aviso repetido'] };
@@ -1395,8 +1453,9 @@ function publicarNecesidad(pre = {}){
         <button class="chip" data-wh="" aria-pressed="${d.hora==null}">Cualquier hora</button></div>
       <div class="dispo" id="ndispo"></div>
       <span class="lbl">¿Dónde? <span class="note">(tu ubicación exacta)</span></span>
-      <div class="ubi ${['gps','pin'].includes(d.origen)?'ok':''}" id="nubi">${I('pin')}${ubiTxt(d)}<button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
+      <div class="ubi ${['gps','pin','busqueda'].includes(d.origen)?'ok':''}" id="nubi">${I('pin')}${ubiTxt(d)}<button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
       ${d.errUbi && !['gps','pin'].includes(d.origen) ? `<p class="note">${esc(d.errUbi)}</p>` : ''}
+      <form class="mbusca" id="nbus" role="search"><input id="nbq" autocomplete="off" placeholder="¿Es en otro lugar? Busca calle, número o lugar" aria-label="Buscar otra dirección"><button class="btn sm line" aria-label="Buscar">${I('search')}</button></form><div class="mres" id="nbres"></div>
       <div class="wz-mapa" id="nmapa"></div><p class="note" id="nmapan">Toca el mapa o arrastra el pin hasta tu puerta.</p>
       <div class="field"><label for="nad">Dirección o referencia <span class="note">(opcional)</span></label><input id="nad" maxlength="140" autocomplete="street-address" placeholder="Ej.: Jr. Las Flores 245, dpto. 302, puerta verde" value="${esc(d.addr)}"></div>
       <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(d.dist, false)}</select></div>
@@ -1414,7 +1473,13 @@ function publicarNecesidad(pre = {}){
     $$('[data-wh]').forEach(b => b.onclick = () => { d.hora = b.dataset.wh === '' ? null : +b.dataset.wh; d.slot = d.hora == null ? 'Cualquier hora' : horaTxt(d.hora); $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); pintarDispo(d); });
     $$('[data-wbv]').forEach(b => b.onclick = () => { d.budgetAmt = b.dataset.wbv; const i = $('#nbu'); if (i) i.value = d.budgetAmt; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     { const i = $('#nbu'); if (i) i.oninput = () => { d.budgetAmt = i.value; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.wbv === i.value || (!i.value && x.dataset.wbv === ''))); }; }
-    if (paso === 3) { pintarDispo(d); mapaPedido(d); }
+    if (paso === 3) { pintarDispo(d); mapaPedido(d);
+      $('#nbus').onsubmit = run(async e => { e.preventDefault(); const q = $('#nbq').value.trim(); if (q.length < 3) return toast('Escribe una dirección o un lugar'); const box = $('#nbres'); box.innerHTML = '<span class="note">Buscando…</span>';
+        let L = []; try { L = await buscarDireccion(q + (/lima|callao|per[uú]/i.test(q) ? '' : ', Perú')); } catch (err) { box.innerHTML = `<span class="note">${esc(err.message)}</span>`; return; }
+        box.innerHTML = L.length ? L.map((r, i) => `<button type="button" class="mopt" data-mr="${i}">${I('pin')}<span>${esc(r.nombre)}</span></button>`).join('') : '<span class="note">No encontramos esa dirección. Prueba con la calle y el distrito, o mueve el pin.</span>';
+        $$('[data-mr]').forEach(b => b.onclick = () => { const r = L[+b.dataset.mr]; guardar(); d.lat = +r.lat.toFixed(6); d.lng = +r.lng.toFixed(6); d.origen = 'busqueda'; const k = distritoCercano(d.lat, d.lng); if (k) d.dist = k;
+          if (!d.addr) d.addr = r.nombre.split(',').slice(0, 2).join(',').trim(); box.innerHTML = ''; $('#nbq').value = ''; const sel = $('#ndi'); if (sel && k) sel.value = k; const ad = $('#nad'); if (ad) ad.value = d.addr;
+          const u = $('#nubi'); if (u) { u.classList.add('ok'); const t = u.querySelector('.ubi-tx'); if (t) t.outerHTML = ubiTxt(d); } mapaPedido(d); pintarDispo(d); toast('Ubicación cambiada. Ajusta el pin si hace falta.'); }); }); }
     $$('[data-quitaf]').forEach(b => b.onclick = () => { guardar(); d.fotos.splice(+b.dataset.quitaf, 1); dibujar(); });
     const nf = $('#nf'); if (nf) nf.onchange = run(async e => { guardar(); for (const f of [...e.target.files].slice(0, 3 - d.fotos.length)) if (/^image\//.test(f.type)) d.fotos.push(await achicarFoto(f, 1024, .75)); dibujar(); });
     const na = $('#na'); if (na) na.onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); guardar(); d.audio = await readFile(f); dibujar(); });
@@ -1459,7 +1524,7 @@ function puedeA(s, h, iso){
   const enHora = a == null || b == null || b <= a ? true : h >= a && h + 1 <= b + 0.01;
   const dia = !iso || !Array.isArray(s.days) || !s.days.length || s.days.includes(new Date(iso + 'T12:00').getDay());
   return enHora && dia; }
-function ubiTxt(d){ const t = d.origen === 'gps' ? 'Ubicación exacta con tu GPS' : d.origen === 'pin' ? 'Marcaste el punto en el mapa' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito · marca tu punto en el mapa' : d.origen === 'manual' ? 'Elegido por ti · marca tu punto en el mapa' : 'Usa tu ubicación o marca el punto en el mapa';
+function ubiTxt(d){ const t = d.origen === 'gps' ? 'Ubicación exacta con tu GPS' : d.origen === 'pin' ? 'Marcaste el punto en el mapa' : d.origen === 'busqueda' ? 'Dirección buscada · ajusta el pin si hace falta' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito · marca tu punto en el mapa' : d.origen === 'manual' ? 'Elegido por ti · marca tu punto en el mapa' : 'Usa tu ubicación o marca el punto en el mapa';
   return `<div class="ubi-tx"><b>${esc(d.dist)}</b><span>${t}</span></div>`; }
 async function pintarDispo(d){
   const box = $('#ndispo'); if (!box || !d.cat) return;
@@ -1684,8 +1749,8 @@ VIEWS.urgencias = async function(){
 async function abrirNotis(){
   if (!S.user) return go('cuenta');
   const ns = await API.notifications();
-  openModal(`<div class="pad"><h2>Notificaciones</h2>${ns.length ? `<div class="list">${ns.map(n=>`<button class="row-item" data-ncid="${n.bookingId?'':(n.chatId||'')}" data-nneed="${n.needId||''}" data-nbk="${n.bookingId||''}"><span class="ic-round">${I(n.icon||'bell')}</span><div class="info"><b>${esc(n.title)}</b><br><span class="note">${esc(n.text)}</span></div><span class="note">${esc(n.when||'')}</span></button>`).join('')}</div>` : '<div class="empty">No tienes notificaciones nuevas.</div>'}</div>`);
-  $$('[data-ncid]').forEach(b => b.onclick = () => { if (b.dataset.ncid) { close(); abrirChat(b.dataset.ncid); } else if (b.dataset.nbk) { close(); S.cotSeg = 'citas'; S.citaAbierta = b.dataset.nbk; go('cotizaciones'); } else if (b.dataset.nneed) { close(); S.cotSeg = null; S.solAbierta = b.dataset.nneed; go('cotizaciones'); } });
+  openModal(`<div class="pad"><h2>Notificaciones</h2>${ns.length ? `<div class="list">${ns.map(n=>`<button class="row-item" data-ncid="${n.bookingId?'':(n.chatId||'')}" data-nneed="${n.needId||''}" data-nbk="${n.bookingId||''}" data-ntk="${n.ticketId||''}"><span class="ic-round">${I(n.icon||'bell')}</span><div class="info"><b>${esc(n.title)}</b><br><span class="note">${esc(n.text)}</span></div><span class="note">${esc(n.when||'')}</span></button>`).join('')}</div>` : '<div class="empty">No tienes notificaciones nuevas.</div>'}</div>`);
+  $$('[data-ncid]').forEach(b => b.onclick = () => { if (b.dataset.ntk) { close(); return verTicket(b.dataset.ntk); } if (b.dataset.ncid) { close(); abrirChat(b.dataset.ncid); } else if (b.dataset.nbk) { close(); S.cotSeg = 'citas'; S.citaAbierta = b.dataset.nbk; go('cotizaciones'); } else if (b.dataset.nneed) { close(); S.cotSeg = null; S.solAbierta = b.dataset.nneed; go('cotizaciones'); } });
   await API.markNotificationsRead(); renderNav();
 }
 
@@ -1842,6 +1907,7 @@ function cardCita(b, tr){
   if (!fin) acc.push(`<button class="btn sm line" data-cact="chat" data-chat="${b.chatId}">${I('chat')} Chat</button>`, `<button class="btn sm ghost danger" data-cact="cancelar" data-id="${b.id}">Cancelar</button>`);
   if (b.status === 'terminada' && !b.rated) acc.push(`<button class="btn sm aji" data-cact="calificar" data-id="${b.id}">${I('star')} Calificar a ${nombre}</button>`);
   const puedeReclamar = !b.reclamo && (['confirmada','en_camino','llego'].includes(b.status) || (b.status === 'terminada' && Date.now() - (b.finTs || 0) < 72 * 36e5));
+  if (!['cancelada','rechazada'].includes(b.status)) acc.push(`<button class="btn sm ghost" data-pdf="${b.id}">${I('doc')} Resumen PDF</button>`);
   if (puedeReclamar) acc.push(`<button class="btn sm ghost" data-cact="reclamo" data-id="${b.id}">${I('shield')} ${b.iAmProvider ? 'Reportar un problema' : '¿No vino? Reportar'}</button>`);
   return `<article class="cita ${fin?'fin':''}" id="cita-${b.id}">
     <header>${av(b.other)}<div style="flex:1;min-width:0"><span class="rol ${yo?'prov':'cli'}">${yo ? 'Te contrataron' : 'Contrataste'}</span><br><b>${esc(b.other && b.other.name || '')}</b><br><span class="note">${esc(b.other && b.other.sub || '')}</span></div>
@@ -1887,6 +1953,7 @@ function bindCitas(bks, repintar){
   $$('[data-hist]').forEach(d => d.addEventListener('toggle', async () => { (S.histOpen ||= new Set())[d.open ? 'add' : 'delete'](d.dataset.hist); if (!d.open || d.dataset.ok) return; d.dataset.ok = 1;
     const ev = API.bookingEvents ? await API.bookingEvents(d.dataset.hist) : [];
     d.querySelector('.hlist').innerHTML = ev.length ? ev.map(e => `<li><b>${esc(EST_HIST[e.estado] || e.estado)}</b><span>${new Date(e.ts).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${e.por && e.por !== 'sistema' ? ' · ' + (e.por === 'proveedor' ? 'quien ofrece el servicio' : 'cliente') : ''}${e.nota ? ' · ' + esc(e.nota) : ''}</span></li>`).join('') : '<li class="note">Sin movimientos todavía.</li>'; }));
+  $$('[data-pdf]').forEach(btn => btn.onclick = () => resumenCita(bks.find(x => x.id === btn.dataset.pdf)));
   $$('[data-cact]').forEach(btn => btn.onclick = run(async () => {
     const a = btn.dataset.cact, id = btn.dataset.id, b = bks.find(x => x.id === id);
     if (a === 'chat') { clearInterval(citaPoll); return abrirChat(btn.dataset.chat); }
@@ -2089,4 +2156,147 @@ window.addEventListener('saveday:auth', () => refreshUser());
 (async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); render(); })();
 // Botón de tema en la barra superior
 (() => { const b = document.getElementById('themeBtn'); if (!b) return; aplicarTema(temaActual()); b.onclick = () => { const r = document.documentElement; const oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); aplicarTema(oscuro ? 'claro' : 'oscuro'); }; })();
+
+// ===================== v14: cuenta segura, soporte, correos, PDF y panel de control =====================
+function avisoCorreo(){
+  const old = $('#avisoCorreo'); if (old) old.remove();
+  if (!S.user || S.user.emailOk !== false || S.view === 'cuenta') return;
+  const d = document.createElement('div'); d.id = 'avisoCorreo'; d.className = 'aviso-correo';
+  d.innerHTML = `${I('send')}<span><b>Confirma tu correo</b> para pedir cotizaciones, cotizar y agendar.</span><button class="btn sm aji">Ingresar código</button>`;
+  d.querySelector('button').onclick = () => pantallaVerificar(S.user.email); const app = $('#app'); app.prepend(d);
+}
+async function pintarSeguridad(){
+  const box = $('#seguridad'); if (!box || !S.user) return; const u = S.user;
+  const [tk, co] = await Promise.all([API.myTickets ? API.myTickets().catch(() => []) : [], API.myEmails ? API.myEmails().catch(() => []) : []]);
+  const abiertos = tk.filter(t => ['abierto', 'en_proceso'].includes(t.estado)).length;
+  box.innerHTML = `<div class="section-h"><h2>${I('lock')} Seguridad y cuenta</h2></div>
+    <div class="seglist">
+      <div class="segitem ${u.emailOk ? 'ok' : 'warn'}">${I('send')}<div><b>Correo</b><span>${esc(u.email)} · ${u.emailOk ? 'confirmado' : 'sin confirmar'}</span></div>${u.emailOk ? '' : '<button class="btn sm aji" id="sgv">Confirmar</button>'}</div>
+      <div class="segitem ${u.dni ? 'ok' : 'warn'}">${I('idcard')}<div><b>DNI</b><span>${u.dni ? esc(u.dni) + ' · registrado, una cuenta por persona' : 'Sin registrar: lo necesitas para ofrecer servicios y recibir bonos'}</span></div>${u.dni ? '' : '<button class="btn sm aji" id="sgd">Registrar</button>'}</div>
+      <div class="segitem">${I('key')}<div><b>Contraseña</b><span>${u.google ? 'Ingresas con Google' : 'Cámbiala si crees que alguien la conoce'}</span></div><button class="btn sm line" id="sgc">Cambiar</button></div>
+      <div class="segitem">${I('chat')}<div><b>Ayuda y soporte</b><span>${tk.length ? `${tk.length} ${tk.length === 1 ? 'ticket' : 'tickets'}${abiertos ? ` · ${abiertos} abierto${abiertos > 1 ? 's' : ''}` : ''}` : 'Escríbenos si algo salió mal'}</span></div><button class="btn sm line" id="sgt">Abrir</button></div>
+      ${API.mode === 'demo' ? `<div class="segitem">${I('doc')}<div><b>Mis correos (demo)</b><span>${co.length} correos que en la versión real llegan a tu bandeja</span></div><button class="btn sm line" id="sgm">Ver</button></div>` : ''}
+    </div>`;
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
+  on('sgv', () => pantallaVerificar(u.email)); on('sgt', () => soporte()); on('sgm', () => misCorreos());
+  on('sgd', () => { openModal(`<div class="pad"><h2>Registra tu DNI</h2><p class="note">Una cuenta por persona: así nadie se aprovecha de los bonos. Lo guardamos cifrado y solo se muestran los últimos 3 dígitos.</p>
+      <div class="field"><label for="ddn">DNI</label><input id="ddn" inputmode="numeric" maxlength="8"></div><button class="btn big aji" id="ddok">Guardar</button></div>`);
+    $('#ddn').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
+    $('#ddok').onclick = run(async () => { await API.registerDni($('#ddn').value); close(); await refreshUser(); toast('DNI registrado'); render(); }); });
+  on('sgc', () => { if (u.google && API.mode !== 'demo') return toast('Ingresas con Google: tu contraseña la maneja Google');
+    openModal(`<div class="pad"><h2>Cambiar contraseña</h2>${u.google ? '' : '<div class="field"><label for="ca1">Contraseña actual</label><input id="ca1" type="password" autocomplete="current-password"></div>'}
+      <div class="field"><label for="ca2">Nueva contraseña</label><input id="ca2" type="password" autocomplete="new-password"><span class="note">8 caracteres o más, con letras y números.</span></div><button class="btn big aji" id="caok">Guardar</button></div>`);
+    $('#caok').onclick = run(async () => { await API.changePassword(($('#ca1') || {}).value || '', $('#ca2').value); close(); toast('Contraseña actualizada'); }); });
+}
+// Bandeja de correos del demo (en producción salen por Resend)
+async function misCorreos(email){
+  const L = S.user ? await API.myEmails() : API.emailsFor ? await API.emailsFor(email) : [];
+  bandeja(L, 'Mis correos');
+}
+function bandeja(L, titulo){
+  openModal(`<div class="pad"><h2>${esc(titulo)}</h2><p class="note">En el demo los correos no salen de tu equipo: aquí ves exactamente lo que recibiría cada persona.</p>
+    ${L.length ? `<div class="list">${L.map((c, i) => `<button class="row-item" data-mail="${i}"><span class="ic-round">${I('send')}</span><div class="info"><b>${esc(c.asunto)}</b><br><span class="note">Para ${esc(c.to)} · ${new Date(c.ts).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div></button>`).join('')}</div>` : '<div class="empty">Aún no hay correos.</div>'}
+    <div id="mailview"></div></div>`);
+  $$('[data-mail]').forEach(b => b.onclick = () => { const c = L[+b.dataset.mail]; const v = $('#mailview'); v.innerHTML = `<iframe class="mailframe" title="Vista del correo" sandbox=""></iframe>`; v.querySelector('iframe').srcdoc = c.html; v.scrollIntoView({ behavior: 'smooth' }); });
+}
+// Resumen membretado de la cita: se abre el diálogo de impresión para guardarlo como PDF
+function imprimirDoc(html){
+  const f = document.createElement('iframe'); f.className = 'printframe'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f);
+  f.srcdoc = html; f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { const w = window.open(); if (w) { w.document.write(html); w.document.close(); w.print(); } } setTimeout(() => f.remove(), 60e3); };
+}
+function resumenCita(b){ if (!b || !window.Correo) return;
+  const est = (ESTADO_CITA[b.status] || [b.status])[0];
+  imprimirDoc(Correo.documento({ titulo: 'Resumen de cita', numero: 'SD-' + String(b.id).slice(-6).toUpperCase(),
+    partes: [[b.iAmProvider ? 'Cliente' : 'Quién atiende', b.other ? b.other.name : ''], [b.iAmProvider ? 'Quién atiende' : 'Cliente', S.user.name]],
+    filas: [['Servicio', (b.other && b.other.sub) || b.desc || ''], ['Detalle', b.desc || ''], ['Fecha', fechaLarga(b.date)], ['Hora', b.slot], ['Distrito', b.dist || ''], ['Monto acordado', soles(b.total)],
+      b.iAmProvider && b.fee ? ['Comisión SaveDay (7%)', soles(b.fee) + ' · ' + ({ retenida: 'retenida', cobrada: 'cobrada', devuelta: 'devuelta' }[b.feeStatus] || '')] : null, ['Estado', est]],
+    nota: b.status === 'terminada' ? 'Servicio terminado' : 'Cita ' + est.toLowerCase() })); }
+// ---------- Ayuda y soporte: tickets ----------
+const TIPO_TK = { cuenta: 'Mi cuenta o acceso', pago: 'Pagos y saldo', cita: 'Una cita o un trabajo', seguridad: 'Seguridad o fraude', sugerencia: 'Sugerencia', otro: 'Otro tema' };
+const EST_TK = { abierto: ['warn', 'Abierto'], en_proceso: ['', 'En proceso'], resuelto: ['ok', 'Resuelto'], cerrado: ['', 'Cerrado'] };
+async function soporte(){
+  if (!requireLogin(() => soporte(), 'Inicia sesión para escribirnos')) return;
+  const L = await API.myTickets();
+  openModal(`<div class="pad"><h2>Ayuda y soporte</h2><p class="note">Respondemos en menos de 24 horas hábiles. Si es un problema con una cita, también puedes reportarlo desde la cita.</p>
+    <button class="btn aji" id="tknew">${I('plus')} Nuevo ticket</button>
+    ${L.length ? `<div class="list" style="margin-top:14px">${L.map(t => `<button class="row-item" data-tk="${t.id}"><span class="ic-round">${I('chat')}</span><div class="info"><b>#${t.numero} · ${esc(t.asunto)}</b><br><span class="note">${esc(TIPO_TK[t.tipo] || t.tipo)} · ${esc((t.ultimo || {}).equipo ? 'Respondió el equipo' : 'Esperando respuesta')}</span></div><span class="pill ${EST_TK[t.estado][0]}">${EST_TK[t.estado][1]}</span></button>`).join('')}</div>` : '<div class="empty" style="margin-top:14px">Aún no tienes tickets.</div>'}</div>`);
+  $('#tknew').onclick = () => nuevoTicket(); $$('[data-tk]').forEach(b => b.onclick = () => verTicket(b.dataset.tk));
+}
+function nuevoTicket(pre = {}){
+  openModal(`<div class="pad"><h2>Nuevo ticket</h2>
+    <div class="field"><label for="tkt">Tema</label><select id="tkt">${Object.entries(TIPO_TK).map(([k, v]) => `<option value="${k}" ${pre.tipo === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="field"><label for="tka">Asunto</label><input id="tka" maxlength="120" value="${esc(pre.asunto || '')}" placeholder="Ej.: No me llega el código de confirmación"></div>
+    <div class="field"><label for="tkm">Cuéntanos qué pasó</label><textarea id="tkm" rows="5" maxlength="2000" placeholder="Qué intentabas hacer, qué viste y cuándo pasó."></textarea></div>
+    <p class="note">Nunca te pediremos tu contraseña ni códigos.</p>
+    <div class="wz-foot"><button class="btn line" id="tkx">Cancelar</button><button class="btn aji" id="tkok">${I('send')} Enviar</button></div></div>`);
+  $('#tkx').onclick = () => soporte();
+  $('#tkok').onclick = run(async () => { const id = await API.createTicket({ tipo: $('#tkt').value, asunto: $('#tka').value, mensaje: protegerTexto($('#tkm').value).texto, bookingId: pre.bookingId });
+    toast('Ticket enviado. Te avisamos por correo.'); verTicket(id); });
+}
+let tkPoll;
+async function verTicket(id){
+  const pintar = async () => { const t = await API.ticket(id); if (!t) return; const adm = S.user && S.user.role === 'admin'; const box = $('#tkbox');
+    const html = `<div class="tkhead"><div><b>#${t.numero} · ${esc(t.asunto)}</b><br><span class="note">${esc(TIPO_TK[t.tipo] || t.tipo)}${adm ? ` · ${esc(t.usuario)} (${esc(t.email || '')}) · prioridad ${esc(t.prioridad)}` : ''}</span></div><span class="pill ${EST_TK[t.estado][0]}">${EST_TK[t.estado][1]}</span></div>
+      <div class="msgs tkmsgs">${t.msgs.map(m => `<div class="bub ${m.equipo === adm ? 'mio' : ''} ${m.equipo ? 'equipo' : ''}"><small><b>${esc(m.autor)}</b></small>${esc(m.texto)}<small>${new Date(m.ts).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>`).join('')}</div>
+      ${t.estado !== 'cerrado' ? `<form class="send" id="tkf"><input id="tkr" autocomplete="off" placeholder="${adm ? 'Responder como equipo…' : 'Escribe un mensaje…'}" aria-label="Mensaje"><button class="btn" aria-label="Enviar">${I('send')}</button></form>` : ''}
+      ${adm ? `<div class="row" style="margin-top:10px">${['en_proceso', 'resuelto', 'cerrado'].filter(e => e !== t.estado).map(e => `<button class="btn sm line" data-tkst="${e}">Marcar ${EST_TK[e][1].toLowerCase()}</button>`).join('')}</div>` : ''}`;
+    if (!box) { openModal(`<div class="pad"><button class="link" id="tkback">${I('back')} ${adm ? 'Tickets' : 'Mis tickets'}</button><div id="tkbox">${html}</div></div>`); $('#tkback').onclick = () => { clearInterval(tkPoll); adm ? (close(), (S.admTab = 'tickets', render())) : soporte(); }; }
+    else { const inp = $('#tkr'); const v = inp ? inp.value : ''; box.innerHTML = html; if ($('#tkr')) $('#tkr').value = v; }
+    const m = $('.tkmsgs'); if (m) m.scrollTop = m.scrollHeight;
+    const f = $('#tkf'); if (f) f.onsubmit = run(async e => { e.preventDefault(); const tx = $('#tkr').value.trim(); if (!tx) return; $('#tkr').value = ''; await API.replyTicket(id, protegerTexto(tx).texto); pintar(); });
+    $$('[data-tkst]').forEach(b => b.onclick = run(async () => { await API.setTicketStatus(id, b.dataset.tkst); toast('Ticket actualizado'); pintar(); }));
+  };
+  await pintar(); clearInterval(tkPoll); tkPoll = setInterval(() => { if (!$('#tkbox')) return clearInterval(tkPoll); pintar(); }, 3000);
+}
+// ---------- Panel de control del equipo ----------
+async function panelControl(){
+  const tab = S.admTab || 'resumen';
+  const TABS = [['resumen', 'chart', 'Resumen'], ['reclamos', 'shield', 'Reclamos'], ['tickets', 'chat', 'Tickets'], ['usuarios', 'users', 'Usuarios'], ['alertas', 'flag', 'Alertas'], ['revision', 'idcard', 'Pagos e identidades'], ['correos', 'send', 'Correos']];
+  const barra = () => `<div class="admtabs" role="tablist">${TABS.map(([k, ic, n]) => `<button role="tab" data-adm="${k}" aria-selected="${k === tab}">${I(ic)} ${n}</button>`).join('')}</div>`;
+  const bindBarra = () => $$('[data-adm]').forEach(b => b.onclick = () => { S.admTab = b.dataset.adm; render(); });
+  if (tab === 'revision') { await panelRevision(); const pg = $('#app .page'); pg.insertAdjacentHTML('afterbegin', `<h1>Panel de control</h1>${barra()}`); bindBarra(); return; }
+  const base = c => { $('#app').innerHTML = `<div class="page" style="max-width:1040px"><h1>Panel de control</h1>${barra()}<div id="admc">${c}</div>${tab === 'resumen' ? accountFoot() : ''}</div>`; bindBarra(); if (tab === 'resumen') bindFoot(); };
+  if (tab === 'resumen') { const o = await API.adminOverview(); const al = (await API.adminAlerts()).slice(0, 5);
+    const K = [['users', o.usuarios, 'Usuarios', `+${o.nuevos7} en 7 días`], ['send', o.sinCorreo, 'Sin confirmar correo', ''], ['idcard', o.verifPend, 'Identidades por revisar', ''], ['cal', o.citasActivas, 'Citas activas', `${o.citasHoy} hoy`],
+      ['quote', o.cotizaciones24, 'Cotizaciones 24 h', `${o.solicitudes24} solicitudes`], ['key', soles(o.comisionesMes), 'Comisiones del mes', 'trabajos terminados'], ['shield', o.reclamosAbiertos, 'Reclamos abiertos', ''], ['chat', o.ticketsAbiertos, 'Tickets abiertos', ''], ['flag', o.alertas, 'Alertas antifraude', ''], ['doc', o.correos24, 'Correos 24 h', '']];
+    base(`<div class="kpis admk">${K.map(([ic, v, l, sub], i) => `<button class="kpi" data-kgo="${['usuarios','usuarios','revision','resumen','resumen','resumen','reclamos','tickets','alertas','correos'][i]}"><span class="ic-round">${I(ic)}</span><b>${v}</b><span>${l}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>
+      <div class="section-h"><h2>Atender primero</h2></div>
+      ${al.length || o.reclamosAbiertos || o.ticketsAbiertos ? `<div class="list">${o.reclamosAbiertos ? `<button class="row-item" data-kgo="reclamos"><span class="ic-round">${I('shield')}</span><div class="info"><b>${o.reclamosAbiertos} reclamo(s) por resolver</b><br><span class="note">La comisión y el cierre automático quedan congelados hasta resolver.</span></div></button>` : ''}
+        ${o.ticketsAbiertos ? `<button class="row-item" data-kgo="tickets"><span class="ic-round">${I('chat')}</span><div class="info"><b>${o.ticketsAbiertos} ticket(s) abiertos</b><br><span class="note">Meta: responder en menos de 24 horas hábiles.</span></div></button>` : ''}
+        ${al.map(a => `<button class="row-item" data-kgo="alertas"><span class="ic-round">${I('flag')}</span><div class="info"><b>${esc(ALERTA_TXT[a.tipo] || a.tipo)}</b><br><span class="note">${esc(a.texto)}</span></div></button>`).join('')}</div>` : '<div class="empty">Todo en orden.</div>'}`);
+    $$('[data-kgo]').forEach(b => b.onclick = () => { S.admTab = b.dataset.kgo; render(); }); return; }
+  if (tab === 'reclamos') { base('<div id="reclamosAdmin"></div>'); return pintarReclamosAdmin(); }
+  if (tab === 'tickets') { const L = await API.allTickets(); const f = S.tkFiltro || 'abiertos'; const V = L.filter(t => f === 'todos' || (f === 'abiertos' ? ['abierto', 'en_proceso'].includes(t.estado) : t.estado === f));
+    base(`<div class="chips">${[['abiertos', 'Abiertos'], ['resuelto', 'Resueltos'], ['cerrado', 'Cerrados'], ['todos', 'Todos']].map(([k, n]) => `<button class="chip" data-tkf="${k}" aria-pressed="${k === f}">${n}</button>`).join('')}</div>
+      ${V.length ? `<div class="list">${V.sort((a, b) => (b.prioridad === 'alta') - (a.prioridad === 'alta') || b.upd - a.upd).map(t => `<button class="row-item" data-tk="${t.id}"><span class="ic-round">${I('chat')}</span><div class="info"><b>#${t.numero} · ${esc(t.asunto)}</b> ${t.prioridad === 'alta' ? '<span class="pill bad">Alta</span>' : ''}<br><span class="note">${esc(t.usuario)} · ${esc(TIPO_TK[t.tipo] || t.tipo)} · ${esc((t.ultimo || {}).equipo ? 'Esperando al usuario' : 'Esperando al equipo')}</span></div><span class="pill ${EST_TK[t.estado][0]}">${EST_TK[t.estado][1]}</span></button>`).join('')}</div>` : '<div class="empty">No hay tickets aquí.</div>'}`);
+    $$('[data-tkf]').forEach(b => b.onclick = () => { S.tkFiltro = b.dataset.tkf; render(); }); $$('[data-tk]').forEach(b => b.onclick = () => verTicket(b.dataset.tk)); return; }
+  if (tab === 'usuarios') { const L = await API.adminUsers(S.admQ || '');
+    base(`<div class="field"><input id="admq" placeholder="Buscar por nombre o correo" value="${esc(S.admQ || '')}" aria-label="Buscar usuario"></div>
+      <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Usuario</th><th>Rol</th><th>Correo</th><th>DNI</th><th>Señales</th><th></th></tr></thead><tbody>
+      ${L.map(x => `<tr class="${x.suspended ? 'susp' : ''}"><td><b>${esc(x.name)}</b><br><span class="note">${esc(x.email)}</span></td><td>${esc(x.role)}</td><td>${x.emailOk ? '<span class="pill ok">Confirmado</span>' : '<span class="pill warn">Pendiente</span>'}</td>
+        <td>${x.dni ? esc(x.dni) : '<span class="pill warn">Sin DNI</span>'}</td><td class="note">${[x.strikes ? x.strikes + ' intentos de contacto' : '', x.cancelaciones ? x.cancelaciones + ' cancelaciones' : '', x.comparteEquipo ? 'comparte equipo con ' + x.comparteEquipo : ''].filter(Boolean).join(' · ') || '—'}</td>
+        <td>${x.role === 'admin' ? '' : `<button class="btn sm ${x.suspended ? 'line' : 'ghost danger'}" data-susp="${x.id}" data-on="${x.suspended ? 0 : 1}">${x.suspended ? 'Reactivar' : 'Suspender'}</button>`}</td></tr>`).join('')}</tbody></table></div>`);
+    const q = $('#admq'); let t0; q.oninput = () => { clearTimeout(t0); t0 = setTimeout(() => { S.admQ = q.value; render().then(() => { const z = $('#admq'); z.focus(); z.setSelectionRange(z.value.length, z.value.length); }); }, 350); };
+    $$('[data-susp]').forEach(b => b.onclick = run(async () => { const on = b.dataset.on === '1'; let mot = '';
+      if (on) { mot = await pedirTexto('Motivo de la suspensión', 'Ej.: comparte teléfonos de forma reiterada'); if (mot == null) return; }
+      await API.suspendUser(b.dataset.susp, on, mot); toast(on ? 'Cuenta suspendida' : 'Cuenta reactivada'); render(); }));
+    return; }
+  if (tab === 'alertas') { const L = await API.adminAlerts(); const au = API.audit ? await API.audit() : [];
+    base(`<p class="note">Señales para revisar a mano: no bloquean solas. Un mismo equipo con varias cuentas, intentos con un DNI ya registrado, quienes intentan pasar su teléfono o cancelan seguido.</p>
+      ${L.length ? `<div class="list">${L.map(a => `<div class="row-item"><span class="ic-round">${I('flag')}</span><div class="info"><b>${esc(ALERTA_TXT[a.tipo] || a.tipo)}</b><br><span class="note">${esc(a.texto)}</span></div></div>`).join('')}</div>` : '<div class="empty">Sin alertas.</div>'}
+      <div class="section-h"><h2>Registro de acciones del equipo</h2></div>${au.length ? `<div class="list">${au.map(a => `<div class="row-item"><div class="info"><b>${esc(a.porN)}</b> ${a.accion === 'suspender' ? 'suspendió' : 'reactivó'} a <b>${esc(a.usuarioN)}</b><br><span class="note">${new Date(a.ts).toLocaleString('es-PE')} ${a.motivo ? '· ' + esc(a.motivo) : ''}</span></div></div>`).join('')}</div>` : '<p class="note">Aún no hay acciones.</p>'}`); return; }
+  if (tab === 'correos') { const L = await API.allEmails(); base(`<p class="note">${L.length} correos generados. En producción salen por Resend desde la función enviar-correo; aquí se ven tal cual.</p><button class="btn line" id="vercorreos">${I('send')} Abrir bandeja</button>`); $('#vercorreos').onclick = () => bandeja(L, 'Correos enviados'); return; }
+}
+const ALERTA_TXT = { dispositivo: 'Varias cuentas en un mismo equipo', dni_repetido: 'DNI ya registrado', contacto: 'Intenta compartir su contacto', cancelaciones: 'Cancela seguido' };
+function pedirTexto(titulo, ph){ return new Promise(res => { openModal(`<div class="pad"><h2>${esc(titulo)}</h2><div class="field"><input id="ptx" maxlength="200" placeholder="${esc(ph || '')}"></div><div class="wz-foot"><button class="btn line" id="ptno">Cancelar</button><button class="btn aji" id="ptsi">Confirmar</button></div></div>`);
+  $('#ptno').onclick = () => { close(); res(null); }; $('#ptsi').onclick = () => { const v = $('#ptx').value.trim(); if (!v) return toast('Escribe el motivo'); close(); res(v); }; }); }
+// ---------- Buscar otra dirección en el mapa del pedido (OpenStreetMap Nominatim) ----------
+async function buscarDireccion(q){
+  const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=pe&limit=6&accept-language=es&addressdetails=0&q=' + encodeURIComponent(q);
+  const r = await fetch(u, { headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error('No pudimos buscar ahora. Mueve el pin a mano.');
+  return (await r.json()).map(x => ({ nombre: x.display_name, lat: +x.lat, lng: +x.lon }));
+}
+
+window.addEventListener('saveday:recovery', () => nuevaClave());
+
 })();

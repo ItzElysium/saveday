@@ -11,6 +11,12 @@
     if (/already registered/i.test(m)) return 'Ya existe una cuenta con ese correo';
     if (/Email not confirmed/i.test(m)) return 'Confirma tu correo: te enviamos un enlace';
     if (/row-level security/i.test(m)) return 'No tienes permiso para esta acción';
+    if (/Token has expired|otp.*(expired|invalid)/i.test(m)) return 'El código venció o no es válido. Pide uno nuevo.';
+    if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
+    if (/captcha/i.test(m)) return 'Completa la verificación de seguridad';
+    if (/Password should|weak password/i.test(m)) return 'La contraseña debe tener 8 caracteres o más, con letras y números';
+    if (/dni_hash|DNI ya/i.test(m)) return 'Ese DNI ya tiene una cuenta en SaveDay.';
+    if (/Database error saving new user/i.test(m)) return 'No pudimos crear la cuenta. Revisa tu DNI o escríbenos.';
     return m;
   }
   let cached = null;
@@ -20,9 +26,13 @@
     if (cached && cached.id === user.id) return cached;
     const p = ok(await sb.from('profiles').select('*').eq('id', user.id).single());
     sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', user.id).then(() => {});
-    return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed });
+    return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed,
+      emailOk: !!user.email_confirmed_at, dni: p.dni_ult ? '•••••' + p.dni_ult : null, suspended: !!p.suspended, google: (user.app_metadata || {}).provider === 'google', photo: (user.user_metadata || {}).avatar_url || null });
   }
-  sb.auth.onAuthStateChange(() => { cached = null; window.dispatchEvent(new Event('saveday:auth')) });
+  sb.auth.onAuthStateChange(ev => { cached = null; window.dispatchEvent(new Event('saveday:auth')); if (ev === 'PASSWORD_RECOVERY') window.dispatchEvent(new Event('saveday:recovery'));
+    if (ev === 'SIGNED_IN') sb.rpc('registrar_dispositivo', { p_device: dispositivo() }).then(() => {}, () => {}); });
+  const dispositivo = () => { try { let d = localStorage.getItem('saveday.dev'); if (!d) { d = 'd' + crypto.getRandomValues(new Uint32Array(2)).join('').slice(0, 12); localStorage.setItem('saveday.dev', d); } return d; } catch (e) { return 'sin-almacenamiento'; } };
+  const volver = () => location.origin + location.pathname;
 
   async function upload(bucket, uid, name, dataUrl) {
     if (!dataUrl) return null;
@@ -36,11 +46,23 @@
     mode: 'supabase',
     getUser: me,
     async signIn({ email, password }) { ok(await sb.auth.signInWithPassword({ email, password })); cached = null; return me() },
-    async signUp({ name, email, password, role }) {
-      const d = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: name, role } } }));
-      if (!d.session) throw new Error('Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego inicia sesión.');
-      cached = null; return me();
+    // Registro: el DNI viaja una sola vez; un trigger en auth.users lo guarda cifrado (hash único) y lo borra de los metadatos
+    async signUp({ name, email, password, role, dni, acepta, captcha }) {
+      if (!acepta) throw new Error('Acepta los términos y la política de datos personales');
+      if (!/^\d{8}$/.test(String(dni || ''))) throw new Error('El DNI debe tener 8 dígitos');
+      if (!(String(password).length >= 8 && /[a-z]/i.test(password) && /\d/.test(password))) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
+      if (!(await sb.rpc('dni_disponible', { p_dni: dni })).data) throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.');
+      let ref = null; try { ref = localStorage.getItem('saveday.ref'); } catch (e) {}
+      const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: volver(), captchaToken: captcha || undefined, data: { full_name: name, role, dni, ref, consentimiento: '2026-12' } } }));
+      cached = null; return d.session ? me() : { pendiente: false, email };
     },
+    async verifyEmail(code, email) { ok(await sb.auth.verifyOtp({ email: email || (cached || {}).email, token: String(code).trim(), type: 'signup' })); cached = null; return true; },
+    async resendVerification(email) { ok(await sb.auth.resend({ type: 'signup', email: email || (cached || {}).email, options: { emailRedirectTo: volver() } })); },
+    async requestPasswordReset(email) { await sb.auth.resetPasswordForEmail(String(email).trim(), { redirectTo: volver() }); return true; },   // no revela si existe
+    async resetPassword(email, code, nueva) { ok(await sb.auth.verifyOtp({ email: String(email).trim(), token: String(code).trim(), type: 'recovery' })); ok(await sb.auth.updateUser({ password: nueva })); cached = null; return true; },
+    async updatePassword(nueva) { ok(await sb.auth.updateUser({ password: nueva })); },
+    async changePassword(actual, nueva) { const u = await me(); if (actual) ok(await sb.auth.signInWithPassword({ email: u.email, password: actual })); ok(await sb.auth.updateUser({ password: nueva })); },
+    async registerDni(dni) { ok(await sb.rpc('registrar_dni', { p_dni: String(dni).trim() })); cached = null; return me(); },
     async signInGoogle() { ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } })) },
     async signOut() { await sb.auth.signOut(); cached = null },
 
@@ -442,4 +464,28 @@
     async notifications() { await need(); return ok(await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30)).map(n => ({ id: n.id, icon: n.icon, title: n.title, text: n.body, chatId: n.chat_id, read: n.read, ts: new Date(n.created_at).getTime(), when: cuando(n.created_at), needId: n.need_id })) },
     async markNotificationsRead() { const u = await me(); if (u) await sb.from('notifications').update({ read: true }).eq('user_id', u.id).eq('read', false) }
   });
+
+  // ---- v14: correos, tickets y panel de control ----
+  Object.assign(window.API, {
+    async myEmails() { const u = await me(); if (!u) return []; return ok(await sb.from('correos_salida').select('id, para, tipo, asunto, html, created_at').eq('user_id', u.id).order('created_at', { ascending: false }).limit(50)).map(c => ({ ...c, to: c.para, ts: new Date(c.created_at).getTime() })); },
+    async createTicket({ tipo, asunto, mensaje, bookingId }) { const u = await me(); if (!u) throw new Error('Inicia sesión');
+      const t = ok(await sb.from('tickets').insert({ user_id: u.id, tipo, asunto, booking_id: bookingId || null }).select('id').single());
+      ok(await sb.from('ticket_mensajes').insert({ ticket_id: t.id, cuerpo: mensaje })); return t.id; },
+    async myTickets() { const u = await me(); if (!u) return []; const L = ok(await sb.from('tickets').select('*, ticket_mensajes(es_equipo, cuerpo, created_at)').eq('user_id', u.id).order('updated_at', { ascending: false }));
+      return L.map(verTk); },
+    async ticket(id) { const u = await me(); const t = ok(await sb.from('tickets').select('*, ticket_mensajes(*), p:profiles!tickets_user_id_fkey(full_name)').eq('id', id).maybeSingle()); if (!t) return null;
+      return { ...verTk(t), usuario: (t.p || {}).full_name, msgs: (t.ticket_mensajes || []).sort((a, b) => a.created_at.localeCompare(b.created_at)).map(m => ({ texto: m.cuerpo, equipo: m.es_equipo, ts: new Date(m.created_at).getTime(), autor: m.es_equipo ? 'Equipo SaveDay' : (t.p || {}).full_name, mio: m.autor_id === u.id })) }; },
+    async replyTicket(id, texto) { ok(await sb.from('ticket_mensajes').insert({ ticket_id: id, cuerpo: texto })); },
+    async setTicketStatus(id, estado) { ok(await sb.rpc('estado_ticket', { p_id: id, p_estado: estado })); },
+    async allTickets() { const L = ok(await sb.from('tickets').select('*, ticket_mensajes(es_equipo, cuerpo, created_at), p:profiles!tickets_user_id_fkey(full_name)').order('updated_at', { ascending: false }).limit(200));
+      return L.map(t => ({ ...verTk(t), usuario: (t.p || {}).full_name })); },
+    async adminOverview() { return ok(await sb.rpc('admin_resumen')); },
+    async adminUsers(q) { return ok(await sb.rpc('admin_usuarios', { p_q: q || '' })) || []; },
+    async suspendUser(id, on, motivo) { ok(await sb.rpc('suspender_usuario', { p_user: id, p_on: !!on, p_motivo: motivo || null })); },
+    async adminAlerts() { return ok(await sb.rpc('admin_alertas')) || []; },
+    async allEmails() { return ok(await sb.from('correos_salida').select('id, para, tipo, asunto, html, estado, created_at').order('created_at', { ascending: false }).limit(100)).map(c => ({ ...c, to: c.para, ts: new Date(c.created_at).getTime() })); },
+    async audit() { return ok(await sb.from('auditoria').select('*, a:profiles!auditoria_por_fkey(full_name), b:profiles!auditoria_usuario_fkey(full_name)').order('created_at', { ascending: false }).limit(50)).map(a => ({ ...a, ts: new Date(a.created_at).getTime(), porN: (a.a || {}).full_name, usuarioN: (a.b || {}).full_name })); }
+  });
+  function verTk(t) { const ms = (t.ticket_mensajes || []).slice().sort((a, b) => a.created_at.localeCompare(b.created_at)); const u = ms[ms.length - 1];
+    return { id: t.id, numero: t.numero, tipo: t.tipo, asunto: t.asunto, estado: t.estado, prioridad: t.prioridad, upd: new Date(t.updated_at).getTime(), ultimo: u ? { equipo: u.es_equipo, texto: u.cuerpo } : null }; }
 })();
