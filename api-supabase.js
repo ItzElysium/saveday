@@ -243,7 +243,7 @@
         const lm = ok(await sb.from('messages').select('*').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1))[0];
         const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).gt('created_at', desde).or(`sender_id.is.null,sender_id.neq.${u.id}`);
         return { id: c.id, other: persona(ps[soyCliente ? c.provider_id : c.client_id], soyCliente ? subs[c.service_id] : 'Cliente'), unread: count || 0, when: lm ? cuando(lm.created_at) : '',
-          last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'image' ? (lm.sender_id === u.id ? 'Tú: ' : '') + '📷 Foto' : (lm.sender_id === u.id ? 'Tú: ' : '') + (lm.body || '') };
+          last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'counter' ? `Propuesta de precio: S/ ${lm.data.amount}` : lm.kind === 'location' ? '📍 Ubicación del servicio' : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'image' ? (lm.sender_id === u.id ? 'Tú: ' : '') + '📷 Foto' : (lm.sender_id === u.id ? 'Tú: ' : '') + (lm.body || '') };
       }));
     },
     async openChat(serviceId, needId) {
@@ -264,7 +264,8 @@
       const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('chat').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
       const bids = msgs.filter(m => m.kind === 'booking').map(m => m.data && m.data.id).filter(Boolean);
       const bk = bids.length ? Object.fromEntries(ok(await sb.from('bookings').select('*').in('id', bids)).map(b => [b.id, verBooking(b)])) : {};
-      return { id: c.id, serviceId: c.service_id, iAmProvider: soyProv, urgent: c.urgent, other: persona(ps[soyProv ? c.client_id : c.provider_id], soyProv ? 'Cliente' : subs[c.service_id]),
+      const nd = c.need_id && !soyProv ? (await sb.from('needs').select('when_key, need_date, slot, district').eq('id', c.need_id).maybeSingle()).data : null;
+      return { id: c.id, serviceId: c.service_id, iAmProvider: soyProv, urgent: c.urgent, need: nd ? { whenKey: nd.when_key, date: nd.need_date, slot: nd.slot, dist: nd.district } : null, other: persona(ps[soyProv ? c.client_id : c.provider_id], soyProv ? 'Cliente' : subs[c.service_id]),
         msgs: msgs.map(m => ({ id: m.id, mine: m.sender_id === u.id, kind: m.kind, text: m.body, data: m.kind === 'booking' ? (bk[m.data.id] || m.data) : m.kind === 'image' ? { url: firm[m.data.path] || null } : m.data, time: hhmm(m.created_at) })) };
     },
     async sendMessage(id, text) {
@@ -281,6 +282,9 @@
       ok(await sb.from('messages').insert({ conversation_id: id, kind: 'image', body: caption || null, data: { path } }));
     },
     async sendQuote(id, q) { await need(); ok(await sb.from('messages').insert({ conversation_id: id, kind: 'quote', data: { amount: +q.amount, detail: q.detail } })) },
+    // Negociación: el cliente propone otro precio; el proveedor acepta (se crea una cotización nueva) o no
+    async sendCounter(id, c) { await need(); ok(await sb.from('messages').insert({ conversation_id: id, kind: 'counter', data: { amount: +c.amount, note: c.note || '' } })) },
+    async answerCounter(chatId, msgId, yes) { ok(await sb.rpc('responder_contraoferta', { p_msg: msgId, p_ok: !!yes })) },
     async answerQuote(chatId, msgId, yes) { ok(await sb.rpc('responder_cotizacion', { p_msg: msgId, p_ok: !!yes })) },
     async createBooking(b) {
       const u = await need();
@@ -333,22 +337,24 @@
       const u = await need();
       const fotos = []; for (const f of (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3)) fotos.push(await upload('solicitudes', u.id, 'foto.jpg', f));
       const audio = n.audio ? await upload('solicitudes', u.id, 'audio', n.audio) : null;
-      return ok(await sb.from('needs').insert({ client_id: u.id, category: n.cat, subcategory: n.sub, description: n.desc, budget: n.budget, when_txt: n.when, need_date: n.date || null, slot: n.slot || null,
+      return ok(await sb.from('needs').insert({ client_id: u.id, category: n.cat, subcategory: n.sub, description: n.desc, budget: n.budget, budget_amount: n.budgetAmt || null, when_txt: n.when, when_key: n.whenKey || null, need_date: n.date || null, slot: n.slot || null, hora: n.hora ?? null, address: n.addr || null,
         urgent: !!n.urgent, district: n.dist, lat: n.lat || null, lng: n.lng || null, photo_path: fotos[0] || null, photo_paths: fotos, audio_path: audio }).select('id').single()).id;
     },
     async myNeeds() {
       const u = await need();
-      const rows = ok(await sb.from('needs').select('*, conversations(id, messages(kind))').eq('client_id', u.id).order('created_at', { ascending: false }));
+      const rows = ok(await sb.from('needs').select('*, solicitud_ubicacion(lat, lng, address), conversations(id, messages(kind))').eq('client_id', u.id).order('created_at', { ascending: false }));
       const fotos = rows.map(n => n.photo_path).filter(Boolean);
       const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('solicitudes').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
-      return rows.map(n => ({ ...verNeed(n, {}), slot: n.slot, date: n.need_date, chosenChat: n.chosen_conversation, foto: firm[n.photo_path] || null,
+      return rows.map(n => ({ ...verNeed(n, {}), slot: n.slot, date: n.need_date, hora: n.hora, addr: (n.solicitud_ubicacion || {}).address || null, budgetAmt: n.budget_amount, whenKey: n.when_key, chosenChat: n.chosen_conversation, foto: firm[n.photo_path] || null,
         quotes: (n.conversations || []).filter(c => (c.messages || []).some(m => m.kind === 'quote')).length }));
     },
     async needQuotes(needId) {
       await need();
       const convs = ok(await sb.from('conversations').select('id, service_id, messages(id, kind, data, created_at)').eq('need_id', needId));
-      return convs.map(c => { const q = (c.messages || []).filter(m => m.kind === 'quote').sort((a, b) => b.created_at.localeCompare(a.created_at))[0]; if (!q) return null;
-        return { chatId: c.id, msgId: q.id, serviceId: c.service_id, amount: +q.data.amount, detail: q.data.detail, status: q.data.status, when: cuando(q.created_at) }; })
+      return convs.map(c => { const ult = k => (c.messages || []).filter(m => m.kind === k).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+        const q = ult('quote'); if (!q) return null; const ct = ult('counter');
+        return { chatId: c.id, msgId: q.id, serviceId: c.service_id, amount: +q.data.amount, detail: q.data.detail, status: q.data.status, when: cuando(q.created_at), prev: q.data.prev ? +q.data.prev : null,
+          counter: ct && ct.created_at > q.created_at ? { amount: +ct.data.amount, status: ct.data.status } : null }; })
         .filter(Boolean).sort((a, b) => a.amount - b.amount);
     },
     async providerNeeds() {
@@ -357,9 +363,9 @@
       const fotos = rows.flatMap(r => r.photos || []);
       const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('solicitudes').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
       return rows.map(r => ({ id: r.id, cat: r.cat, sub: r.sub, desc: r.desc, budget: r.budget, when: r.when, slot: r.slot, urgent: r.urgent, dist: r.dist, status: r.status,
-        ts: new Date(r.created_at).getTime(), when2: (m => m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`)(Math.max(1, Math.round((Date.now() - new Date(r.created_at)) / 6e4))), nueva: r.nueva && !r.chat, km: null, maxQuotes: r.max || 5, quotesCount: r.quotes || 0,
+        ts: new Date(r.created_at).getTime(), when2: (m => m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`)(Math.max(1, Math.round((Date.now() - new Date(r.created_at)) / 6e4))), nueva: r.nueva && !r.chat, km: r.km != null ? +r.km : null, hora: r.hora, date: r.date, budgetAmt: r.budget_amount, addr: r.address || undefined, lat: r.lat ?? undefined, lng: r.lng ?? undefined, maxQuotes: r.max || 5, quotesCount: r.quotes || 0,
         clientInfo: { name: r.client.name, seed: r.client.seed, g: r.client.g, age: age(r.client.birth_year) }, fotos: (r.photos || []).map(p => firm[p]).filter(Boolean), chatId: r.chat,
-        myQuote: r.my_quote ? { amount: +r.my_quote.amount, detail: r.my_quote.detail, chatId: r.chat,
+        myQuote: r.my_quote ? { amount: +r.my_quote.amount, detail: r.my_quote.detail, chatId: r.chat, counter: r.my_counter ? { amount: +r.my_counter.amount, status: r.my_counter.status } : null,
           status: r.chosen ? (r.chosen === r.chat ? 'elegida' : 'no elegida') : r.my_quote.status === 'rechazada' ? 'no elegida' : 'pendiente' } : null }));
     },
     async quoteNeed(needId, q) { const chatId = await this.chatForNeed(needId); await this.sendQuote(chatId, q); return chatId; },

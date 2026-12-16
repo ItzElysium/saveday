@@ -1666,3 +1666,240 @@ alter table public.notifications add constraint notifications_chat_fk foreign ke
 alter table public.bookings drop constraint if exists bookings_cancel_user_fk;
 alter table public.bookings add constraint bookings_cancel_user_fk foreign key (cancel_user) references public.profiles(id) on delete set null;
 alter table public.messages add column if not exists booking_id uuid references public.bookings(id) on delete set null;
+
+-- =====================================================================
+-- v13 · Hora exacta, ubicación exacta privada, prioridad por disponibilidad y negociación de precio
+-- =====================================================================
+alter table public.needs add column if not exists hora int check (hora between 0 and 23);   -- null = cualquier hora
+alter table public.needs add column if not exists when_key text;                              -- hoy | manana | semana | fecha | flexible
+alter table public.needs add column if not exists budget_amount numeric(10,2) check (budget_amount > 0);
+alter table public.needs add column if not exists address text;                               -- solo de paso: el trigger la mueve a solicitud_ubicacion
+
+-- La ubicación exacta vive aparte: la ve el cliente y, cuando elige, la persona elegida.
+-- En needs solo queda una ubicación aproximada (~1 km) para calcular distancias.
+-- Direcciones: se permiten números de calle e interior; solo se ocultan celulares (9 dígitos que empiezan con 9) y frases de contacto
+create or replace function public.ocultar_en_direccion(t text) returns text language sql immutable set search_path = public as $$
+  select case when t is null then null
+    when t ~* '(cel|whats|wsp|wasap|tel[eé]f|fono|ll[aá]m|insta|@|http|www)' then ocultar_contacto(t)
+    else regexp_replace(t, '9([^0-9a-z]{0,2}[0-9]){8}', '[dato de contacto oculto]', 'gi') end;
+$$;
+create table if not exists public.solicitud_ubicacion (
+  need_id uuid primary key references public.needs(id) on delete cascade,
+  lat double precision, lng double precision, address text,
+  created_at timestamptz not null default now()
+);
+alter table public.solicitud_ubicacion enable row level security;
+drop policy if exists "ubicación: el cliente" on public.solicitud_ubicacion;
+drop policy if exists "ubicación: la persona elegida" on public.solicitud_ubicacion;
+create policy "ubicación: el cliente" on public.solicitud_ubicacion for select using (exists (select 1 from public.needs n where n.id = need_id and n.client_id = auth.uid()));
+create or replace function public.soy_el_elegido(p_need uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from needs n join conversations c on c.id = n.chosen_conversation where n.id = p_need and c.provider_id = auth.uid());
+$$;
+create policy "ubicación: la persona elegida" on public.solicitud_ubicacion for select using (public.soy_el_elegido(need_id));
+
+-- Antes de guardar: se separa la ubicación exacta (va a solicitud_ubicacion) y en needs queda redondeada (~1 km)
+create or replace function public.separar_ubicacion() returns trigger language plpgsql security definer set search_path = public as $$
+declare la double precision := new.lat; lo double precision := new.lng; ad text := nullif(trim(ocultar_en_direccion(coalesce(new.address, ''))), '');
+begin
+  if new.id is null then new.id := gen_random_uuid(); end if;
+  new.lat := round(new.lat::numeric, 2)::double precision; new.lng := round(new.lng::numeric, 2)::double precision; new.address := null;
+  if la is not null or ad is not null then
+    perform set_config('saveday.ubi', json_build_object('id', new.id, 'lat', la, 'lng', lo, 'addr', ad)::text, true);
+  end if;
+  return new;
+end $$;
+create or replace function public.guardar_ubicacion() returns trigger language plpgsql security definer set search_path = public as $$
+declare j jsonb := nullif(current_setting('saveday.ubi', true), '')::jsonb;
+begin
+  if j is not null and (j->>'id')::uuid = new.id then
+    insert into solicitud_ubicacion (need_id, lat, lng, address) values (new.id, (j->>'lat')::double precision, (j->>'lng')::double precision, j->>'addr')
+    on conflict (need_id) do update set lat = excluded.lat, lng = excluded.lng, address = excluded.address;
+    perform set_config('saveday.ubi', '', true);
+  end if;
+  return null;
+end $$;
+drop trigger if exists t_separar_ubicacion on public.needs;
+create trigger t_separar_ubicacion before insert or update of lat, lng, address on public.needs for each row execute function public.separar_ubicacion();
+drop trigger if exists t_guardar_ubicacion on public.needs;
+create trigger t_guardar_ubicacion after insert or update of lat, lng, address on public.needs for each row execute function public.guardar_ubicacion();
+
+-- La vista de solicitudes abiertas ya no expone columnas de ubicación (solo el distrito)
+drop view if exists public.open_needs;
+create view public.open_needs with (security_invoker = true) as
+  select n.id, n.client_id, n.category, n.subcategory, n.description, n.budget, n.budget_amount, n.when_txt, n.district, n.urgent, n.status, n.created_at, n.hora, n.need_date, n.slot,
+         p.full_name, p.gender, p.birth_year, p.avatar_seed
+  from public.needs n join public.profiles p on p.id = n.client_id where n.status = 'abierta';
+
+-- ¿El proveedor atiende a esa hora y ese día? (usa disponibilidad; si no la llenó, el horario del anuncio)
+create or replace function public.puede_a_la_hora(p_provider uuid, p_hora int, p_fecha date) returns boolean language sql stable security definer set search_path = public as $$
+  select case when p_hora is null then true
+    when exists (select 1 from disponibilidad where provider_id = p_provider)
+      then exists (select 1 from disponibilidad d where d.provider_id = p_provider and (p_fecha is null or d.dia = extract(dow from p_fecha)::int)
+                   and make_time(p_hora, 0, 0) >= d.desde and make_time(p_hora, 0, 0) < d.hasta)
+    else true end;
+$$;
+
+-- Aviso de solicitud nueva: primero quienes pueden a esa hora, luego los conectados (últimos 10 min), con saldo para cotizar y más cerca
+create or replace function public.avisar_solicitud() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into notifications (user_id, icon, title, body, need_id)
+  select x.provider_id, 'quote', 'Nueva solicitud: ' || coalesce(new.subcategory, new.category),
+         coalesce(new.district, '') || ' · ' || coalesce(new.when_txt, '') || case when new.hora is not null then ' a las ' || (case when new.hora = 0 then '12 am' when new.hora < 12 then new.hora || ' am' when new.hora = 12 then '12 m' else (new.hora - 12) || ' pm' end) else '' end || '. Envía tu cotización', new.id
+  from (select distinct on (s.provider_id) s.provider_id,
+               puede_a_la_hora(s.provider_id, new.hora, new.need_date) as puede,
+               (p.last_seen > now() - interval '10 minutes') as conectado,
+               coalesce(w.saldo, 0) > 0 as con_saldo,
+               coalesce(km(a.lat, a.lng, coalesce(new.lat, b.lat), coalesce(new.lng, b.lng)), 999) as dist_km
+        from services s join profiles p on p.id = s.provider_id left join wallets w on w.user_id = s.provider_id
+        left join distritos a on a.nombre = s.district left join distritos b on b.nombre = new.district
+        where s.category = new.category and s.is_active and s.provider_id <> new.client_id
+          and not bloqueados_entre(s.provider_id, new.client_id) and atiende_en(s.provider_id, new.district)
+        order by s.provider_id) x
+  order by x.puede desc, x.conectado desc, x.con_saldo desc, x.dist_km
+  limit 50;
+  return new;
+end $$;
+
+-- Mensajes nuevos: 'counter' (el cliente propone otro precio) y 'location' (ubicación exacta para la persona elegida)
+alter table public.messages drop constraint if exists messages_kind_check;
+alter table public.messages add constraint messages_kind_check check (kind in ('text','quote','booking','system','image','counter','location'));
+drop policy if exists "msg: enviar" on public.messages;
+create policy "msg: enviar" on public.messages for insert with check (kind in ('text','quote','booking','image','counter') and exists (select 1 from public.conversations c where c.id = conversation_id and auth.uid() in (c.client_id, c.provider_id)));
+alter table public.cotizaciones drop constraint if exists cotizaciones_estado_check;
+alter table public.cotizaciones add constraint cotizaciones_estado_check check (estado in ('pendiente','aceptada','rechazada','reemplazada'));
+
+-- Reglas de la negociación (antes de guardar)
+create or replace function public.antes_negociacion() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations; q public.messages;
+begin
+  if new.kind not in ('quote','counter') then return new; end if;
+  select * into c from conversations where id = new.conversation_id;
+  select * into q from messages where conversation_id = new.conversation_id and kind = 'quote' order by created_at desc limit 1;
+  if new.kind = 'counter' then
+    if auth.uid() is distinct from c.client_id then raise exception 'Solo el cliente puede proponer otro precio'; end if;
+    if q.id is null or q.data->>'status' <> 'pendiente' then raise exception 'No hay una cotización pendiente para negociar'; end if;
+    if coalesce((new.data->>'amount')::numeric, 0) <= 0 then raise exception 'Monto inválido'; end if;
+    new.data := jsonb_build_object('amount', (new.data->>'amount')::numeric, 'note', ocultar_contacto(coalesce(new.data->>'note', '')), 'status', 'pendiente', 'quote', q.id);
+  elsif q.id is not null and q.data->>'status' = 'pendiente' and (q.data->>'amount')::numeric <> (new.data->>'amount')::numeric then
+    new.data := new.data || jsonb_build_object('prev', (q.data->>'amount')::numeric);   -- nuevo precio: se guarda el anterior
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_antes_negociacion on public.messages;
+create trigger t_antes_negociacion before insert on public.messages for each row execute function public.antes_negociacion();
+-- (t_antes_mensaje corre antes que t_antes_negociacion por orden alfabético: 'prev' se agrega después de limpiar el data)
+
+-- Después de guardar: la cotización anterior queda reemplazada y las propuestas pendientes, respondidas
+create or replace function public.despues_negociacion() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.kind = 'quote' then
+    update messages set data = jsonb_set(data, '{status}', '"reemplazada"') where conversation_id = new.conversation_id and kind = 'quote' and id <> new.id and data->>'status' = 'pendiente';
+    update messages set data = jsonb_set(data, '{status}', to_jsonb(case when (data->>'amount')::numeric = (new.data->>'amount')::numeric then 'aceptada' else 'respondida' end))
+      where conversation_id = new.conversation_id and kind = 'counter' and data->>'status' = 'pendiente';
+  elsif new.kind = 'counter' then
+    update messages set data = jsonb_set(data, '{status}', '"reemplazada"') where conversation_id = new.conversation_id and kind = 'counter' and id <> new.id and data->>'status' = 'pendiente';
+  end if;
+  return null;
+end $$;
+drop trigger if exists t_despues_negociacion on public.messages;
+create trigger t_despues_negociacion after insert on public.messages for each row execute function public.despues_negociacion();
+
+-- El proveedor responde la propuesta: si acepta se crea una cotización nueva por ese monto
+create or replace function public.responder_contraoferta(p_msg uuid, p_ok boolean) returns void language plpgsql security definer set search_path = public as $$
+declare m public.messages; c public.conversations; q public.messages;
+begin
+  select * into m from messages where id = p_msg and kind = 'counter';
+  select * into c from conversations where id = m.conversation_id;
+  if c.provider_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
+  if m.data->>'status' <> 'pendiente' then raise exception 'Esta propuesta ya fue respondida'; end if;
+  if p_ok then
+    select * into q from messages where conversation_id = c.id and kind = 'quote' order by created_at desc limit 1;
+    insert into messages (conversation_id, kind, data) values (c.id, 'quote', jsonb_build_object('amount', (m.data->>'amount')::numeric, 'detail', coalesce(q.data->>'detail', 'Precio acordado')));
+  else
+    update messages set data = jsonb_set(data, '{status}', '"rechazada"') where id = p_msg;
+    insert into messages (conversation_id, kind, body) values (c.id, 'system', 'No aceptaron la propuesta de S/ ' || (m.data->>'amount') || '. La cotización anterior sigue en pie.');
+  end if;
+end $$;
+
+-- Responder o elegir solo la cotización vigente (no una reemplazada)
+create or replace function public.responder_cotizacion(p_msg uuid, p_ok boolean) returns void language plpgsql security definer set search_path = public as $$
+declare m public.messages; c public.conversations;
+begin
+  select * into m from messages where id = p_msg and kind = 'quote';
+  select * into c from conversations where id = m.conversation_id;
+  if c.client_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
+  if m.data->>'status' <> 'pendiente' then raise exception 'Esa cotización ya no está vigente'; end if;
+  update messages set data = jsonb_set(data, '{status}', to_jsonb(case when p_ok then 'aceptada' else 'rechazada' end)) where id = p_msg;
+  insert into messages (conversation_id, kind, body) values (c.id, 'system', case when p_ok then 'Cotización aceptada. Elige la fecha para reservar.' else 'La cotización no fue aceptada.' end);
+end $$;
+create or replace function public.elegir_cotizacion(p_need uuid, p_msg uuid) returns void language plpgsql security definer set search_path = public as $$
+declare n public.needs; m public.messages; c record; u public.solicitud_ubicacion;
+begin
+  select * into n from needs where id = p_need;
+  if n.client_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
+  select * into m from messages where id = p_msg and kind = 'quote';
+  if not exists (select 1 from conversations where id = m.conversation_id and need_id = p_need) then raise exception 'La cotización no es de esta solicitud'; end if;
+  if m.data->>'status' <> 'pendiente' then raise exception 'Esa cotización ya no está vigente'; end if;
+  update messages set data = jsonb_set(data, '{status}', '"aceptada"') where id = p_msg;
+  update needs set status = 'cerrada', chosen_conversation = m.conversation_id where id = p_need;
+  for c in select id, provider_id from conversations where need_id = p_need loop
+    if c.id = m.conversation_id then
+      insert into messages (conversation_id, kind, body) values (c.id, 'system', 'El cliente eligió tu cotización. Coordinen la fecha para reservar.');
+      -- Recién ahora se comparte la ubicación exacta, solo con la persona elegida
+      select * into u from solicitud_ubicacion where need_id = p_need;
+      if u.need_id is not null then
+        insert into messages (conversation_id, kind, data) values (c.id, 'location', jsonb_build_object('lat', u.lat, 'lng', u.lng, 'addr', coalesce(u.address, ''), 'dist', n.district));
+      end if;
+    else
+      update messages set data = jsonb_set(data, '{status}', '"rechazada"') where conversation_id = c.id and kind = 'quote' and data->>'status' = 'pendiente';
+      update messages set data = jsonb_set(data, '{status}', '"rechazada"') where conversation_id = c.id and kind = 'counter' and data->>'status' = 'pendiente';
+      insert into messages (conversation_id, kind, body) values (c.id, 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!');
+    end if;
+  end loop;
+end $$;
+
+-- Solicitudes para el proveedor: hora, presupuesto, km aproximados y la propuesta del cliente (nunca la ubicación exacta)
+create or replace function public.solicitudes_para_mi() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(r order by (r->>'abierta')::boolean desc, (r->>'puede')::boolean desc, r->>'created_at' desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', n.id, 'cat', n.category, 'sub', n.subcategory, 'desc', n.description, 'budget', n.budget, 'budget_amount', n.budget_amount, 'when', n.when_txt, 'slot', n.slot,
+      'hora', n.hora, 'date', n.need_date, 'puede', puede_a_la_hora(auth.uid(), n.hora, n.need_date),
+      'km', (select round(min(km(a.lat, a.lng, coalesce(n.lat, b.lat), coalesce(n.lng, b.lng)))::numeric, 1) from services s join distritos a on a.nombre = s.district left join distritos b on b.nombre = n.district where s.provider_id = auth.uid()),
+      'urgent', n.urgent, 'dist', n.district, 'status', n.status, 'created_at', n.created_at, 'abierta', n.status = 'abierta',
+      'photos', (select coalesce(array_agg(f.ruta order by f.orden), '{}') from solicitud_fotos f where f.need_id = n.id and not f.oculta), 'max', n.max_quotes,
+      'client', jsonb_build_object('name', split_part(p.full_name, ' ', 1) || case when split_part(p.full_name, ' ', 2) <> '' then ' ' || left(split_part(p.full_name, ' ', 2), 1) || '.' else '' end, 'seed', p.avatar_seed, 'g', p.gender, 'birth_year', p.birth_year),
+      'quotes', (select count(*) from cotizaciones q where q.need_id = n.id and q.estado <> 'reemplazada'),
+      'nueva', n.created_at > (select needs_seen_at from profiles where id = auth.uid()),
+      'chat', mc.id, 'chosen', n.chosen_conversation,
+      'my_quote', (select m.data from messages m where m.conversation_id = mc.id and m.kind = 'quote' order by m.created_at desc limit 1),
+      'my_counter', (select m.data from messages m where m.conversation_id = mc.id and m.kind = 'counter' and m.created_at > (select max(created_at) from messages x where x.conversation_id = mc.id and x.kind = 'quote') order by m.created_at desc limit 1)) r
+    from needs n join profiles p on p.id = n.client_id
+    left join conversations mc on mc.need_id = n.id and mc.provider_id = auth.uid()
+    where n.client_id <> auth.uid()
+      and exists (select 1 from services s where s.provider_id = auth.uid() and s.category = n.category)
+      and not bloqueados_entre(n.client_id, auth.uid())
+      and (mc.id is not null or (n.status = 'abierta' and atiende_en(auth.uid(), n.district)))
+    limit 100) t;
+$$;
+
+-- Avisos: también para propuestas de precio, nuevos precios y la ubicación compartida
+create or replace function public.despues_mensaje() returns trigger language plpgsql security definer set search_path = public as $$
+declare c public.conversations; otro uuid; quien text; strikes int;
+begin
+  update conversations set updated_at = now() where id = new.conversation_id returning * into c;
+  if new.kind = 'system' then return new; end if;
+  otro := case when new.sender_id = c.client_id then c.provider_id else c.client_id end;
+  select split_part(full_name, ' ', 1), contact_strikes into quien, strikes from profiles where id = new.sender_id;
+  if new.masked then
+    insert into messages (conversation_id, kind, body) values (new.conversation_id, 'system',
+      case when strikes >= 3 then 'SaveDay ocultó otro dato de contacto. Compartir teléfonos o redes va contra las reglas y puede suspender tu cuenta.'
+           else 'SaveDay ocultó un dato de contacto. Coordinen todo por este chat: así la cita queda protegida.' end);
+  end if;
+  insert into notifications (user_id, icon, title, body, chat_id) values (otro,
+    case new.kind when 'quote' then 'quote' when 'counter' then 'key' when 'location' then 'pin' when 'booking' then 'cal' when 'image' then 'img' else 'chat' end,
+    case new.kind when 'quote' then case when new.data ? 'prev' then quien || ' te dio un nuevo precio' else 'Nueva cotización de ' || quien end
+                  when 'counter' then quien || ' propone otro precio' when 'location' then quien || ' te compartió la ubicación del servicio'
+                  when 'booking' then 'Nueva cita de ' || quien when 'image' then quien || ' envió una foto' else 'Nuevo mensaje de ' || quien end,
+    case when new.kind in ('quote','counter') then 'S/ ' || (new.data->>'amount') when new.kind = 'location' then coalesce(new.data->>'dist', '') when new.kind = 'image' then 'Toca para verla' else left(coalesce(new.body, ''), 60) end, new.conversation_id);
+  return new;
+end $$;

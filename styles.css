@@ -670,7 +670,7 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%
 .lightbox img{max-width:100%;max-height:100%;border-radius:12px}
 .lightbox .iconbtn{position:absolute;top:14px;right:14px;background:#fff;color:#131416}
 /* v7.1: mapa OpenStreetMap oscurecido en modo oscuro (sin clave) */
-.mapa.osm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.6)}
+.mapa.osm-dark .leaflet-tile-pane,.wz-mapa.osm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.6)}
 .note.cerca{display:flex;gap:6px;align-items:center;background:var(--sunk);padding:10px 12px;border-radius:12px;margin:0 0 12px}
 
 /* =================== v9: Inicio más tranquilo y flujo de cotizaciones =================== */
@@ -855,3 +855,38 @@ details.zonas .lbl{display:block;margin-top:10px;font-weight:800;font-size:13px}
 .logro{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;opacity:.7}
 .logro b{font-family:var(--font-display);font-size:28px;line-height:1}.logro span{font-size:12px;color:var(--muted)}.logro small{font-size:12px}
 .logro.ok{opacity:1;border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}.logro.ok small{color:var(--ok);font-weight:700}
+
+/* ===== v13: ilustraciones propias, hora exacta, ubicación exacta, negociación ===== */
+.cat .cimg::after{background:linear-gradient(180deg,transparent 60%,rgba(0,0,0,.12))}
+.horas24{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
+.hgrp{display:grid;grid-template-columns:78px 1fr;gap:8px;align-items:center}
+.hgrp>span{font-size:12px;font-weight:700;color:var(--muted)}
+.hgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.chip.hchip{justify-content:center;padding:7px 4px;font-size:12.5px;min-width:0}
+.chip:disabled{opacity:.35;cursor:not-allowed}
+.horas24>.chip{align-self:flex-start}
+@media (max-width:520px){.hgrp{grid-template-columns:1fr;gap:4px}.hgrid{gap:4px}.chip.hchip{font-size:11.5px;padding:7px 0}}
+.dispo:empty{display:none}
+.dispo{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--ok) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));border-radius:14px;padding:10px 12px;margin:8px 0 12px}
+.dispo>svg{flex:none;width:20px;height:20px;color:var(--ok);margin-top:2px}
+.dispo div{display:flex;flex-direction:column;gap:2px}.dispo b{font-size:13.5px}.dispo span{font-size:12.5px;color:var(--muted)}
+.wz-mapa{height:190px;border-radius:14px;overflow:hidden;margin-top:8px;border:1px solid var(--line);background:var(--sunk);z-index:0}
+.wz-mapa+.note{margin:4px 0 0;font-size:12px}
+.pinwz span{display:grid;place-items:center;width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--aji,#FFD952);border:3px solid #131416;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.pinwz svg{transform:rotate(45deg);width:18px;height:18px;color:#131416}
+.presu{display:flex;align-items:center;gap:8px;background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:6px 0 0;max-width:260px}
+.presu span{font-weight:800;color:var(--muted)}
+.presu input{border:0;background:transparent;font:inherit;font-size:18px;font-weight:700;color:var(--fg);width:100%;padding:8px 0;outline:none}
+.presu.big{max-width:none}.presu.big input{font-size:26px}
+.presu:focus-within{border-color:var(--fg)}
+.qbadges{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0}
+.qbadges .pill{display:inline-flex;align-items:center;gap:4px}.qbadges svg{width:13px;height:13px}
+.on-dot2{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--online)}
+.negocia{display:flex;gap:8px;align-items:center;font-size:13px;background:var(--sunk);border-radius:10px;padding:8px 10px;margin:4px 0}
+.negocia svg{width:16px;height:16px;flex:none}
+.qprecio s,.bub.card-q .amt s{color:var(--muted);font-size:.7em;font-weight:600;margin-right:4px}
+.bub.card-q.viejo{opacity:.6}
+.bub.card-q.contra{border-style:dashed;border-color:color-mix(in srgb,var(--aji) 60%,var(--line))}
+.bub.card-q.ubic .btn{align-self:flex-start}
+.row.wrap{flex-wrap:wrap}
+.chips.sm{padding:0}.chips.sm .chip{padding:5px 10px;font-size:12.5px}

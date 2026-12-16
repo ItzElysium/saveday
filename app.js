@@ -215,7 +215,7 @@ function drawInicio(){
   </section>
   ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.slice(0,14).map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
-  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
+  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="cimg"><img src="img/c-${k.id}.svg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
   ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
   ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
   <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
@@ -1153,7 +1153,7 @@ function drawBuscar(){
       <button class="chip" data-ord="cerca" aria-pressed="${S.orden==='cerca'}">${I('pin')} Más cerca</button><button class="chip" data-ord="precio" aria-pressed="${S.orden==='precio'}">${I('key')} Más económicos</button>
       <button class="chip" id="miub">${I('pin')} ${S.locReal?'Usando tu ubicación':'Usar mi ubicación'}</button>
       ${S.cat?`<button class="chip" id="quitacat">${I('x')} Quitar categoría</button>`:''}</div>
-    ${!S.cat && !S.q && !S.dist ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="cimg"><img src="img/c-${k.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
+    ${!S.cat && !S.q && !S.dist ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="cimg"><img src="img/c-${k.id}.svg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
     ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
     ${S.modo === 'mapa' ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div><div class="section-h"><h2>${list.length} cerca de ti</h2></div><div class="hscroll">${list.slice(0,12).map(s=>`<div class="hcard">${filaServicio(s)}</div>`).join('')}</div>`
       : `<div class="section-h"><h2>${list.length} ${list.length===1?'resultado':'resultados'}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
@@ -1286,6 +1286,10 @@ async function abrirChat(id, borrador){
     box.innerHTML = cc.msgs.map(m => burbuja(m, cc)).join('') || '<div class="note" style="text-align:center;margin:20px">Saluda y cuenta qué necesitas.</div>';
     box.querySelectorAll('[data-accept]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.accept, true); const nd = cc.need || {}; if (s) reservar(s, { monto: +b.dataset.amount, chatId: id, cuando: nd.whenKey, fecha: nd.date, hora: nd.slot, dist: nd.dist }); }));
     box.querySelectorAll('[data-reject]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.reject, false); pintar(); }));
+    box.querySelectorAll('[data-contra]').forEach(b => b.onclick = () => { clearInterval(chatPoll); propuestaPrecio({ chatId: id, actual: +b.dataset.amount, soyProv: false, despues: () => abrirChat(id) }); });
+    box.querySelectorAll('[data-cprice]').forEach(b => b.onclick = () => { clearInterval(chatPoll); propuestaPrecio({ chatId: id, actual: +b.dataset.amount, soyProv: true, despues: () => abrirChat(id) }); });
+    box.querySelectorAll('[data-cacc]').forEach(b => b.onclick = run(async () => { await API.answerCounter(id, b.dataset.cacc, true); toast('Aceptaste el precio. El cliente ya puede agendar.'); pintar(); }));
+    box.querySelectorAll('[data-crej]').forEach(b => b.onclick = run(async () => { await API.answerCounter(id, b.dataset.crej, false); pintar(); }));
     box.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => verFoto(b.dataset.zoom));
     box.querySelectorAll('[data-vercita]').forEach(b => b.onclick = () => { clearInterval(chatPoll); close(); S.cotSeg = 'citas'; S.citaAbierta = b.dataset.vercita; go('cotizaciones'); });
     box.querySelectorAll('[data-bk]').forEach(b => b.onclick = run(async () => { if (!(await confirmarCita(b.dataset.bk, b.dataset.st))) return; toast(b.dataset.st === 'confirmada' ? 'Reserva confirmada' : 'Reserva actualizada'); pintar(); }));
@@ -1311,9 +1315,20 @@ async function abrirChat(id, borrador){
 }
 function burbuja(m, c){
   const mine = m.mine;
-  if (m.kind === 'quote') { const q = m.data;
-    return `<div class="bub ${mine?'mio':''} card-q"><span class="lbl">${I('quote')} Cotización</span><b class="amt">${soles(q.amount)}</b><p>${esc(q.detail||'')}</p>
-      ${q.status === 'pendiente' && !c.iAmProvider ? `<div class="row"><button class="btn sm aji" data-accept="${m.id}" data-amount="${q.amount}">Aceptar y agendar</button><button class="btn sm ghost" data-reject="${m.id}">No, gracias</button></div>` : `<span class="pill ${q.status==='aceptada'?'ok':q.status==='rechazada'?'bad':''}">${q.status==='pendiente'?'Esperando respuesta':q.status==='aceptada'?'Aceptada':'No aceptada'}</span>`}</div>`; }
+  if (m.kind === 'quote') { const q = m.data; const viejo = q.status === 'reemplazada';
+    const est = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Aceptada'], rechazada: ['bad', 'No aceptada'], reemplazada: ['', 'Precio anterior'] }[q.status] || ['', q.status];
+    return `<div class="bub ${mine?'mio':''} card-q ${viejo?'viejo':''}"><span class="lbl">${I('quote')} ${q.prev ? 'Nuevo precio' : 'Cotización'}</span><b class="amt">${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b><p>${esc(q.detail||'')}</p>
+      ${q.status === 'pendiente' && !c.iAmProvider ? `<div class="row wrap"><button class="btn sm aji" data-accept="${m.id}" data-amount="${q.amount}">${I('cal')} Aceptar y agendar</button><button class="btn sm line" data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button class="btn sm ghost" data-reject="${m.id}">No, gracias</button></div>`
+        : q.status === 'pendiente' && c.iAmProvider ? `<div class="row wrap"><span class="pill">Esperando respuesta</span><button class="btn sm line" data-cprice="${m.id}" data-amount="${q.amount}">Cambiar precio</button></div>`
+        : `<span class="pill ${est[0]}">${est[1]}</span>`}</div>`; }
+  if (m.kind === 'counter') { const q = m.data;
+    const est = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Aceptada'], rechazada: ['bad', 'No aceptada'], reemplazada: ['', 'Reemplazada'], respondida: ['', 'Respondida con otro precio'] }[q.status] || ['', q.status];
+    return `<div class="bub ${mine?'mio':''} card-q contra"><span class="lbl">${I('key')} ${mine ? 'Propusiste otro precio' : 'Te proponen otro precio'}</span><b class="amt">${soles(q.amount)}</b>${q.note ? `<p>${esc(q.note)}</p>` : ''}
+      ${q.status === 'pendiente' && c.iAmProvider ? `<div class="row wrap"><button class="btn sm aji" data-cacc="${m.id}">Aceptar ${soles(q.amount)}</button><button class="btn sm line" data-cprice="${m.id}" data-amount="${q.amount}">Proponer otro</button><button class="btn sm ghost" data-crej="${m.id}">No puedo</button></div>`
+        : `<span class="pill ${est[0]}">${est[1]}</span>`}</div>`; }
+  if (m.kind === 'location') { const l = m.data || {};
+    return `<div class="bub ${mine?'mio':''} card-q ubic"><span class="lbl">${I('pin')} Ubicación del servicio</span>${l.addr ? `<b>${esc(l.addr)}</b>` : ''}<span class="note">${esc(l.dist || '')}</span>
+      ${l.lat != null ? `<a class="btn sm line" href="${linkMapa(l.lat, l.lng)}" target="_blank" rel="noopener">${I('pin')} Ver en el mapa</a>` : ''}<small>${esc(m.time||'')}</small></div>`; }
   if (m.kind === 'booking') { const b = m.data;
     return `<div class="bub ${mine?'mio':''} card-q"><span class="lbl">${I('cal')} Cita</span><b>${esc(fechaLarga(b.date))} · ${esc(b.slot)}</b><p>${esc(b.desc||'')}</p><b class="amt">${soles(b.total)}</b>
       ${b.status === 'pendiente' && c.iAmProvider ? `<div class="row"><button class="btn sm aji" data-bk="${b.id}" data-st="confirmada">Confirmar (retiene ${soles(comision(b.total))})</button><button class="btn sm ghost" data-bk="${b.id}" data-st="rechazada">No puedo</button></div>` : `<span class="pill ${(ESTADO_CITA[b.status]||[])[1]||''}">${(ESTADO_CITA[b.status]||[b.status])[0]}</span>`}
@@ -1353,12 +1368,12 @@ function verFoto(u){
 // ---------- Publicar necesidad (recibe cotizaciones) ----------
 function publicarNecesidad(pre = {}){
   if (!requireLogin(() => publicarNecesidad(pre), 'Inicia sesión para pedir cotizaciones')) return;
-  const d = { cat: pre.cat || null, sub: pre.sub || null, desc: pre.desc || '', fotos: [], audio: null, when: pre.urgente ? 'hoy' : 'semana', date: '', slot: 'Cualquier hora',
+  const d = { cat: pre.cat || null, sub: pre.sub || null, desc: pre.desc || '', fotos: [], audio: null, when: pre.urgente ? 'hoy' : 'semana', date: '', slot: 'Cualquier hora', hora: null, addr: '', budgetAmt: '',
     dist: S.locDist || distGuardado() || (S.user && S.user.dist) || (S.dist && !S.dist.startsWith('@') ? S.dist : 'Miraflores'), budget: 'A convenir',
     lat: S.loc && S.locReal ? S.loc[0] : null, lng: S.loc && S.locReal ? S.loc[1] : null, origen: S.locDist ? 'gps' : distGuardado() ? 'guardado' : 'perfil' };
   let paso = d.cat && d.sub ? 2 : 1;
   const WHEN = [['hoy','Hoy, es urgente'],['manana','Mañana'],['semana','Esta semana'],['fecha','Elegir fecha'],['flexible','Cuando puedan']];
-  const BUD = ['Hasta S/ 50','S/ 50 – 100','S/ 100 – 300','Más de S/ 300','A convenir'];
+  const GRUPOS = [['Madrugada',[0,1,2,3,4,5]],['Mañana',[6,7,8,9,10,11]],['Tarde',[12,13,14,15,16,17]],['Noche',[18,19,20,21,22,23]]];
   const dibujar = () => {
     const c = catOf(d.cat);
     const cab = `<div class="wz-top"><span class="wz-step">Paso ${paso} de 3</span><div class="wz-bar"><i style="width:${paso*33.4}%"></i></div></div>`;
@@ -1375,13 +1390,20 @@ function publicarNecesidad(pre = {}){
     if (paso === 3) cuerpo = `<h2>¿Cuándo y dónde?</h2>
       <span class="lbl">Cuándo</span><div class="chips wrap">${WHEN.map(([k,l])=>`<button class="chip" data-ww="${k}" aria-pressed="${d.when===k}">${k==='hoy'?I('bolt2'):''}${l}</button>`).join('')}</div>
       ${d.when === 'fecha' ? `<div class="field"><input type="date" id="nfe" min="${new Date().toISOString().slice(0,10)}" value="${d.date}"></div>` : ''}
-      <span class="lbl">Horario</span><div class="chips wrap">${[...C.HORAS,'Cualquier hora'].map(x=>`<button class="chip" data-wh="${x}" aria-pressed="${d.slot===x}">${x}</button>`).join('')}</div>
-      <div class="ubi ${d.origen==='gps'?'ok':''}">${I('pin')}<div><b>${esc(d.dist)}</b><span>${d.origen === 'gps' ? 'Detectado con tu ubicación' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito' : d.origen === 'manual' ? 'Elegido por ti' : 'Elige tu distrito o usa tu ubicación'}</span></div>
-        <button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
-      ${d.errUbi && d.origen !== 'gps' ? `<p class="note">${esc(d.errUbi)}</p>` : ''}
+      <span class="lbl">¿A qué hora? <span class="note">(cualquier hora del día)</span></span>
+      <div class="horas24">${GRUPOS.map(([g, hs]) => `<div class="hgrp"><span>${g}</span><div class="hgrid">${hs.map(h => { const pasada = d.when === 'hoy' && h < new Date().getHours(); return `<button class="chip hchip" data-wh="${h}" aria-pressed="${d.hora===h}" ${pasada?'disabled':''}>${horaTxt(h)}</button>`; }).join('')}</div></div>`).join('')}
+        <button class="chip" data-wh="" aria-pressed="${d.hora==null}">Cualquier hora</button></div>
+      <div class="dispo" id="ndispo"></div>
+      <span class="lbl">¿Dónde? <span class="note">(tu ubicación exacta)</span></span>
+      <div class="ubi ${['gps','pin'].includes(d.origen)?'ok':''}" id="nubi">${I('pin')}${ubiTxt(d)}<button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
+      ${d.errUbi && !['gps','pin'].includes(d.origen) ? `<p class="note">${esc(d.errUbi)}</p>` : ''}
+      <div class="wz-mapa" id="nmapa"></div><p class="note" id="nmapan">Toca el mapa o arrastra el pin hasta tu puerta.</p>
+      <div class="field"><label for="nad">Dirección o referencia <span class="note">(opcional)</span></label><input id="nad" maxlength="140" autocomplete="street-address" placeholder="Ej.: Jr. Las Flores 245, dpto. 302, puerta verde" value="${esc(d.addr)}"></div>
       <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(d.dist, false)}</select></div>
-      <span class="lbl">Presupuesto <span class="note">(opcional)</span></span><div class="chips wrap">${BUD.map(x=>`<button class="chip" data-wb="${x}" aria-pressed="${d.budget===x}">${x}</button>`).join('')}</div>
-      <div class="wz-res">${I('shield')}<span>Solo se muestra tu distrito. Tu dirección y teléfono se comparten cuando tú lo decidas.</span></div>`;
+      <span class="lbl">Presupuesto <span class="note">(opcional)</span></span>
+      <div class="presu"><span>S/</span><input id="nbu" type="number" min="1" step="1" inputmode="numeric" placeholder="Escribe un monto" value="${esc(d.budgetAmt)}" aria-label="Presupuesto en soles"></div>
+      <div class="chips wrap">${[50,100,200,500].map(v=>`<button class="chip" data-wbv="${v}" aria-pressed="${+d.budgetAmt===v}">S/ ${v}</button>`).join('')}<button class="chip" data-wbv="" aria-pressed="${!d.budgetAmt}">A convenir</button></div>
+      <div class="wz-res">${I('shield')}<span>Quienes cotizan solo ven tu distrito y a cuántos km estás. Tu ubicación exacta y tu dirección se comparten solo con la persona que elijas.</span></div>`;
     const pie = `<div class="wz-foot">${paso > 1 ? `<button class="btn line" data-paso="${paso-1}">Atrás</button>` : '<span></span>'}
       ${paso < 3 ? `<button class="btn aji" id="wsig" ${paso===1 && !d.sub ? 'disabled' : ''}>Continuar</button>` : `<button class="btn aji" id="nsend">${I('send')} Pedir cotizaciones</button>`}</div>`;
     openModal(`<div class="pad wz">${cab}${cuerpo}${pie}</div>`, d.cat || undefined);
@@ -1389,22 +1411,28 @@ function publicarNecesidad(pre = {}){
     $$('[data-ws]').forEach(b => b.onclick = () => { d.sub = b.dataset.ws; paso = 2; dibujar(); });
     $$('[data-paso]').forEach(b => b.onclick = () => { guardar(); paso = +b.dataset.paso; dibujar(); });
     $$('[data-ww]').forEach(b => b.onclick = () => { guardar(); d.when = b.dataset.ww; dibujar(); });
-    $$('[data-wh]').forEach(b => b.onclick = () => { d.slot = b.dataset.wh; $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-    $$('[data-wb]').forEach(b => b.onclick = () => { d.budget = b.dataset.wb; $$('[data-wb]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $$('[data-wh]').forEach(b => b.onclick = () => { d.hora = b.dataset.wh === '' ? null : +b.dataset.wh; d.slot = d.hora == null ? 'Cualquier hora' : horaTxt(d.hora); $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); pintarDispo(d); });
+    $$('[data-wbv]').forEach(b => b.onclick = () => { d.budgetAmt = b.dataset.wbv; const i = $('#nbu'); if (i) i.value = d.budgetAmt; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    { const i = $('#nbu'); if (i) i.oninput = () => { d.budgetAmt = i.value; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.wbv === i.value || (!i.value && x.dataset.wbv === ''))); }; }
+    if (paso === 3) { pintarDispo(d); mapaPedido(d); }
     $$('[data-quitaf]').forEach(b => b.onclick = () => { guardar(); d.fotos.splice(+b.dataset.quitaf, 1); dibujar(); });
     const nf = $('#nf'); if (nf) nf.onchange = run(async e => { guardar(); for (const f of [...e.target.files].slice(0, 3 - d.fotos.length)) if (/^image\//.test(f.type)) d.fotos.push(await achicarFoto(f, 1024, .75)); dibujar(); });
     const na = $('#na'); if (na) na.onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); guardar(); d.audio = await readFile(f); dibujar(); });
     const sg = $('#wsig'); if (sg) sg.onclick = () => { guardar(); if (paso === 2 && protegerTexto(d.desc).texto.trim().length < 10) return toast('Describe un poco más lo que necesitas'); paso++; dibujar(); };
     const ng = $('#ngps'); if (ng) ng.onclick = () => ubicar(true);
+    { const di = $('#ndi'); if (di) di.onchange = () => { guardar(); const ut = $('#nubi .ubi-tx'); if (ut) ut.outerHTML = ubiTxt(d); pintarDispo(d); mapaPedido(d); }; }
     const ns = $('#nsend'); if (ns) ns.onclick = run(async () => {
       guardar(); if (d.when === 'fecha' && !d.date) return toast('Elige la fecha');
+      const amt = Math.round(+d.budgetAmt || 0); if (d.budgetAmt && !(amt > 0)) return toast('Escribe un presupuesto válido o elige "A convenir"');
       const cuando = d.when === 'fecha' ? fechaLarga(d.date) : d.when === 'manana' ? 'Mañana, ' + fechaLarga(diaISO(1)) : WHEN.find(w => w[0] === d.when)[1];
-      const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: d.budget, when: cuando, date: d.date || null, slot: d.slot,
-        urgent: d.when === 'hoy', whenKey: d.when, dist: (distGuardado(d.dist), d.dist), lat: d.lat, lng: d.lng, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
+      const fechaN = d.when === 'hoy' ? diaISO(0) : d.when === 'manana' ? diaISO(1) : d.date || null;
+      const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: amt ? 'S/ ' + amt : 'A convenir', budgetAmt: amt || null, when: cuando, date: fechaN, slot: d.slot, hora: d.hora,
+        urgent: d.when === 'hoy', whenKey: d.when, dist: (distGuardado(d.dist), d.dist), lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
       close(); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
     });
   };
-  const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di && di.value !== d.dist) { d.dist = di.value; d.origen = 'manual'; d.lat = d.lng = null; } const fe = $('#nfe'); if (fe) d.date = fe.value; };
+  const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di && di.value !== d.dist) { d.dist = di.value; d.origen = 'manual'; d.lat = d.lng = null; } const fe = $('#nfe'); if (fe) d.date = fe.value;
+    const ad = $('#nad'); if (ad) d.addr = ad.value; const bu = $('#nbu'); if (bu) d.budgetAmt = bu.value; };
   // Ubicación automática: se pide al abrir y llena el distrito más cercano
   const ubicar = (forzar) => { if (!navigator.geolocation || (d.origen === 'manual' && !forzar)) return; const antes = d.origen; d.origen = 'buscando'; if (paso === 3) { guardar(); d.origen = 'buscando'; dibujar(); }
     navigator.geolocation.getCurrentPosition(p => { const k = distritoCercano(p.coords.latitude, p.coords.longitude);
@@ -1419,6 +1447,75 @@ function publicarNecesidad(pre = {}){
 }
 // Distrito más cercano a unas coordenadas (Lima, Callao y ciudades de regiones), hasta 40 km
 function distritoCercano(lat, lng){ let mejor = null, min = 40; for (const [k, g] of Object.entries({ ...LIMA_D, ...CALLAO_D, ...REGION_D })) { const km = kmEntre([lat, lng], g); if (km < min) { min = km; mejor = k; } } return mejor; }
+// ---------- v13: hora exacta, ubicación exacta, disponibilidad y negociación ----------
+function horaTxt(h){ if (h == null) return 'Cualquier hora'; return h === 0 ? '12 am' : h < 12 ? h + ' am' : h === 12 ? '12 m' : (h - 12) + ' pm'; }
+function hnumG(t, ref){ const m = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|m\b)?/i.exec(t || ''); if (!m) return null; let h = +m[1] + (m[2] ? +m[2] / 60 : 0); const ap = (m[3] || ref || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; return h; }
+function rangoFranja(f){ const [a, b] = String(f).split('–'); const fin = hnumG(b); const apB = (/(am|pm)/i.exec(b) || [])[1]; let ini = hnumG(a, /(am|pm)/i.test(a) ? null : apB); if (ini > fin) ini -= 12; return [ini, fin]; }
+// "3 pm" -> la franja de 2 h que la contiene ("3 – 5 pm"); si ya es una franja, la devuelve
+function franjaDeHora(t){ if (!t) return null; if (C.HORAS.includes(t)) return t; const h = hnumG(t); if (h == null) return null; return C.HORAS.find(f => { const [i, z] = rangoFranja(f); return h >= i && h < z; }) || null; }
+// ¿Esta persona atiende a esa hora (y ese día)? Usa el horario de su anuncio
+function puedeA(s, h, iso){
+  if (h == null) return true; const p = String(s.hours || '').split(/[–-]/); const a = hnumG(p[0]), b = hnumG(p[1]);
+  const enHora = a == null || b == null || b <= a ? true : h >= a && h + 1 <= b + 0.01;
+  const dia = !iso || !Array.isArray(s.days) || !s.days.length || s.days.includes(new Date(iso + 'T12:00').getDay());
+  return enHora && dia; }
+function ubiTxt(d){ const t = d.origen === 'gps' ? 'Ubicación exacta con tu GPS' : d.origen === 'pin' ? 'Marcaste el punto en el mapa' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito · marca tu punto en el mapa' : d.origen === 'manual' ? 'Elegido por ti · marca tu punto en el mapa' : 'Usa tu ubicación o marca el punto en el mapa';
+  return `<div class="ubi-tx"><b>${esc(d.dist)}</b><span>${t}</span></div>`; }
+async function pintarDispo(d){
+  const box = $('#ndispo'); if (!box || !d.cat) return;
+  if (!S.services.length) { try { S.services = await API.listServices(); } catch (e) { return; } }
+  const yo = S.user && S.user.id; const punto = d.lat != null ? [d.lat, d.lng] : GEO[d.dist];
+  const iso = d.when === 'hoy' ? diaISO(0) : d.when === 'manana' ? diaISO(1) : d.when === 'fecha' ? d.date || null : null;
+  let L = S.services.filter(s => s.active !== false && s.cat === d.cat && s.providerId !== yo && (s.dist === 'Online' || !punto || !geoOf(s) || kmEntre(punto, geoOf(s)) <= 15));
+  const mismos = L.filter(s => s.sub === d.sub); if (mismos.length) L = mismos;
+  const pueden = L.filter(s => puedeA(s, d.hora, iso)), conect = pueden.filter(s => s.online);
+  box.innerHTML = L.length ? `${I('bolt2')}<div><b>${L.length} ${L.length===1?'persona':'personas'} de ${esc((d.sub||'').toLowerCase())} cerca${d.hora != null ? ` · <span class="ok-t">${pueden.length} pueden a las ${horaTxt(d.hora)}</span>` : ''} · ${conect.length} en línea ahora</b>
+    <span>Avisamos primero a quienes pueden a esa hora y están conectados: así te cotizan más rápido.</span></div>`
+    : `${I('bolt2')}<div><b>Aún no hay personas de ${esc((d.sub||'').toLowerCase())} muy cerca.</b><span>Igual avisamos a quienes atienden tu zona.</span></div>`;
+}
+let mapaWz = null;
+async function mapaPedido(d){
+  const box = $('#nmapa'); if (!box) return;
+  const centro = d.lat != null ? [d.lat, d.lng] : GEO[d.dist] || miLugar();
+  try {
+    const L = await cargarLeaflet(); if (!$('#nmapa')) return;
+    if (mapaWz && mapaWz._container !== box) { try { mapaWz.remove(); } catch (e) {} mapaWz = null; }
+    const dark = document.documentElement.dataset.theme === 'dark'; const KEY = (window.SAVEDAY_CONFIG || {}).MAPTILER_KEY;
+    if (!mapaWz) {
+      mapaWz = L.map(box, { zoomControl: true, attributionControl: true }); box.classList.toggle('osm-dark', !KEY && dark);
+      if (KEY) L.tileLayer(`https://api.maptiler.com/maps/${dark ? 'streets-v2-dark' : 'streets-v2'}/256/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(KEY)}`, { maxZoom: 19, attribution: '&copy; MapTiler &copy; OpenStreetMap' }).addTo(mapaWz);
+      else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' }).addTo(mapaWz);
+      const icono = L.divIcon({ className: 'pinwz', html: `<span>${I('pin')}</span>`, iconSize: [36, 44], iconAnchor: [18, 42] });
+      mapaWz._pin = L.marker(centro, { draggable: true, icon: icono, keyboard: true, title: 'Tu ubicación' }).addTo(mapaWz);
+      const mover = ll => { d.lat = +ll.lat.toFixed(6); d.lng = +ll.lng.toFixed(6); d.origen = 'pin'; const k = distritoCercano(d.lat, d.lng); if (k) { d.dist = k; const sel = $('#ndi'); if (sel) sel.value = k; }
+        const u = $('#nubi'); if (u) { u.classList.add('ok'); const t = u.querySelector('.ubi-tx'); if (t) t.outerHTML = ubiTxt(d); } pintarDispo(d); };
+      mapaWz._pin.on('dragend', e => mover(e.target.getLatLng()));
+      mapaWz.on('click', e => { mapaWz._pin.setLatLng(e.latlng); mover(e.latlng); });
+    }
+    mapaWz.setView(centro, d.lat != null ? 17 : 14); mapaWz._pin.setLatLng(centro); setTimeout(() => mapaWz && mapaWz.invalidateSize(), 60);
+  } catch (e) { box.remove(); const n = $('#nmapan'); if (n) n.remove(); }
+}
+// En direcciones se permiten números de calle e interior; solo se ocultan celulares y frases de contacto
+function protegerDireccion(t){ t = String(t || '').trim(); if (!t) return ''; if (/(cel|whats|wsp|wasap|tel[eé]f|fono|ll[aá]m|insta|@|http|www)/i.test(t)) return protegerTexto(t).texto;
+  return t.replace(/9([^0-9a-z]{0,2}[0-9]){8}/gi, '[dato de contacto oculto]'); }
+function linkMapa(lat, lng){ return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`; }
+// Proponer otro precio (cliente) o cambiar el precio de la cotización (proveedor)
+function propuestaPrecio({ chatId, actual, soyProv, despues }){
+  openModal(`<div class="pad"><h2>${soyProv ? 'Cambiar el precio' : 'Proponer otro precio'}</h2>
+    <p class="note">${soyProv ? 'El cliente verá tu nuevo precio en el chat y en su comparador. La cotización anterior queda reemplazada.' : `La cotización actual es de <b>${soles(actual)}</b>. Propón un monto: la otra persona puede aceptarlo o darte otro precio.`}</p>
+    <div class="presu big"><span>S/</span><input id="npr" type="number" min="1" step="0.5" inputmode="decimal" value="${soyProv ? '' : Math.round(actual * 0.9)}" aria-label="Nuevo precio"></div>
+    ${!soyProv ? `<div class="chips">${[0.85, 0.9, 0.95].map(k => `<button class="chip" data-pk="${Math.round(actual * k)}">${soles(Math.round(actual * k))}</button>`).join('')}</div>` : ''}
+    <div class="field"><label for="nno">${soyProv ? 'Qué incluye (opcional)' : 'Mensaje (opcional)'}</label><input id="nno" maxlength="160" placeholder="${soyProv ? 'Ej.: Sin materiales, solo mano de obra' : 'Ej.: Yo pongo los materiales'}"></div>
+    <div class="wz-foot"><button class="btn line" id="nprx">Cancelar</button><button class="btn aji" id="nprok">${I('send')} ${soyProv ? 'Enviar nuevo precio' : 'Enviar propuesta'}</button></div></div>`);
+  $$('[data-pk]').forEach(b => b.onclick = () => { $('#npr').value = b.dataset.pk; });
+  $('#nprx').onclick = () => { close(); despues && despues(false); };
+  $('#nprok').onclick = run(async () => { const a = Math.round(+$('#npr').value * 2) / 2; if (!(a > 0)) return toast('Escribe un monto');
+    const nota = protegerTexto($('#nno').value.trim()).texto;
+    if (soyProv) { if ((S.wallet || {}).saldo != null && S.wallet.saldo < comision(a)) return faltaSaldo(`Para cotizar ${soles(a)} necesitas al menos ${soles(comision(a))} de saldo.`);
+      await API.sendQuote(chatId, { amount: a, detail: nota || 'Precio actualizado' }); toast('Nuevo precio enviado'); }
+    else { await API.sendCounter(chatId, { amount: a, note: nota }); toast('Propuesta enviada. Te avisamos cuando responda.'); }
+    close(); despues && despues(true); });
+}
 function distGuardado(v){ try { if (v) localStorage.setItem('saveday.dist', v); return localStorage.getItem('saveday.dist'); } catch (e) { return v || null; } }
 function ejemploNecesidad(sub){
   const E = { 'Gasfitería':'Ej.: El caño de la cocina gotea desde ayer y no cierra bien.', 'Manicure y pedicure':'Ej.: Manicure y pedicure semipermanente para el sábado en la mañana.',
@@ -1455,7 +1552,10 @@ async function drawPedi(){
   const pintar = async () => {
     if (S.view !== 'cotizaciones' || S.cotSeg !== 'pedi') return clearInterval(solPoll);
     const needs = await API.myNeeds(); const sel = needs.find(n => n.id === S.solAbierta) || needs.find(n => n.status === 'abierta') || needs[0];
-    const qs = sel ? await API.needQuotes(sel.id) : [];
+    const svc0 = id => S.services.find(x => x.id === id) || {};
+    const qs = (sel ? await API.needQuotes(sel.id) : []).map(q => { const s = svc0(q.serviceId); return { ...q, puede: sel.hora == null ? null : puedeA(s, sel.hora, sel.date), online: !!s.online }; });
+    const orden = S.qOrden || 'rec';
+    qs.sort((a, b) => orden === 'precio' ? a.amount - b.amount : ((b.puede === true) - (a.puede === true)) || (b.online - a.online) || (a.amount - b.amount));
     const est = n => n.status === 'abierta' ? (n.quotes ? ['ok', 'Recibiendo cotizaciones'] : ['', 'Esperando cotizaciones']) : n.chosenChat ? ['ok', 'Elegiste una propuesta'] : ['bad', 'Cerrada'];
     const svc = id => S.services.find(x => x.id === id) || {};
     const min = qs.length ? Math.min(...qs.map(q => q.amount)) : 0;
@@ -1465,17 +1565,21 @@ async function drawPedi(){
       ${sel ? `<div class="solcard" data-cat="${sel.cat}">
         <div class="solhd">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="">` : `<span class="ic-round">${I((catOf(sel.cat)||{}).icon||'send')}</span>`}
           <div style="flex:1;min-width:0"><b>${esc(sel.sub)}</b> <span class="pill ${est(sel)[0]}">${est(sel)[1]}</span><p>${esc(sel.desc||'')}</p>
-          <span class="note">${I('pin')} ${esc(sel.dist)} · ${I('cal')} ${esc(sel.when)}${sel.slot && sel.slot!=='Cualquier hora' ? ' · ' + esc(sel.slot) : ''} · ${esc(sel.budget||'A convenir')}</span></div></div>
+          <span class="note">${I('pin')} ${esc(sel.dist)}${sel.addr ? ' · ' + esc(sel.addr) : ''} · ${I('cal')} ${esc(sel.when)}${sel.slot && sel.slot!=='Cualquier hora' ? ' · ' + esc(sel.slot) : ''} · Presupuesto: ${esc(sel.budget||'A convenir')}</span></div></div>
         ${sel.status === 'abierta' ? `<div class="solpasos"><span class="${qs.length?'ok':'on'}">1. Publicada</span><span class="${qs.length?'on':''}">2. Llegan cotizaciones</span><span>3. Eliges y reservas</span></div>` : ''}
       </div>
-      <div class="section-h"><h2>${qs.length ? `${qs.length} ${qs.length===1?'cotización':'cotizaciones'}` : 'Cotizaciones'}</h2>${qs.length > 1 ? '<small>Ordenadas de menor a mayor precio</small>' : ''}</div>
+      <div class="section-h"><h2>${qs.length ? `${qs.length} ${qs.length===1?'cotización':'cotizaciones'}` : 'Cotizaciones'}</h2>${qs.length > 1 ? `<div class="chips sm"><button class="chip" data-qord="rec" aria-pressed="${orden==='rec'}">Recomendadas</button><button class="chip" data-qord="precio" aria-pressed="${orden==='precio'}">Menor precio</button></div>` : ''}</div>
+      ${qs.length > 1 && orden === 'rec' ? `<p class="note" style="margin:-4px 0 10px">Primero quienes pueden ${sel.hora != null ? 'a las ' + esc(horaTxt(sel.hora)) : 'cuando pediste'} y están en línea.</p>` : ''}
       ${qs.length ? `<div class="qgrid">${qs.map(q => { const s = svc(q.serviceId); const elegida = sel.chosenChat === q.chatId;
         return `<article class="qcard2 ${elegida?'elegida':''}" data-cat="${s.cat||sel.cat}">
           <button class="lhead" data-open="${s.id||''}"><span class="avw f-${formOf(s)}">${avatar(s)}</span><span class="lmeta"><b>${esc(s.name||'')} ${s.verified?I('verified'):''}</b><small>${esc(s.sub||'')}</small>${s.rating?fstars(s):''}</span></button>
-          <div class="qprecio"><b>${soles(q.amount)}</b>${q.amount===min && qs.length>1 ? '<span class="pill ok">Más económica</span>' : ''}${elegida ? '<span class="pill ok">Elegida</span>' : ''}</div>
+          <div class="qprecio"><b>${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b>${q.amount===min && qs.length>1 ? '<span class="pill ok">Más económica</span>' : ''}${elegida ? '<span class="pill ok">Elegida</span>' : ''}${q.prev ? '<span class="pill">Precio negociado</span>' : ''}</div>
+          <div class="qbadges">${q.puede === true ? `<span class="pill ok">${I('check')} Puede a las ${esc(horaTxt(sel.hora))}</span>` : q.puede === false ? `<span class="pill">Su horario no incluye las ${esc(horaTxt(sel.hora))}</span>` : ''}${q.online ? '<span class="pill ok"><i class="on-dot2"></i> En línea</span>' : ''}</div>
           <p>${esc(q.detail||'')}</p>
+          ${q.counter && q.counter.status === 'pendiente' ? `<div class="negocia">${I('key')} Propusiste <b>${soles(q.counter.amount)}</b> · esperando respuesta</div>` : q.counter && q.counter.status === 'rechazada' ? `<div class="negocia">No aceptó ${soles(q.counter.amount)}. Puedes proponer otro precio.</div>` : ''}
           <div class="linfo"><span>${I('pin')} ${s.dist ? kmDesde(sel.dist, s) : ''}</span>${s.respMin?`<span>${I('clock')} responde ~${s.respMin} min</span>`:''}${s.n?`<span>${s.n} trabajos</span>`:''}</div>
           <div class="lact"><button class="btn line sm" data-qchat="${q.chatId}">${I('chat')} Preguntar</button>
+            ${sel.status === 'abierta' && !(q.counter && q.counter.status === 'pendiente') ? `<button class="btn line sm" data-negociar="${q.chatId}" data-amt="${q.amount}">Negociar</button>` : ''}
             ${sel.status === 'abierta' ? `<button class="btn sm aji" data-elegir="${q.chatId}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir</button>` : elegida ? `<button class="btn sm aji" data-reserva="${q.chatId}" data-amt="${q.amount}" data-svc="${s.id||''}">${I('cal')} Reservar</button>` : ''}</div>
         </article>`; }).join('')}</div>`
         : sel.status === 'abierta' ? `<div class="empty esperando"><span class="dots"><i></i><i></i><i></i></span><b>Avisamos a personas verificadas de ${esc(sel.sub.toLowerCase())} cerca de ${esc(sel.dist)}.</b><br>Normalmente las primeras cotizaciones llegan en minutos. Te avisaremos con la campana.</div>` : '<div class="empty">Esta solicitud no recibió cotizaciones.</div>'}
@@ -1487,6 +1591,8 @@ async function drawPedi(){
     const nv = () => publicarNecesidad(); $('#nuevasol').onclick = nv; { const b = $('#nuevasol2'); if (b) b.onclick = nv; }
     $$('[data-sol]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.sol; pintar(); });
     $$('[data-qchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.qchat));
+    $$('[data-qord]').forEach(b => b.onclick = () => { S.qOrden = b.dataset.qord; pintar(); });
+    $$('[data-negociar]').forEach(b => b.onclick = () => propuestaPrecio({ chatId: b.dataset.negociar, actual: +b.dataset.amt, soyProv: false, despues: () => pintar() }));
     $$('[data-elegir]').forEach(b => b.onclick = run(async () => {
       const s = svc(b.dataset.svc);
       if (!await confirmar(`¿Elegir a ${(s.name||'esta persona').split(' ')[0]} por ${soles(+b.dataset.amt)}? Avisaremos a los demás que ya elegiste.`, 'Elegir')) return;
@@ -1509,16 +1615,19 @@ async function drawMePiden(){
     $('#app').innerHTML = `<div class="page">${cabCot()}
       ${nuevas.length ? `<div class="aviso-prov">${I('bell')}<div><b>${nuevas.length === 1 ? 'Hay 1 cliente esperando tu cotización' : `Hay ${nuevas.length} clientes esperando tu cotización`}</b><span>Cada solicitud recibe hasta 5 cotizaciones: las que llegan primero tienen más chance.</span></div></div>` : ''}
       ${lista.length ? `<div class="needlist">${lista.map(n => { const c = catOf(n.cat) || {}; const cupo = Math.max(0, n.maxQuotes - n.quotesCount); const q = n.myQuote;
+        const mio = S.services.find(x => S.user && x.providerId === S.user.id && x.cat === n.cat); const pu = n.hora != null && mio ? puedeA(mio, n.hora, n.date) : null;
         return `<article class="needcard" data-cat="${n.cat}">
           <header>${av(n.clientInfo)}<div style="flex:1;min-width:0"><b>${esc((n.clientInfo.name||'Cliente').split(' ')[0])} ${esc(((n.clientInfo.name||'').split(' ')[1]||'').slice(0,1))}${(n.clientInfo.name||'').includes(' ')?'.':''}</b> ${n.nueva?'<span class="pill ok">Nueva</span>':''} ${n.urgent?'<span class="pill bad">Urgente</span>':''}
             <br><span class="note">${esc(n.sub)} · hace ${esc(n.when2)}</span></div></header>
           <p>${esc(n.desc)}</p>
           ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto de la solicitud"></button>`).join('')}</div>` : ''}
-          <div class="linfo"><span>${I('pin')} ${esc(n.dist)}${n.km!=null?(n.km < 1 ? ' · en tu zona' : ` · a ${n.km} km de ti`):''}</span><span>${I('cal')} ${esc(n.when)}${n.slot&&n.slot!=='Cualquier hora'?' · '+esc(n.slot):''}</span><span>${I('key')} ${esc(n.budget||'A convenir')}</span></div>
+          <div class="linfo"><span>${I('pin')} ${esc(n.dist)}${n.km!=null?(n.km < 1 ? ' · en tu zona' : ` · a ${n.km} km de ti`):''}</span><span>${I('cal')} ${esc(n.when)}${n.slot&&n.slot!=='Cualquier hora'?' · '+esc(n.slot):''}</span><span>${I('key')} Presupuesto: ${esc(n.budget||'A convenir')}</span></div>
+          ${pu === true ? `<div class="qbadges"><span class="pill ok">${I('check')} Está dentro de tu horario</span></div>` : pu === false ? `<div class="qbadges"><span class="pill bad">Fuera de tu horario: confirma si puedes</span></div>` : ''}
           ${!q ? `<div class="cupo"><div class="cupobar"><i style="width:${Math.min(100, n.quotesCount / n.maxQuotes * 100)}%"></i></div><span>${n.quotesCount} de ${n.maxQuotes} cotizaciones · ${cupo ? `quedan ${cupo}` : 'completa'}</span></div>` : ''}
           <div class="qslot" id="qs-${n.id}"></div>
           ${q ? `<div class="miq"><span>Tu cotización: <b>${soles(q.amount)}</b></span><span class="pill ${estQ[q.status][0]}">${estQ[q.status][1]}</span></div>
-              <div class="lact"><button class="btn sm ${q.status==='elegida'?'aji':'line'}" data-npchat="${q.chatId}">${I('chat')} ${q.status==='elegida'?'Coordinar en el chat':'Ver chat'}</button></div>`
+              ${q.counter && q.counter.status === 'pendiente' ? `<div class="negocia">${I('key')} El cliente propone <b>${soles(q.counter.amount)}</b>. Respóndele en el chat.</div>` : ''}
+              <div class="lact">${q.status === 'pendiente' ? `<button class="btn sm line" data-npprecio="${q.chatId}" data-amt="${q.amount}">Cambiar precio</button>` : ''}<button class="btn sm ${q.status==='elegida' || (q.counter && q.counter.status === 'pendiente')?'aji':'line'}" data-npchat="${q.chatId}">${I('chat')} ${q.status==='elegida'?'Coordinar en el chat':q.counter && q.counter.status === 'pendiente' ? 'Responder propuesta' : 'Ver chat'}</button></div>`
             : n.status === 'abierta' && cupo ? `<div class="lact"><button class="btn line sm" data-npreg="${n.id}">${I('chat')} Preguntar</button><button class="btn sm aji" data-npcot="${n.id}">${I('quote')} Enviar cotización</button></div>` : '<span class="note">Ya no recibe cotizaciones.</span>'}
         </article>`; }).join('')}</div>`
       : `<div class="empty">${sub === 'nuevas' ? 'No hay solicitudes nuevas en tu rubro por ahora. Te avisaremos con la campana cuando llegue una.' : 'Aún no has enviado cotizaciones.'}</div>`}
@@ -1527,10 +1636,11 @@ async function drawMePiden(){
     $$('[data-mps]').forEach(b => b.onclick = () => { S.mpSub = b.dataset.mps; pintar(); });
     $$('[data-zoom]').forEach(b => b.onclick = () => verFoto(b.dataset.zoom));
     $$('[data-npchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.npchat));
+    $$('[data-npprecio]').forEach(b => b.onclick = () => propuestaPrecio({ chatId: b.dataset.npprecio, actual: +b.dataset.amt, soyProv: true, despues: () => pintar() }));
     $$('[data-npreg]').forEach(b => b.onclick = run(async () => abrirChat(await API.chatForNeed(b.dataset.npreg))));
     $$('[data-npcot]').forEach(b => b.onclick = () => { clearInterval(provPoll); const n = lista.find(x => x.id === b.dataset.npcot); const box = $('#qs-' + n.id); b.closest('.lact').remove();
-      box.innerHTML = `<div class="qform inline"><div class="row"><div class="field"><label for="qa-${n.id}">Monto (S/)</label><input id="qa-${n.id}" type="number" min="1" step="0.5" inputmode="decimal"></div>
-        <div class="field"><label for="qw-${n.id}">Puedo ir</label><select id="qw-${n.id}"><option>Hoy</option><option selected>Mañana</option><option>Esta semana</option><option>A coordinar</option></select></div></div>
+      box.innerHTML = `<div class="qform inline"><div class="row"><div class="field"><label for="qa-${n.id}">Monto (S/)</label><input id="qa-${n.id}" type="number" min="1" step="0.5" inputmode="decimal" placeholder="${n.budgetAmt ? 'Pide ' + n.budgetAmt : ''}"></div>
+        <div class="field"><label for="qw-${n.id}">Puedo ir</label><select id="qw-${n.id}">${[n.hora != null ? `${n.when.split(',')[0]} a las ${horaTxt(n.hora)}` : null, 'Hoy', 'Mañana', 'Esta semana', 'A coordinar'].filter(Boolean).map((o, k) => `<option ${k === 0 && n.hora != null || (n.hora == null && o === 'Mañana') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div></div>
         <div class="field"><label for="qd-${n.id}">Qué incluye</label><input id="qd-${n.id}" maxlength="180" placeholder="Materiales, horas, garantía…"></div>
         <div class="row"><button class="btn line sm" id="qx-${n.id}">Cancelar</button><button class="btn sm aji" id="qok-${n.id}">${I('send')} Enviar cotización</button></div>
         <span class="note">No incluyas teléfonos ni redes: todo se coordina por el chat de SaveDay.</span></div>`;
@@ -1612,7 +1722,7 @@ function reservar(s, opt = {}){
   const hayHoy = C.HORAS.some(h => libre(h, diaISO(0)));
   let sugerida = opt.cuando === 'hoy' ? diaISO(0) : opt.cuando === 'manana' ? diaISO(1) : opt.cuando === 'fecha' && opt.fecha ? opt.fecha : null;
   let avisoHoy = false; if (sugerida === diaISO(0) && !hayHoy) { sugerida = diaISO(1); avisoHoy = true; }
-  let sel = sugerida, slot = C.HORAS.includes(opt.hora) ? opt.hora : null;
+  let sel = sugerida, slot = franjaDeHora(opt.hora);
   let mes = sel ? new Date(+sel.slice(0,4), +sel.slice(5,7) - 1, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1);
   const porHora = /hora/i.test(s.unit);
   // Franjas que ya pasaron hoy no se pueden elegir

@@ -1,7 +1,7 @@
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
 (function () {
   const C = window.SAVEDAY_CONFIG;
-  const KEY = 'saveday.demo.v9';
+  const KEY = 'saveday.demo.v10';
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const uid = () => 'u' + Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -494,7 +494,7 @@
       return { msgs: misChats(u).reduce((a, c) => a + noLeidos(c, u), 0), notis: (DB.notis || []).filter(n => n.uid === u.id && !n.read).length, cotPedi: cotis, cotMePiden: nuevas, cot: cotis + nuevas }; },
     async listChats() { const u = need();
       return misChats(u).sort((a, b) => (b.updated || 0) - (a.updated || 0)).map(c => { const v = chatView(c, u); const lm = c.msgs[c.msgs.length - 1];
-        return { id: c.id, other: v.other, unread: noLeidos(c, u), when: lm ? cuando(lm.ts) : '', last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'image' ? (lm.from === u.id ? 'Tú: ' : '') + '📷 Foto' : lm.kind === 'system' ? lm.text : (lm.from === u.id ? 'Tú: ' : '') + lm.text }; }); },
+        return { id: c.id, other: v.other, unread: noLeidos(c, u), when: lm ? cuando(lm.ts) : '', last: !lm ? '' : lm.kind === 'quote' ? `Cotización: S/ ${lm.data.amount}` : lm.kind === 'counter' ? `Propuesta de precio: S/ ${lm.data.amount}` : lm.kind === 'location' ? '📍 Ubicación del servicio' : lm.kind === 'booking' ? 'Reserva' : lm.kind === 'image' ? (lm.from === u.id ? 'Tú: ' : '') + '📷 Foto' : lm.kind === 'system' ? lm.text : (lm.from === u.id ? 'Tú: ' : '') + lm.text }; }); },
     async openChat(serviceId) { const u = need(); const s = DB.services.find(x => x.id === serviceId);
       if (s.providerId === u.id) throw new Error('Este es tu propio anuncio');
       if (bloqueado(u.id, s.providerId)) throw new Error('No puedes escribir a esta persona');
@@ -618,7 +618,7 @@
       save();
       const lejos = s => { const a = GEO_DEMO[s.dist], b = GEO_DEMO[n.dist]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 9; };
       const cands = DB.services.filter(s => s.active && s.cat === n.cat && s.providerId !== u.id && esSeed(s.providerId))
-        .sort((a, b) => ((b.sub === n.sub) - (a.sub === n.sub)) || (lejos(a) - lejos(b))).slice(0, 3);
+        .sort((a, b) => ((b.sub === n.sub) - (a.sub === n.sub)) || (pri13(b, n) - pri13(a, n)) || (lejos(a) - lejos(b))).slice(0, 3);
       cands.forEach((s, k) => setTimeout(() => {
         if (nd.status !== 'abierta') return;
         const c = { id: uid(), clientId: u.id, providerId: s.providerId, serviceId: s.id, needId: nd.id, needSub: n.sub, urgent: nd.urgent, msgs: [], read: {}, updated: Date.now() };
@@ -769,4 +769,66 @@
   });
   const CLAIM_TXT = { no_vino: 'No vino', llego_tarde: 'Llegó muy tarde', trabajo_incompleto: 'Trabajo incompleto o mal hecho', cobro_distinto: 'Cobró distinto a lo acordado', trato: 'Mal trato', otro: 'Otro problema' };
   // ==== /v12 demo ====
+
+  // ==== v13 demo: hora exacta, ubicación exacta, prioridad por disponibilidad y negociación de precio ====
+  const hN = (t, ref) => { const m = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|m\b)?/i.exec(t || ''); if (!m) return null; let h = +m[1]; const ap = (m[3] || ref || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; return h; };
+  const puede13 = (s, h, iso) => { if (h == null) return true; const p = String(s.hours || '').split(/[–-]/); const a = hN(p[0]), b = hN(p[1]);
+    const okH = a == null || b == null || b <= a || (h >= a && h + 1 <= b); const okD = !iso || !Array.isArray(s.days) || !s.days.length || s.days.includes(new Date(iso + 'T12:00').getDay()); return okH && okD; };
+  function pri13(s, n){ return (puede13(s, n.hora, n.date) ? 2 : 0) + (s.online ? 1 : 0); }
+  const ultimo = (c, kind) => [...c.msgs].reverse().find(m => m.kind === kind);
+  const _createNeed = API.createNeed, _providerNeeds = API.providerNeeds, _needQuotes = API.needQuotes, _chooseQuote = API.chooseQuote;
+  Object.assign(window.API, {
+    async createNeed(n) {
+      // Prioridad (ver pri13): primero cotizan quienes pueden a esa hora y están en línea
+      const id = await _createNeed(n);
+      const nd = DB.needs.find(x => x.id === id); if (nd) { nd.hora = n.hora ?? null; nd.addr = n.addr || null; nd.budgetAmt = n.budgetAmt || null; save(); }
+      return id; },
+    async providerNeeds() { const u = need(); const L = await _providerNeeds(); const mis = DB.services.filter(s => s.providerId === u.id); const base = GEO_DEMO[(mis[0] || {}).dist];
+      return L.map(n => { const raw = DB.needs.find(x => x.id === n.id) || {}; const mio = DB.chats.find(c => c.needId === n.id && c.providerId === u.id);
+        const elegido = raw.chosenChat && mio && raw.chosenChat === mio.id;
+        let km = n.km; if (raw.lat != null && base) km = Math.round(Math.hypot((base[0] - raw.lat) * 111, (base[1] - raw.lng) * 108) * 10) / 10;
+        const ct = mio && ultimo(mio, 'counter'); const q = n.myQuote;
+        return { ...n, km, hora: raw.hora ?? null, budgetAmt: raw.budgetAmt || null, lat: elegido ? raw.lat : undefined, lng: elegido ? raw.lng : undefined, addr: elegido ? raw.addr : undefined,
+          myQuote: q ? { ...q, counter: ct && ct.ts > (ultimo(mio, 'quote') || {}).ts ? { amount: ct.data.amount, status: ct.data.status } : null } : null }; }); },
+    async needQuotes(needId) { const u = need(); const L = await _needQuotes(needId);
+      return L.map(q => { const c = DB.chats.find(x => x.id === q.chatId); const m = c.msgs.find(x => x.id === q.msgId) || {}; const ct = ultimo(c, 'counter');
+        return { ...q, prev: (m.data || {}).prev || null, counter: ct && ct.ts > m.ts ? { amount: ct.data.amount, status: ct.data.status } : null }; }); },
+    async sendQuote(id, q) { const u = need(); const c = DB.chats.find(x => x.id === id); if (!c) return;
+      if (c.providerId !== u.id) throw new Error('Solo quien ofrece el servicio puede cotizar');
+      const prev = ultimo(c, 'quote'); let anterior = null;
+      if (prev && prev.data.status === 'pendiente') { prev.data.status = 'reemplazada'; anterior = prev.data.amount; }
+      c.msgs.filter(m => m.kind === 'counter' && m.data.status === 'pendiente').forEach(m => { m.data.status = +m.data.amount === +q.amount ? 'aceptada' : 'respondida'; });
+      pushMsg(c, u.id, 'quote', null, { amount: +q.amount, detail: q.detail, status: 'pendiente', prev: anterior && anterior !== +q.amount ? anterior : null });
+      notificar(c.clientId, { icon: 'quote', title: anterior ? `${u.name.split(' ')[0]} te dio un nuevo precio` : `Nueva cotización de ${u.name.split(' ')[0]}`, text: `S/ ${q.amount}`, chatId: c.id });
+      save(); },
+    async sendCounter(id, { amount, note }) { const u = need(); const c = DB.chats.find(x => x.id === id); if (!c) return;
+      if (c.clientId !== u.id) throw new Error('Solo el cliente puede proponer otro precio');
+      const q = ultimo(c, 'quote'); if (!q || q.data.status !== 'pendiente') throw new Error('No hay una cotización pendiente para negociar');
+      c.msgs.filter(m => m.kind === 'counter' && m.data.status === 'pendiente').forEach(m => { m.data.status = 'reemplazada'; });
+      const nota = note ? proteger(note).texto : '';
+      pushMsg(c, u.id, 'counter', null, { amount: +amount, note: nota, status: 'pendiente', quote: q.id });
+      notificar(c.providerId, { icon: 'key', title: `${u.name.split(' ')[0]} propone otro precio`, text: `S/ ${amount} (cotizaste S/ ${q.data.amount})`, chatId: c.id });
+      save();
+      if (esSeed(c.providerId)) setTimeout(() => { const ct = ultimo(c, 'counter'); const qq = ultimo(c, 'quote'); if (!ct || ct.data.status !== 'pendiente' || !qq) return;
+        const s = DB.services.find(x => x.id === c.serviceId) || { name: 'Proveedor' };
+        if (+ct.data.amount >= qq.data.amount * 0.85) { ct.data.status = 'aceptada'; qq.data.status = 'reemplazada';
+          pushMsg(c, c.providerId, 'text', `Está bien, lo dejamos en S/ ${ct.data.amount}. 👍`);
+          pushMsg(c, c.providerId, 'quote', null, { amount: +ct.data.amount, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount }); }
+        else { const medio = Math.round((+ct.data.amount + qq.data.amount) / 2); ct.data.status = 'respondida'; qq.data.status = 'reemplazada';
+          pushMsg(c, c.providerId, 'text', `Con S/ ${ct.data.amount} no me alcanza para los materiales. Te lo puedo dejar en S/ ${medio}.`);
+          pushMsg(c, c.providerId, 'quote', null, { amount: medio, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount }); }
+        notificar(c.clientId, { icon: 'quote', title: `${s.name.split(' ')[0]} respondió tu propuesta`, text: `Nuevo precio: S/ ${ultimo(c, 'quote').data.amount}`, chatId: c.id }); save(); }, 2200);
+    },
+    async answerCounter(id, msgId, ok) { const u = need(); const c = DB.chats.find(x => x.id === id); if (!c || c.providerId !== u.id) throw new Error('No autorizado');
+      const ct = c.msgs.find(m => m.id === msgId && m.kind === 'counter'); if (!ct || ct.data.status !== 'pendiente') return;
+      if (ok) { const q = ultimo(c, 'quote'); await API.sendQuote(id, { amount: ct.data.amount, detail: (q && q.data.detail) || 'Precio acordado' }); ct.data.status = 'aceptada'; }
+      else { ct.data.status = 'rechazada'; pushMsg(c, 'sistema', 'system', `${u.name.split(' ')[0]} no puede con S/ ${ct.data.amount}. Su cotización anterior sigue en pie.`);
+        notificar(c.clientId, { icon: 'quote', title: 'No aceptaron tu propuesta', text: `Puedes aceptar el precio original o proponer otro`, chatId: c.id }); }
+      save(); },
+    async chooseQuote(needId, chatId, msgId) { await _chooseQuote(needId, chatId, msgId);
+      const n = DB.needs.find(x => x.id === needId); const c = DB.chats.find(x => x.id === chatId);
+      // Recién ahora se comparte la ubicación exacta, solo con la persona elegida
+      if (n && c && (n.lat != null || n.addr)) { pushMsg(c, n.clientId, 'location', null, { lat: n.lat, lng: n.lng, addr: n.addr || '', dist: n.dist }); save(); } }
+  });
+  // ==== /v13 demo ====
 })();
