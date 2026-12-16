@@ -890,7 +890,7 @@ async function panelRevision(){
   const ps = ps0.filter(x => !x.channel || x.channel === 'manual');
   const NST = { cruzado: ['ok','Confirmó una compra'], sin_cruce: ['warn','Sin compra con ese monto'], duplicado: ['','Aviso repetido'] };
   $('#app').innerHTML = `<div class="page" style="max-width:960px"><h1>Revisión</h1><p class="lead">Los pagos con Yape y las identidades se confirman solos. Aquí revisas lo que quedó pendiente.</p>
-    <div class="kpis"><div class="kpi"><b>${soles(st.ingresos)}</b><span>Ingresos por planes</span></div><div class="kpi"><b>${st.ventas}</b><span>Planes vendidos</span></div><div class="kpi"><b>${st.contactos}</b><span>Contactos desbloqueados</span></div><div class="kpi"><b>${st.pendientes}</b><span>Verificaciones pendientes</span></div></div>
+    <div class="kpis"><div class="kpi"><b>${soles(st.ingresos)}</b><span>Recargas cobradas</span></div><div class="kpi"><b>${st.ventas}</b><span>Recargas de saldo</span></div><div class="kpi"><b>${ps.length}</b><span>Pagos por confirmar</span></div><div class="kpi"><b>${st.pendientes}</b><span>Verificaciones pendientes</span></div></div>
     <div class="section-h"><h2>Avisos de pago automáticos</h2><small>Leídos por la app SaveDay Cobros</small></div>
     ${nts.length ? `<div class="list">${nts.map(n=>`<div class="row-item"><div class="info"><b>${soles(n.amount)}</b> · ${esc(n.payer || 'Sin nombre')}<br><span class="note">${esc(n.sourceName)} · ${esc(n.when)}${n.purchaseUser?` · ${esc(n.purchaseUser)} (${esc(n.plan)})`:''}</span></div><span class="pill ${NST[n.status][0]}">${NST[n.status][1]}</span></div>`).join('')}</div>`
       : '<div class="empty" style="padding:18px">Aún no llegan avisos. Instala SaveDay Cobros en el celular que recibe los Yape.</div>'}
