@@ -27,7 +27,7 @@
     const p = ok(await sb.from('profiles').select('*').eq('id', user.id).single());
     sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', user.id).then(() => {});
     return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed,
-      emailOk: !!user.email_confirmed_at, dni: p.dni_ult ? '•••••' + p.dni_ult : null, suspended: !!p.suspended, google: (user.app_metadata || {}).provider === 'google', photo: (user.user_metadata || {}).avatar_url || null });
+      emailOk: !!user.email_confirmed_at, tipo: p.tipo_cuenta || 'persona', dni: p.dni_ult ? '•••••' + p.dni_ult : null, suspended: !!p.suspended, google: (user.app_metadata || {}).provider === 'google', photo: (user.user_metadata || {}).avatar_url || null });
   }
   sb.auth.onAuthStateChange(ev => { cached = null; window.dispatchEvent(new Event('saveday:auth')); if (ev === 'PASSWORD_RECOVERY') window.dispatchEvent(new Event('saveday:recovery'));
     if (ev === 'SIGNED_IN') sb.rpc('registrar_dispositivo', { p_device: dispositivo() }).then(() => {}, () => {}); });
@@ -47,13 +47,13 @@
     getUser: me,
     async signIn({ email, password }) { ok(await sb.auth.signInWithPassword({ email, password })); cached = null; return me() },
     // Registro: el DNI viaja una sola vez; un trigger en auth.users lo guarda cifrado (hash único) y lo borra de los metadatos
-    async signUp({ name, email, password, role, dni, acepta, captcha }) {
+    async signUp({ name, email, password, role, dni, acepta, captcha, tipo, ruc, razon }) {
       if (!acepta) throw new Error('Acepta los términos y la política de datos personales');
       if (!/^\d{8}$/.test(String(dni || ''))) throw new Error('El DNI debe tener 8 dígitos');
       if (!(String(password).length >= 8 && /[a-z]/i.test(password) && /\d/.test(password))) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
       if (!(await sb.rpc('dni_disponible', { p_dni: dni })).data) throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.');
       let ref = null; try { ref = localStorage.getItem('saveday.ref'); } catch (e) {}
-      const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: volver(), captchaToken: captcha || undefined, data: { full_name: name, role, dni, ref, consentimiento: '2026-12' } } }));
+      const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: volver(), captchaToken: captcha || undefined, data: { full_name: name, role, dni, ref, consentimiento: '2026-12', tipo: tipo || 'persona', ruc: ruc || null, razon: razon || null } } }));
       cached = null; return d.session ? me() : { pendiente: false, email };
     },
     async verifyEmail(code, email) { ok(await sb.auth.verifyOtp({ email: email || (cached || {}).email, token: String(code).trim(), type: 'signup' })); cached = null; return true; },
@@ -396,12 +396,14 @@
     // ---- v12 ----
     async openClaim(bookingId, motivo, detalle) { return ok(await sb.rpc('abrir_reclamo', { p_booking: bookingId, p_motivo: motivo, p_detalle: detalle })) },
     async claims() {
-      const rows = ok(await sb.from('reclamos').select('*, b:bookings(date,slot,total,status,provider_id,service_id)').order('created_at', { ascending: false }).limit(100));
-      const ps = await perfiles(rows.flatMap(r => [r.abierto_por, r.b && r.b.provider_id])), subs = await subsDe(rows.map(r => r.b && r.b.service_id));
-      return rows.map(r => ({ id: r.id, motivo: r.motivo, detalle: r.detalle, estado: r.estado, autor: (ps[r.abierto_por] || {}).full_name || 'Usuario', rol: r.b && r.abierto_por === r.b.provider_id ? 'proveedor' : 'cliente',
-        cita: { fecha: r.b && r.b.date, slot: r.b && r.b.slot, total: r.b && +r.b.total, proveedor: r.b && (ps[r.b.provider_id] || {}).full_name, sub: r.b && subs[r.b.service_id] } }));
+      const rows = ok(await sb.from('reclamos').select('*, b:bookings(date,slot,total,status,provider_id,client_id,service_id,conversation_id)').order('created_at', { ascending: false }).limit(200));
+      const ps = await perfiles(rows.flatMap(r => [r.abierto_por, r.b && r.b.provider_id, r.b && r.b.client_id])), subs = await subsDe(rows.map(r => r.b && r.b.service_id));
+      const ev = rows.flatMap(r => r.evidencias || []); const firm = ev.length ? Object.fromEntries((ok(await sb.storage.from('reclamos').createSignedUrls(ev, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
+      return rows.map(r => ({ id: r.id, motivo: r.motivo, detalle: r.detalle, estado: r.estado, prioridad: r.prioridad || 'normal', vence: r.vence_at ? Date.parse(r.vence_at) : Date.parse(r.created_at) + 48 * 36e5, nota: r.resolucion,
+        sancion: r.sancion ? { tipo: r.sancion, a: r.sancion_a === (r.b || {}).client_id ? 'cliente' : 'proveedor' } : null, evidencias: (r.evidencias || []).map(x => firm[x]).filter(Boolean), chatId: r.b && r.b.conversation_id,
+        autor: (ps[r.abierto_por] || {}).full_name || 'Usuario', rol: r.b && r.abierto_por === r.b.provider_id ? 'proveedor' : 'cliente',
+        cita: { fecha: r.b && r.b.date, slot: r.b && r.b.slot, total: r.b && +r.b.total, proveedor: r.b && (ps[r.b.provider_id] || {}).full_name, cliente: r.b && (ps[r.b.client_id] || {}).full_name, sub: r.b && subs[r.b.service_id] } }));
     },
-    async resolveClaim(id, favor, nota) { ok(await sb.rpc('resolver_reclamo', { p_id: id, p_favor: favor, p_nota: nota })) },
     async bookingEvents(id) {
       const b = ok(await sb.from('bookings').select('client_id,provider_id').eq('id', id).single());
       return ok(await sb.from('cita_eventos').select('*').eq('booking_id', id).neq('estado', 'posicion').order('created_at')).map(e => ({ estado: e.estado, ts: new Date(e.created_at).getTime(), nota: e.nota,
@@ -488,4 +490,33 @@
   });
   function verTk(t) { const ms = (t.ticket_mensajes || []).slice().sort((a, b) => a.created_at.localeCompare(b.created_at)); const u = ms[ms.length - 1];
     return { id: t.id, numero: t.numero, tipo: t.tipo, asunto: t.asunto, estado: t.estado, prioridad: t.prioridad, upd: new Date(t.updated_at).getTime(), ultimo: u ? { equipo: u.es_equipo, texto: u.cuerpo } : null }; }
+
+  // ---- v15: empresas, reseñas, preferencias, ARCO, reclamos v2, métricas ----
+  const periodo = p => { const dias = { hoy: 1, semana: 7, mes: 30, anio: 365 }[p] || 7; const z = new Date(); return [new Date(z.getTime() - dias * 864e5), z, dias]; };
+  Object.assign(window.API, {
+    async myCompany() { const u = await me(); const e = ok(await sb.from('empresas').select('*').eq('user_id', u.id).maybeSingle()); return e && { id: e.user_id, ruc: e.ruc, razon: e.razon_social, representante: e.representante, estado: e.estado, nota: e.nota, rubro: e.actividad }; },
+    async submitCompany({ ficha, poder, rubro }) { const u = await me(); const f1 = await upload('empresas', u.id, 'ficha-ruc', ficha), f2 = await upload('empresas', u.id, 'vigencia-poder', poder);
+      ok(await sb.from('empresas').update({ ficha_ruc_path: f1, vigencia_poder_path: f2, actividad: rubro || null, estado: 'pendiente', nota: null }).eq('user_id', u.id)); },
+    async companies() { const L = ok(await sb.from('empresas').select('*').order('created_at', { ascending: false })); const paths = L.flatMap(e => [e.ficha_ruc_path, e.vigencia_poder_path]).filter(Boolean);
+      const firm = paths.length ? Object.fromEntries((ok(await sb.storage.from('empresas').createSignedUrls(paths, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
+      return L.map(e => ({ id: e.user_id, ruc: e.ruc, razon: e.razon_social, representante: e.representante, estado: e.estado, nota: e.nota, rubro: e.actividad, rucOk: true, ficha: firm[e.ficha_ruc_path] || null, poder: firm[e.vigencia_poder_path] || null })); },
+    async reviewCompany(id, okk, nota) { ok(await sb.rpc('revisar_empresa', { p_user: id, p_ok: !!okk, p_nota: nota || null })); },
+    async myReviews() { const u = await me(); return ok(await sb.from('reviews').select('id, rating, tags, comment, respuesta, created_at').eq('provider_id', u.id).order('created_at', { ascending: false }).limit(30))
+      .map(r => ({ id: r.id, author: 'Cliente', rating: r.rating, tags: r.tags, comment: r.comment, date: r.created_at.slice(0, 10), respuesta: r.respuesta ? { texto: r.respuesta } : null })); },
+    async replyReview(id, texto) { ok(await sb.rpc('responder_resena', { p_review: id, p_texto: texto })); },
+    async prefs() { const u = await me(); const p = (await sb.from('preferencias_aviso').select('*').eq('user_id', u.id).maybeSingle()).data; return p || { cotizaciones: true, citas: true, recordatorios: true, novedades: false }; },
+    async setPrefs(p) { const u = await me(); ok(await sb.from('preferencias_aviso').upsert({ user_id: u.id, cotizaciones: !!p.cotizaciones, citas: !!p.citas, recordatorios: !!p.recordatorios, novedades: !!p.novedades })); },
+    async exportMyData() { return ok(await sb.rpc('exportar_mis_datos')); },
+    async deleteAccount(conf) { ok(await sb.rpc('eliminar_mi_cuenta', { p_confirmacion: conf })); await sb.auth.signOut(); cached = null; },
+    async myDevices() { return [{ id: 'este equipo', actual: true }]; },
+    async signOutAll() { await sb.auth.signOut({ scope: 'global' }); cached = null; },
+    async openClaim(bookingId, motivo, detalle, fotos) { const u = await me(); const paths = []; for (const f of (fotos || []).slice(0, 3)) paths.push(await upload('reclamos', u.id, 'evidencia.jpg', f));
+      return ok(await sb.rpc('abrir_reclamo', { p_booking: bookingId, p_motivo: motivo, p_detalle: detalle, p_fotos: paths })); },
+    async resolveClaim(id, favor, nota, o = {}) { ok(await sb.rpc('resolver_reclamo', { p_id: id, p_favor: favor, p_nota: nota, p_monto: o.monto ? +o.monto : null, p_sancion: o.sancion || 'ninguna', p_sancion_a: o.sancionA || 'proveedor' })); },
+    async adminMetrics(p) { const [a, z, dias] = periodo(p); const m = ok(await sb.rpc('admin_metricas', { p_desde: a.toISOString(), p_hasta: z.toISOString() }));
+      const fix = v => ({ ...v, gmv: +v.gmv, comisiones: +v.comisiones, ticketProm: v.terminadas ? Math.round(v.gmv / v.terminadas) : 0, embudo: [['Solicitudes', v.solicitudes], ['Con cotización', v.cotizaciones], ['Citas', v.citas], ['Citas terminadas', v.terminadas]] });
+      const citas = ok(await sb.from('bookings').select('id, date, slot, district, total, fee, status').gte('created_at', a.toISOString()).lt('created_at', z.toISOString()).limit(2000));
+      return { periodo: p, dias, actual: fix(m.actual), anterior: fix(m.anterior), serie: m.serie.map(x => ({ ...x, t: Date.parse(x.t) })), topCats: m.topCats, topDist: m.topDist, reclamosPorTipo: m.reclamosPorTipo,
+        citasCsv: citas.map(b => ({ codigo: 'SD-' + b.id.replace(/-/g, '').slice(-6).toUpperCase(), fecha: b.date, franja: b.slot, distrito: b.district || '', monto: b.total, comision: b.fee || 0, estado: b.status })) }; }
+  });
 })();

@@ -61,6 +61,31 @@ SaveDay · Lima, Perú · <a href="${URL_APP}#reclamaciones" style="color:${GRI}
         + filas([['Ticket', '#' + esc(d.numero)], ['Asunto', esc(d.asunto)], ['Estado', esc(d.estadoTxt || d.estado)]]) + boton('Ver mi ticket', URL_APP) }),
     reclamo: d => ({ asunto: `Tu reclamo sobre ${d.servicio} fue resuelto`, previa: d.favor === 'cliente' ? 'Se resolvió a tu favor' : 'Revisa la resolución',
       titulo: 'Reclamo resuelto', cuerpo: p(`Hola ${esc(d.nombre)}, el equipo revisó el reclamo de la cita ${esc(d.codigo)}.`) + filas([['Resultado', d.favor === 'cliente' ? 'A favor del cliente' : 'A favor de quien atendió'], ['Nota del equipo', esc(d.nota || '')]]) + boton('Ver la cita', URL_APP) })
+,
+    nuevo_equipo: d => ({ asunto: `${d.codigo} es tu código para ingresar desde un equipo nuevo`, previa: 'Alguien intenta ingresar a tu cuenta desde un equipo nuevo',
+      titulo: 'Ingreso desde un equipo nuevo', cuerpo: p(`Hola ${esc(d.nombre)}, alguien ingresó tu contraseña desde un equipo que no reconocemos (${esc(d.cuando || '')}). Si fuiste tú, escribe este código:`) + codigo(d.codigo)
+        + nota('Si no fuiste tú, no compartas el código y cambia tu contraseña desde "¿Olvidaste tu contraseña?". El código vence en 10 minutos.') }),
+    nuevo_ingreso: d => ({ asunto: 'Nuevo ingreso a tu cuenta de SaveDay', previa: 'Si no fuiste tú, cambia tu contraseña', titulo: 'Ingresaron desde un equipo nuevo',
+      cuerpo: p(`Hola ${esc(d.nombre)}, alguien ingresó a tu cuenta desde un equipo nuevo el ${esc(d.cuando || '')}.`) + nota('Si fuiste tú, no hagas nada. Si no, cambia tu contraseña y usa "Cerrar en todos los equipos" en Perfil → Seguridad.') }),
+    clave_cambiada: d => ({ asunto: 'Tu contraseña de SaveDay cambió', previa: 'Si no fuiste tú, escríbenos', titulo: 'Tu contraseña cambió',
+      cuerpo: p(`Hola ${esc(d.nombre)}, la contraseña de tu cuenta se cambió el ${esc(d.cuando || '')}.`) + nota('Si no fuiste tú, recupera tu cuenta de inmediato y abre un ticket de seguridad desde la app.') }),
+    cuenta_eliminada: d => ({ asunto: 'Eliminamos tu cuenta de SaveDay', previa: 'Tus datos personales fueron borrados', titulo: 'Tu cuenta fue eliminada',
+      cuerpo: p(`Hola ${esc(d.nombre)}, eliminamos tu cuenta como pediste. Tus datos personales se borraron; guardamos solo lo que la ley exige (citas y pagos) de forma anónima.`) + nota('Si no pediste esto, escríbenos respondiendo desde la app de inmediato.') }),
+    empresa: d => ({ asunto: d.ok ? `${d.razon} ya es una empresa verificada` : `Revisa los datos de ${d.razon}`, previa: d.ok ? 'Ya apareces con el sello Empresa verificada' : 'Necesitamos un dato más',
+      titulo: d.ok ? '¡Empresa verificada!' : 'Necesitamos revisar tu empresa', cuerpo: p(d.ok ? `${esc(d.razon)} (RUC ${esc(d.ruc)}) ya aparece con el sello Empresa verificada.` : `No pudimos verificar ${esc(d.razon)} (RUC ${esc(d.ruc)}).`)
+        + (d.nota ? filas([['Nota del equipo', esc(d.nota)]]) : '') + boton(d.ok ? 'Ver mi perfil' : 'Corregir mis datos', URL_APP) }),
+    recordatorio_cotizaciones: d => ({ asunto: `Tienes ${d.cotizaciones} ${d.cotizaciones == 1 ? 'cotización' : 'cotizaciones'} esperando por ${d.servicio}`, previa: `Elige antes de ${d.horas} h`,
+      titulo: 'Tus cotizaciones te esperan', cuerpo: p(`Hola ${esc(d.nombre)}, recibiste ${esc(d.cotizaciones)} ${d.cotizaciones == 1 ? 'cotización' : 'cotizaciones'} para <b>${esc(d.servicio)}</b> y aún no eliges.`)
+        + p(`La solicitud vence en ${esc(d.horas)} horas. Puedes comparar, negociar el precio o cerrarla si ya no la necesitas.`) + boton('Comparar cotizaciones', URL_APP) }),
+    nuevas_solicitudes: d => ({ asunto: `${d.total} ${d.total == 1 ? 'cliente espera' : 'clientes esperan'} tu cotización`, previa: 'Las primeras 5 cotizaciones son las que el cliente compara',
+      titulo: 'Hay solicitudes que puedes cotizar', cuerpo: p(`Hola ${esc(d.nombre)}, hay ${esc(d.total)} ${d.total == 1 ? 'solicitud' : 'solicitudes'} de tu rubro en tus zonas:`)
+        + filas((d.lista || []).map(x => [x.servicio + ' · ' + x.distrito, esc((x.cuando || '') + (x.presupuesto ? ' · ' + x.presupuesto : ''))])) + boton('Cotizar ahora', URL_APP) + nota('Cambia qué avisos recibes en Perfil → Seguridad y cuenta → Avisos por correo.') }),
+    recordatorio_cita: d => ({ asunto: `Mañana: ${d.servicio} a las ${d.franja}`, previa: `${d.fecha} · ${d.distrito || ''}`, titulo: 'Tu cita es mañana',
+      cuerpo: p(`Hola ${esc(d.nombre)}, te recordamos tu cita con ${esc(d.otro)}.`) + filas([['N.º de cita', esc(d.codigo)], ['Fecha', esc(d.fecha)], ['Hora', esc(d.franja)], ['Distrito', esc(d.distrito || '')], ['Monto', soles(d.monto)]]) + boton('Ver la cita', URL_APP) + nota('Si no puedes ir, cancela con tiempo desde la app.') }),
+    cita_por_confirmar: d => ({ asunto: `Tienes una cita por confirmar · ${d.fecha}`, previa: `${d.otro} espera tu respuesta`, titulo: 'Confirma tu cita',
+      cuerpo: p(`Hola ${esc(d.nombre)}, ${esc(d.otro)} agendó contigo y aún no confirmas.`) + filas([['Fecha', esc(d.fecha)], ['Hora', esc(d.franja)], ['Monto', soles(d.monto)]]) + boton('Confirmar o rechazar', URL_APP) }),
+    solicitud_vencida: d => ({ asunto: `Tu solicitud de ${d.servicio} venció`, previa: 'Puedes volver a publicarla', titulo: 'Tu solicitud venció',
+      cuerpo: p(`Hola ${esc(d.nombre)}, pasaron 3 días y no elegiste ninguna de las ${esc(d.cotizaciones)} cotizaciones, así que cerramos la solicitud.`) + boton('Publicar de nuevo', URL_APP) })
   };
 
   function render(tipo, datos) { const f = T[tipo]; if (!f) throw new Error('Plantilla desconocida: ' + tipo); const r = f(datos || {}); return { asunto: r.asunto, html: marco(r) }; }

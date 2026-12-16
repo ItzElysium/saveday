@@ -2251,3 +2251,312 @@ create or replace function public.admin_alertas() returns jsonb language sql sta
     union all select jsonb_build_object('tipo', 'cancelaciones', 'texto', p.full_name || ' canceló ' || count(*) || ' citas') from bookings b join profiles p on p.id = b.cancel_user group by p.full_name having count(*) >= 3
   ) t;
 $$;
+
+-- =====================================================================
+-- v15 · Empresas con RUC, hora exacta, recordatorios, preferencias de aviso, respuestas a reseñas,
+--       reclamos con tipos, prioridad, evidencia y sanciones, límites contra abuso, métricas y derechos ARCO
+-- Programar con pg_cron:  select cron.schedule('recordatorios', '7 * * * *', 'select public.recordatorios()');
+-- =====================================================================
+alter table public.profiles add column if not exists tipo_cuenta text not null default 'persona' check (tipo_cuenta in ('persona','empresa'));
+alter table public.profiles add column if not exists advertencias int not null default 0;
+alter table public.profiles add column if not exists eliminada_at timestamptz;
+alter table public.needs add column if not exists hora_exacta time;            -- la hora que escribió el cliente (ej. 15:30)
+alter table public.needs add column if not exists vencida boolean not null default false;
+create or replace function public.guard_profile() returns trigger language plpgsql as $$
+begin
+  if current_setting('saveday.sys', true) = '1' or auth.uid() is null or auth.role() = 'service_role' or public.is_admin() then return new; end if;
+  if new.role = 'admin' and old.role <> 'admin' then new.role := old.role; end if;
+  new.is_verified := old.is_verified; new.oro_aprobado := old.oro_aprobado; new.formacion_verificada := old.formacion_verificada;
+  new.dni_ult := old.dni_ult; new.suspended := old.suspended; new.motivo_suspension := old.motivo_suspension;
+  new.tipo_cuenta := old.tipo_cuenta; new.advertencias := old.advertencias; new.eliminada_at := old.eliminada_at;
+  return new;
+end $$;
+
+-- ---------------- Empresas ----------------
+-- RUC: 11 dígitos, empieza en 10, 15, 17 o 20, dígito verificador módulo 11 (pesos 5,4,3,2,7,6,5,4,3,2)
+create or replace function public.ruc_valido(p text) returns boolean language plpgsql immutable as $$
+declare w int[] := array[5,4,3,2,7,6,5,4,3,2]; t int := 0; d int;
+begin
+  if p is null or p !~ '^(10|15|17|20)\d{9}$' then return false; end if;
+  for i in 1..10 loop t := t + substr(p, i, 1)::int * w[i]; end loop;
+  d := 11 - (t % 11); if d = 10 then d := 0; elsif d = 11 then d := 1; end if;
+  return d = substr(p, 11, 1)::int;
+end $$;
+create table if not exists public.empresas (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  ruc text not null unique check (public.ruc_valido(ruc)), razon_social text not null, representante text not null, actividad text,
+  estado text not null default 'sin_documentos' check (estado in ('sin_documentos','pendiente','aprobada','rechazada')),
+  ficha_ruc_path text, vigencia_poder_path text, nota text, revisado_por uuid references public.profiles(id), revisado_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.empresas enable row level security;
+create policy "empresas: la mía o el equipo" on public.empresas for select using (user_id = auth.uid() or public.is_admin());
+create policy "empresas: pública si está aprobada" on public.empresas for select using (estado = 'aprobada');
+create policy "empresas: crear la mía" on public.empresas for insert with check (user_id = auth.uid());
+create policy "empresas: subir documentos" on public.empresas for update using (user_id = auth.uid() and estado in ('sin_documentos','rechazada'))
+  with check (user_id = auth.uid() and estado in ('sin_documentos','pendiente'));
+insert into storage.buckets (id, name, public) values ('empresas', 'empresas', false) on conflict (id) do nothing;
+create policy "empresas: subir mis documentos" on storage.objects for insert with check (bucket_id = 'empresas' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "empresas: ver documentos" on storage.objects for select using (bucket_id = 'empresas' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+-- Al registrarse como empresa (metadatos tipo=empresa, ruc, razon) se crea su ficha
+create or replace function public.empresa_al_registrarse() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.raw_user_meta_data->>'tipo' = 'empresa' then
+    if not ruc_valido(new.raw_user_meta_data->>'ruc') then raise exception 'RUC inválido'; end if;
+    perform set_config('saveday.sys', '1', true);
+    update profiles set tipo_cuenta = 'empresa', role = 'proveedor' where id = new.id;
+    perform set_config('saveday.sys', '', true);
+    insert into empresas (user_id, ruc, razon_social, representante) values (new.id, new.raw_user_meta_data->>'ruc', coalesce(new.raw_user_meta_data->>'razon', ''), coalesce(new.raw_user_meta_data->>'full_name', ''));
+  end if;
+  return null;
+end $$;
+drop trigger if exists t_zz_empresa_registro on auth.users;
+create trigger t_zz_empresa_registro after insert on auth.users for each row execute function public.empresa_al_registrarse();
+create or replace function public.revisar_empresa(p_user uuid, p_ok boolean, p_nota text) returns void language plpgsql security definer set search_path = public as $$
+declare e public.empresas;
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo'; end if;
+  update empresas set estado = case when p_ok then 'aprobada' else 'rechazada' end, nota = p_nota, revisado_por = auth.uid(), revisado_at = now() where user_id = p_user returning * into e;
+  insert into notifications (user_id, icon, title, body) values (p_user, case when p_ok then 'verified' else 'shield' end, case when p_ok then 'Tu empresa fue verificada' else 'Revisa los datos de tu empresa' end, coalesce(p_nota, ''));
+  perform encolar_correo(p_user, 'empresa', jsonb_build_object('razon', e.razon_social, 'ruc', e.ruc, 'ok', p_ok, 'nota', p_nota));
+  insert into auditoria (por, accion, usuario, motivo) values (auth.uid(), case when p_ok then 'aprobar_empresa' else 'rechazar_empresa' end, p_user, p_nota);
+end $$;
+
+-- ---------------- Reseñas: respuesta pública del proveedor (una vez) ----------------
+alter table public.reviews add column if not exists respuesta text;
+alter table public.reviews add column if not exists respuesta_at timestamptz;
+create or replace function public.responder_resena(p_review uuid, p_texto text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if length(trim(coalesce(p_texto, ''))) < 3 then raise exception 'Escribe tu respuesta'; end if;
+  update reviews set respuesta = left(ocultar_contacto(trim(p_texto)), 300), respuesta_at = now() where id = p_review and provider_id = auth.uid() and respuesta is null;
+  if not found then raise exception 'No puedes responder esta reseña'; end if;
+end $$;
+
+-- ---------------- Preferencias de avisos por correo ----------------
+create table if not exists public.preferencias_aviso (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  cotizaciones boolean not null default true, citas boolean not null default true, recordatorios boolean not null default true, novedades boolean not null default false
+);
+alter table public.preferencias_aviso enable row level security;
+create policy "preferencias: las mías" on public.preferencias_aviso for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create or replace function public.encolar_correo(p_user uuid, p_tipo text, p_datos jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare mail text; nombre text; pr public.preferencias_aviso; grupo text;
+begin
+  select email into mail from auth.users where id = p_user; select split_part(full_name, ' ', 1) into nombre from profiles where id = p_user and eliminada_at is null;
+  if mail is null or nombre is null then return; end if;
+  grupo := case when p_tipo in ('cotizacion','cotizacion_elegida','nuevas_solicitudes') then 'cotizaciones' when p_tipo = 'cita' then 'citas'
+                when p_tipo in ('recordatorio_cotizaciones','recordatorio_cita','solicitud_vencida','cita_por_confirmar') then 'recordatorios' end;
+  select * into pr from preferencias_aviso where user_id = p_user;
+  if pr.user_id is not null and ((grupo = 'cotizaciones' and not pr.cotizaciones) or (grupo = 'citas' and not pr.citas) or (grupo = 'recordatorios' and not pr.recordatorios)) then return; end if;
+  insert into correos_salida (user_id, para, tipo, datos) values (p_user, mail, p_tipo, p_datos || jsonb_build_object('nombre', coalesce(nombre, '')));
+end $$;
+
+-- ---------------- Reclamos v2 ----------------
+alter table public.reclamos drop constraint if exists reclamos_motivo_check;
+alter table public.reclamos add constraint reclamos_motivo_check check (motivo in ('no_vino','llego_tarde','trabajo_incompleto','cobro_distinto','dano','pago_fuera','seguridad','cliente_ausente','no_pago','cancelo_tarde','trato','otro'));
+alter table public.reclamos drop constraint if exists reclamos_estado_check;
+alter table public.reclamos add constraint reclamos_estado_check check (estado in ('abierto','a_favor_cliente','a_favor_proveedor','parcial'));
+alter table public.reclamos add column if not exists prioridad text not null default 'normal' check (prioridad in ('urgente','alta','normal'));
+alter table public.reclamos add column if not exists vence_at timestamptz;
+alter table public.reclamos add column if not exists evidencias text[] not null default '{}';
+alter table public.reclamos add column if not exists sancion text check (sancion in ('ninguna','advertencia','suspension'));
+alter table public.reclamos add column if not exists sancion_a uuid references public.profiles(id);
+alter table public.reclamos add column if not exists monto_ajustado numeric(10,2);
+create or replace function public.prioridad_reclamo() returns trigger language plpgsql as $$
+begin
+  new.prioridad := case when new.motivo = 'seguridad' then 'urgente' when new.motivo in ('dano','no_pago','pago_fuera') then 'alta' else 'normal' end;
+  new.vence_at := now() + case new.prioridad when 'urgente' then interval '2 hours' when 'alta' then interval '24 hours' else interval '48 hours' end;
+  return new;
+end $$;
+drop trigger if exists t_prioridad_reclamo on public.reclamos;
+create trigger t_prioridad_reclamo before insert on public.reclamos for each row execute function public.prioridad_reclamo();
+insert into storage.buckets (id, name, public) values ('reclamos', 'reclamos', false) on conflict (id) do nothing;
+create policy "reclamos: subir evidencia" on storage.objects for insert with check (bucket_id = 'reclamos' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "reclamos: ver evidencia" on storage.objects for select using (bucket_id = 'reclamos' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+drop function if exists public.abrir_reclamo(uuid, text, text);
+drop function if exists public.resolver_reclamo(uuid, text, text);
+create or replace function public.abrir_reclamo(p_booking uuid, p_motivo text, p_detalle text, p_fotos text[] default '{}') returns uuid language plpgsql security definer set search_path = public as $$
+declare b public.bookings; r uuid;
+begin
+  select * into b from bookings where id = p_booking;
+  if auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status in ('cancelada','rechazada') then raise exception 'La cita está cancelada'; end if;
+  if b.status = 'terminada' and b.finished_at < now() - interval '72 hours' then raise exception 'Pasó el plazo para reclamar (72 horas)'; end if;
+  insert into reclamos (booking_id, abierto_por, motivo, detalle, evidencias) values (p_booking, auth.uid(), p_motivo, ocultar_contacto(p_detalle), coalesce(p_fotos[1:3], '{}')) returning id into r;
+  perform aviso_cita(b, 'Se abrió un reclamo sobre esta cita. El equipo de SaveDay lo revisará y la comisión queda congelada hasta resolverlo.');
+  return r;
+end $$;
+-- Resolver: a favor del cliente, del proveedor o con monto ajustado; opcional advertencia o suspensión
+create or replace function public.resolver_reclamo(p_id uuid, p_favor text, p_nota text, p_monto numeric default null, p_sancion text default 'ninguna', p_sancion_a text default 'proveedor') returns void language plpgsql security definer set search_path = public as $$
+declare r public.reclamos; b public.bookings; nueva numeric; quien uuid;
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo resuelve reclamos'; end if;
+  if length(trim(coalesce(p_nota, ''))) < 5 then raise exception 'Escribe una nota para las partes'; end if;
+  select * into r from reclamos where id = p_id; select * into b from bookings where id = r.booking_id for update;
+  if r.estado <> 'abierto' then raise exception 'Este reclamo ya se resolvió'; end if;
+  quien := case when p_sancion_a = 'cliente' then b.client_id else b.provider_id end;
+  update reclamos set estado = case p_favor when 'cliente' then 'a_favor_cliente' when 'parcial' then 'parcial' else 'a_favor_proveedor' end, resuelto_por = auth.uid(), resolucion = p_nota, resuelto_at = now(),
+    monto_ajustado = case when p_favor = 'parcial' then p_monto end, sancion = nullif(p_sancion, 'ninguna'), sancion_a = case when p_sancion <> 'ninguna' then quien end where id = p_id;
+  if p_favor = 'cliente' then
+    if b.fee_status in ('retenida','cobrada') then
+      update wallets set retenido = greatest(0, retenido - case when b.fee_status = 'retenida' then b.fee else 0 end) where user_id = b.provider_id;
+      perform mover_saldo(b.provider_id, b.fee, 'devolucion', 'Devolución por reclamo resuelto', b.id);
+    end if;
+    update bookings set status = 'cancelada', cancelled_by = 'proveedor', cancel_user = b.provider_id, cancel_reason = 'Reclamo: ' || p_nota,
+      fee_status = case when fee_status in ('retenida','cobrada') then 'devuelta' else fee_status end where id = b.id;
+  elsif p_favor = 'parcial' then
+    if p_monto is null or p_monto <= 0 or p_monto >= b.total then raise exception 'El monto ajustado debe ser menor al acordado'; end if;
+    nueva := round(p_monto * 0.07, 2);
+    if b.fee_status in ('retenida','cobrada') and b.fee > nueva then perform mover_saldo(b.provider_id, b.fee - nueva, 'devolucion', 'Ajuste de comisión por reclamo', b.id);
+      if b.fee_status = 'retenida' then update wallets set retenido = greatest(0, retenido - (b.fee - nueva)) where user_id = b.provider_id; end if; end if;
+    update bookings set total = p_monto, fee = nueva where id = b.id;
+    if b.status <> 'terminada' then perform terminar_cita(b.id, true); end if;
+  elsif b.status <> 'terminada' then perform terminar_cita(b.id, true);
+  end if;
+  if p_sancion = 'advertencia' then
+    perform set_config('saveday.sys', '1', true); update profiles set advertencias = advertencias + 1 where id = quien; perform set_config('saveday.sys', '', true);
+    insert into notifications (user_id, icon, title, body) values (quien, 'shield', 'Recibiste una advertencia', p_nota);
+  elsif p_sancion = 'suspension' then perform suspender_usuario(quien, true, 'Reclamo: ' || p_nota);
+  end if;
+end $$;
+
+-- ---------------- Límites contra abuso ----------------
+create or replace function public.limite_solicitudes() returns trigger language plpgsql as $$
+begin
+  if (select count(*) from needs where client_id = new.client_id and created_at > now() - interval '1 day') >= 5 then raise exception 'Llegaste al máximo de 5 solicitudes por día'; end if;
+  return new;
+end $$;
+drop trigger if exists t_limite_solicitudes on public.needs;
+create trigger t_limite_solicitudes before insert on public.needs for each row execute function public.limite_solicitudes();
+create or replace function public.limite_mensajes() returns trigger language plpgsql as $$
+begin
+  if new.kind = 'system' then return new; end if;
+  if (select count(*) from messages where sender_id = auth.uid() and created_at > now() - interval '1 minute') >= 30 then raise exception 'Estás enviando mensajes muy rápido. Espera un momento.'; end if;
+  if new.kind = 'quote' and (select count(*) from messages where sender_id = auth.uid() and kind = 'quote' and created_at > now() - interval '1 hour') >= 30 then raise exception 'Enviaste muchas cotizaciones en una hora'; end if;
+  return new;
+end $$;
+drop trigger if exists t_limite_mensajes on public.messages;
+create trigger t_limite_mensajes before insert on public.messages for each row execute function public.limite_mensajes();
+create or replace function public.limite_tickets() returns trigger language plpgsql as $$
+begin
+  if (select count(*) from tickets where user_id = new.user_id and created_at > now() - interval '1 day') >= 5 then raise exception 'Ya abriste 5 tickets hoy'; end if;
+  return new;
+end $$;
+drop trigger if exists t_limite_tickets on public.tickets;
+create trigger t_limite_tickets before insert on public.tickets for each row execute function public.limite_tickets();
+
+-- Alerta por correo cuando alguien entra desde un equipo nuevo (en Supabase se recomienda además MFA con app autenticadora)
+create or replace function public.registrar_dispositivo(p_device text) returns void language plpgsql security definer set search_path = public as $$
+declare nuevo boolean; tiene boolean;
+begin
+  if auth.uid() is null or length(coalesce(p_device, '')) < 6 then return; end if;
+  select exists (select 1 from dispositivos where user_id = auth.uid()) into tiene;
+  insert into dispositivos (user_id, device_id) values (auth.uid(), left(p_device, 64)) on conflict (user_id, device_id) do update set ultimo = now() returning (xmax = 0) into nuevo;
+  if nuevo and tiene then perform encolar_correo(auth.uid(), 'nuevo_ingreso', jsonb_build_object('cuando', to_char(now() at time zone 'America/Lima', 'DD/MM/YYYY HH24:MI'))); end if;
+end $$;
+
+-- ---------------- Recordatorios (cron cada hora) ----------------
+create table if not exists public.recordatorios_enviados (clave text primary key, enviado_at timestamptz not null default now());
+alter table public.recordatorios_enviados enable row level security;
+create or replace function private.una_vez(p_clave text, p_cada interval) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  insert into recordatorios_enviados (clave) values (p_clave) on conflict (clave) do update set enviado_at = now() where recordatorios_enviados.enviado_at < now() - p_cada;
+  return found;
+end $$;
+create or replace function public.recordatorios() returns int language plpgsql security definer set search_path = public, private as $$
+declare n record; b public.bookings; p record; c int := 0; q int;
+begin
+  -- 1) Solicitudes que vencen a las 72 h sin elección
+  for n in select * from needs where status = 'abierta' and created_at < now() - interval '72 hours' loop
+    update needs set status = 'cerrada', vencida = true where id = n.id;
+    select count(*) into q from cotizaciones where need_id = n.id and estado <> 'reemplazada';
+    insert into notifications (user_id, icon, title, body, need_id) values (n.client_id, 'clock', 'Tu solicitud de ' || coalesce(n.subcategory, n.category) || ' venció', 'Puedes volver a publicarla', n.id);
+    perform encolar_correo(n.client_id, 'solicitud_vencida', jsonb_build_object('servicio', n.subcategory, 'cotizaciones', q)); c := c + 1;
+  end loop;
+  -- 2) Cotizaciones por elegir (a partir de 3 h, una vez al día)
+  for n in select x.*, (select count(*) from cotizaciones k where k.need_id = x.id and k.estado = 'pendiente') as q from needs x where x.status = 'abierta' and x.created_at < now() - interval '3 hours' loop
+    if n.q > 0 and private.una_vez('elige:' || n.id, interval '24 hours') then
+      insert into notifications (user_id, icon, title, body, need_id) values (n.client_id, 'quote', 'Tienes ' || n.q || ' cotizaciones por revisar', coalesce(n.subcategory, ''), n.id);
+      perform encolar_correo(n.client_id, 'recordatorio_cotizaciones', jsonb_build_object('servicio', n.subcategory, 'cotizaciones', n.q, 'horas', greatest(1, extract(epoch from (n.created_at + interval '72 hours' - now())) / 3600)::int)); c := c + 1;
+    end if;
+  end loop;
+  -- 3) Proveedores con solicitudes que aún pueden cotizar (resumen cada 12 h)
+  for p in select s.provider_id, count(distinct x.id) as total from services s join needs x on x.category = s.category and x.status = 'abierta' and x.client_id <> s.provider_id
+           where s.is_active and atiende_en(s.provider_id, x.district) and not exists (select 1 from conversations k where k.need_id = x.id and k.provider_id = s.provider_id)
+             and (select count(*) from cotizaciones k where k.need_id = x.id) < coalesce(x.max_quotes, 5) group by s.provider_id loop
+    if private.una_vez('nuevas:' || p.provider_id, interval '12 hours') then
+      insert into notifications (user_id, icon, title, body) values (p.provider_id, 'bell', 'Puedes cotizar ' || p.total || ' solicitudes', 'Las primeras 5 cotizaciones son las que el cliente compara');
+      perform encolar_correo(p.provider_id, 'nuevas_solicitudes', jsonb_build_object('total', p.total, 'lista', '[]'::jsonb)); c := c + 1;
+    end if;
+  end loop;
+  -- 4) Cita de mañana y citas sin confirmar después de 2 h
+  for b in select * from bookings where status = 'confirmada' and date = (now() at time zone 'America/Lima')::date + 1 loop
+    if private.una_vez('cita:' || b.id, interval '2 days') then
+      perform encolar_correo(b.client_id, 'recordatorio_cita', datos_cita(b, false)); perform encolar_correo(b.provider_id, 'recordatorio_cita', datos_cita(b, true));
+      insert into notifications (user_id, icon, title, body) values (b.client_id, 'cal', 'Mañana tienes una cita', b.slot), (b.provider_id, 'cal', 'Mañana tienes una cita', b.slot); c := c + 1;
+    end if;
+  end loop;
+  for b in select * from bookings where status = 'pendiente' and created_at < now() - interval '2 hours' loop
+    if private.una_vez('conf:' || b.id, interval '12 hours') then
+      perform encolar_correo(b.provider_id, 'cita_por_confirmar', datos_cita(b, true));
+      insert into notifications (user_id, icon, title, body) values (b.provider_id, 'cal', 'Tienes una cita por confirmar', to_char(b.date, 'DD/MM') || ' · ' || b.slot); c := c + 1;
+    end if;
+  end loop;
+  return c;
+end $$;
+revoke execute on function public.recordatorios() from public, anon, authenticated;
+
+-- ---------------- Derechos ARCO: descargar mis datos y eliminar mi cuenta ----------------
+create or replace function public.exportar_mis_datos() returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('generado', now(),
+    'cuenta', (select jsonb_build_object('nombre', p.full_name, 'correo', u.email, 'rol', p.role, 'tipo', p.tipo_cuenta, 'distrito', p.district, 'creado', p.created_at, 'dni', '•••••' || p.dni_ult) from profiles p join auth.users u on u.id = p.id where p.id = auth.uid()),
+    'empresa', (select to_jsonb(e) - 'ficha_ruc_path' - 'vigencia_poder_path' from empresas e where e.user_id = auth.uid()),
+    'anuncios', (select coalesce(jsonb_agg(jsonb_build_object('titulo', title, 'servicio', subcategory, 'precio', price, 'distrito', district)), '[]') from services where provider_id = auth.uid()),
+    'solicitudes', (select coalesce(jsonb_agg(jsonb_build_object('servicio', subcategory, 'descripcion', description, 'distrito', district, 'estado', status, 'fecha', created_at)), '[]') from needs where client_id = auth.uid()),
+    'citas', (select coalesce(jsonb_agg(jsonb_build_object('fecha', date, 'franja', slot, 'monto', total, 'estado', status)), '[]') from bookings where auth.uid() in (client_id, provider_id)),
+    'movimientos_saldo', (select coalesce(jsonb_agg(jsonb_build_object('monto', monto, 'tipo', tipo, 'detalle', txt, 'fecha', created_at)), '[]') from wallet_movements where user_id = auth.uid()),
+    'tickets', (select coalesce(jsonb_agg(jsonb_build_object('numero', numero, 'asunto', asunto, 'estado', estado)), '[]') from tickets where user_id = auth.uid()));
+$$;
+create or replace function public.eliminar_mi_cuenta(p_confirmacion text) returns void language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'Inicia sesión'; end if;
+  if upper(trim(coalesce(p_confirmacion, ''))) <> 'ELIMINAR' then raise exception 'Escribe ELIMINAR para confirmar'; end if;
+  if exists (select 1 from bookings where u in (client_id, provider_id) and status in ('pendiente','confirmada','en_camino','llego')) then raise exception 'Tienes citas activas. Termínalas o cancélalas antes.'; end if;
+  perform encolar_correo(u, 'cuenta_eliminada', '{}');
+  perform set_config('saveday.sys', '1', true);
+  update profiles set full_name = 'Cuenta eliminada', eliminada_at = now(), suspended = true, district = null where id = u;
+  perform set_config('saveday.sys', '', true);
+  update services set is_active = false where provider_id = u;
+  update needs set status = 'cerrada' where client_id = u and status = 'abierta';
+  delete from identidades where user_id = u; delete from dispositivos where user_id = u; delete from solicitud_ubicacion where need_id in (select id from needs where client_id = u);
+  update auth.users set email = 'eliminada+' || u || '@saveday.invalid', raw_user_meta_data = '{}' where id = u;
+  insert into auditoria (por, accion, usuario, motivo) values (u, 'eliminar_cuenta', u, 'Pedido de la persona (Ley 29733)');
+end $$;
+
+-- ---------------- Métricas del panel: cualquier rango, comparado con el anterior ----------------
+create or replace function public.admin_metricas(p_desde timestamptz, p_hasta timestamptz) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare d interval := p_hasta - p_desde; r jsonb;
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo'; end if;
+  with per as (select 'actual' k, p_desde a, p_hasta z union all select 'anterior', p_desde - d, p_desde),
+  m as (select per.k, jsonb_build_object(
+      'solicitudes', (select count(*) from needs where created_at >= per.a and created_at < per.z),
+      'cotizaciones', (select count(*) from cotizaciones where created_at >= per.a and created_at < per.z),
+      'citas', (select count(*) from bookings where created_at >= per.a and created_at < per.z),
+      'terminadas', (select count(*) from bookings where status = 'terminada' and finished_at >= per.a and finished_at < per.z),
+      'canceladas', (select count(*) from bookings where status = 'cancelada' and created_at >= per.a and created_at < per.z),
+      'gmv', (select coalesce(sum(total), 0) from bookings where status = 'terminada' and finished_at >= per.a and finished_at < per.z),
+      'comisiones', (select coalesce(sum(fee), 0) from bookings where fee_status = 'cobrada' and finished_at >= per.a and finished_at < per.z),
+      'nuevos', (select count(*) from profiles where created_at >= per.a and created_at < per.z),
+      'reclamos', (select count(*) from reclamos where created_at >= per.a and created_at < per.z),
+      'tickets', (select count(*) from tickets where created_at >= per.a and created_at < per.z),
+      'conversion', (select coalesce(round(100.0 * count(*) filter (where chosen_conversation is not null) / nullif(count(*), 0)), 0) from needs where created_at >= per.a and created_at < per.z)) v from per)
+  select jsonb_build_object('actual', (select v from m where k = 'actual'), 'anterior', (select v from m where k = 'anterior'),
+    'serie', (select coalesce(jsonb_agg(jsonb_build_object('t', g, 'solicitudes', (select count(*) from needs where created_at >= g and created_at < g + paso), 'citas', (select count(*) from bookings where created_at >= g and created_at < g + paso)) order by g), '[]')
+              from (select case when d <= interval '1 day' then interval '1 hour' when d <= interval '62 days' then interval '1 day' else interval '1 month' end paso) s, generate_series(p_desde, p_hasta - interval '1 second', s.paso) g),
+    'topCats', (select coalesce(jsonb_agg(jsonb_build_array(category, n)), '[]') from (select category, count(*) n from needs where created_at >= p_desde and created_at < p_hasta group by 1 order by 2 desc limit 5) t),
+    'topDist', (select coalesce(jsonb_agg(jsonb_build_array(district, n)), '[]') from (select district, count(*) n from needs where created_at >= p_desde and created_at < p_hasta group by 1 order by 2 desc limit 5) t),
+    'reclamosPorTipo', (select coalesce(jsonb_object_agg(motivo, n), '{}') from (select motivo, count(*) n from reclamos where created_at >= p_desde and created_at < p_hasta group by 1) t)) into r;
+  return r;
+end $$;

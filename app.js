@@ -85,7 +85,7 @@ function fstars(s, big){
   const f = formOf(s), r = s.n ? s.rating : 0, full = Math.round(r);
   return `<span class="fstars f-${f}${big?' big':''}" title="${FORM[f]}" aria-label="${FORM[f]}${s.n?', nota '+r.toFixed(1):''}">${[1,2,3,4,5].map(i=>`<i class="${i<=full?'on':''}">★</i>`).join('')}${s.n?`<b>${r.toFixed(1)}</b><small>(${s.n})</small>`:'<small>Nuevo</small>'}</span>`;
 }
-const formChip = s => { const f = formOf(s); return `<span class="fchip f-${f}"><i></i>${FORM[f]}${s.formacionDet?` · ${esc(s.formacionDet)}`:''}${s.formacionOk&&f!=='independiente'?' '+I('check'):''}</span>`; };
+const formChip = s => { const f = formOf(s); return (s.empresa ? `<span class="fchip empresa">${I('verified')} Empresa verificada · ${esc(s.empresa)}</span>` : '') + `<span class="fchip f-${f}"><i></i>${FORM[f]}${s.formacionDet?` · ${esc(s.formacionDet)}`:''}${s.formacionOk&&f!=='independiente'?' '+I('check'):''}</span>`; };
 const formLegend = (sel) => `<div class="flegend" role="group" aria-label="Formación">${['independiente','egresado','estudiante'].map(f=>`<button class="fchip f-${f}" data-form="${f}" aria-pressed="${sel===f}"><i></i>${FORM[f]}${f==='independiente'?'s':'s'}</button>`).join('')}</div>`;
 const CTAGS = { puntual:'Puntual', respetuoso:'Respetuoso', pago:'Pagó lo acordado' };
 
@@ -298,7 +298,7 @@ async function perfil(s){
         <div>${I('doc')} CUL sin antecedentes${s.culVence?` · vence en ${Math.max(0,daysTo(s.culVence))} días`:''}</div>
         ${s.colegiatura?`<div>${I('verified')} ${esc(s.colegiatura)}</div>`:`<div>${I('shield')} Cita segura disponible</div>`}</div></div>
       ${wks.length ? `<div class="block"><h4>Fotos de trabajos anteriores</h4><div class="hscroll thumbs">${wks.map(w=>`<figure class="wthumb">${trabajoImg(w)}<figcaption>${esc(w.title)}</figcaption></figure>`).join('')}</div></div>` : ''}
-      <div class="block"><h4>Reseñas</h4>${revs.length?'<div class="hscroll revs">'+revs.slice(0,6).map(r=>`<div class="rev"><div class="h"><b style="color:var(--fg)">${esc(r.author)}</b><span>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)} · ${esc(r.date)}</span></div>${r.comment?esc(r.comment):''}<div class="badges">${(r.tags||[]).filter(t=>TAGS[t]).map(t=>bdg(TAGS[t])).join('')}</div></div>`).join('')+'</div>':'<span class="note">Aún no tiene reseñas.</span>'}</div>
+      <div class="block"><h4>Reseñas</h4>${revs.length?'<div class="hscroll revs">'+revs.slice(0,6).map(r=>`<div class="rev"><div class="h"><b style="color:var(--fg)">${esc(r.author)}</b><span>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)} · ${esc(r.date)}</span></div>${r.comment?esc(r.comment):''}<div class="badges">${(r.tags||[]).filter(t=>TAGS[t]).map(t=>bdg(TAGS[t])).join('')}</div>${r.respuesta?`<div class="resp"><b>Respuesta de ${esc(s.name.split(' ')[0])}</b>${esc(r.respuesta.texto)}</div>`:''}</div>`).join('')+'</div>':'<span class="note">Aún no tiene reseñas.</span>'}</div>
       <div class="row" style="margin-top:12px"><button class="btn line sm" id="pfav">${I('heart')} ${fav?'Guardado':'Guardar'}</button><button class="btn line sm" id="prep">${I('flag')} Reportar</button></div>
     </div>
     <div class="cta" id="cta"></div>`, s.cat);
@@ -531,7 +531,11 @@ function login(modo){
       <div class="seg"><button type="button" data-m="in" aria-pressed="${mode==='in'}">Ingresar</button><button type="button" data-m="up" aria-pressed="${mode==='up'}">Registrarme</button></div>
       ${mode==='up' ? `<div class="field"><label for="an">Nombre y apellido</label><input id="an" required autocomplete="name" maxlength="80"></div>
         <div class="field"><label for="adni">DNI</label><input id="adni" required inputmode="numeric" maxlength="8" pattern="\\d{8}" autocomplete="off" placeholder="8 dígitos"><span class="note">Una cuenta por persona. Lo guardamos cifrado y nunca se muestra completo.</span></div>
-        <div class="field"><span class="lbl">Quiero</span><div class="seg"><button type="button" data-r="cliente" aria-pressed="true">Contratar</button><button type="button" data-r="proveedor" aria-pressed="false">Ofrecer servicios</button></div></div>` : ''}
+        <div class="field"><span class="lbl">Quiero</span><div class="seg"><button type="button" data-r="cliente" aria-pressed="true">Contratar</button><button type="button" data-r="proveedor" aria-pressed="false">Ofrecer servicios</button></div></div>
+        <div class="field" id="atipo" hidden><span class="lbl">Ofrezco como</span><div class="seg"><button type="button" data-t="persona" aria-pressed="true">Persona</button><button type="button" data-t="empresa" aria-pressed="false">Empresa</button></div></div>
+        <div id="aemp" hidden><div class="field"><label for="aruc">RUC</label><input id="aruc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 dígitos (empieza con 20 o 10)"><span class="note" id="arucok"></span></div>
+          <div class="field"><label for="arazon">Razón social</label><input id="arazon" maxlength="120" autocomplete="organization" placeholder="Como figura en SUNAT"></div>
+          <p class="note">El nombre y el DNI de arriba son del representante legal. Después subirás la ficha RUC y la vigencia de poder para obtener el sello Empresa verificada.</p></div>` : ''}
       <div class="field"><label for="ae">Correo</label><input id="ae" type="email" required autocomplete="email"></div>
       <div class="field"><label for="ap">Contraseña</label><div class="pwd"><input id="ap" type="password" required minlength="${mode==='up'?8:1}" autocomplete="${mode==='up'?'new-password':'current-password'}"><button type="button" class="iconbtn" id="apv" aria-label="Mostrar contraseña">${I('eye')}</button></div>
         ${mode==='up' ? '<div class="fuerza" id="afz"><i></i><span>8 caracteres o más, con letras y números</span></div>' : '<button type="button" class="link" id="olv" style="align-self:flex-end;margin-top:6px">¿Olvidaste tu contraseña?</button>'}</div>
@@ -547,7 +551,10 @@ function login(modo){
     </form></div>`;
     let role = 'cliente';
     $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-    $$('[data-r]').forEach(b => b.onclick = () => { role = b.dataset.r; $$('[data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    let tipo = 'persona';
+    $$('[data-r]').forEach(b => b.onclick = () => { role = b.dataset.r; $$('[data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); const at = $('#atipo'); if (at) at.hidden = role !== 'proveedor'; if (role !== 'proveedor') { tipo = 'persona'; $('#aemp').hidden = true; } });
+    $$('[data-t]').forEach(b => b.onclick = () => { tipo = b.dataset.t; $$('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#aemp').hidden = tipo !== 'empresa'; const l = $('label[for="an"]'); if (l) l.textContent = tipo === 'empresa' ? 'Nombre del representante legal' : 'Nombre y apellido'; });
+    { const r = $('#aruc'); if (r) r.oninput = () => { r.value = r.value.replace(/\D/g, '').slice(0, 11); const ok = r.value.length === 11 && rucValido(r.value); $('#arucok').textContent = r.value.length === 11 ? (ok ? '✓ RUC válido' : 'Este RUC no es válido') : ''; $('#arucok').className = 'note ' + (ok ? 'ok-t' : r.value.length === 11 ? 'bad-t' : ''); }; }
     $('#apv').onclick = () => { const i = $('#ap'); i.type = i.type === 'password' ? 'text' : 'password'; };
     { const o = $('#olv'); if (o) o.onclick = () => { mode = 'olvide'; draw(); }; }
     { const i = $('#ap'), f = $('#afz'); if (f) i.oninput = () => { const v = i.value; const n = (v.length >= 8) + /[a-z]/i.test(v) + /\d/.test(v) + (v.length >= 12 || /[^a-z0-9]/i.test(v)); f.dataset.n = n; f.querySelector('span').textContent = n >= 4 ? 'Contraseña fuerte' : n === 3 ? 'Bien. Más largo es más seguro' : '8 caracteres o más, con letras y números'; }; }
@@ -557,9 +564,10 @@ function login(modo){
     if (C.GOOGLE_CLIENT_ID) prepararGoogle();
     $$('[data-q]').forEach(b => b.onclick = run(async () => { await API.quickLogin(b.dataset.q); await loggedIn(); }));
     $('#af').onsubmit = run(async e => { e.preventDefault();
-      if (mode === 'in') { await API.signIn({ email: $('#ae').value, password: $('#ap').value }); return loggedIn(); }
+      if (mode === 'in') { const r = await API.signIn({ email: $('#ae').value, password: $('#ap').value }); if (r && r.necesitaCodigo) return pantallaEquipo(r.email); return loggedIn(); }
       const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim());
-      const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), acepta: $('#acep').checked, captcha: S.captcha || null });
+      const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), acepta: $('#acep').checked, captcha: S.captcha || null,
+        tipo, ruc: tipo === 'empresa' ? ($('#aruc') || {}).value : null, razon: tipo === 'empresa' ? ($('#arazon') || {}).value : null });
       await refreshUser(); pantallaVerificar($('#ae').value.trim()); });
   };
   draw();
@@ -629,7 +637,7 @@ function bindFoot(){
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-pal]').forEach(b => b.onclick = () => { aplicarPaleta(b.dataset.pal); $$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Paleta ' + b.textContent.trim()); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
-  pintarCuentaExtra(); pintarSeguridad();
+  pintarCuentaExtra(); pintarSeguridad().then(pintarSeguridadExtra);
   const r = $('#rst'); if (r) r.onclick = run(async () => { await API.reset(); S.seen.clear(); await refreshUser(); go('inicio'); toast('Datos demo reiniciados'); });
 }
 
@@ -677,7 +685,7 @@ async function pintarReservasYSolicitudes(soyProv){
   box.querySelectorAll('[data-vern]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.vern; (S.cotSeg = 'pedi', go('cotizaciones')); });
   box.querySelectorAll('[data-cot]').forEach(b => b.onclick = run(async () => { const id = await API.chatForNeed(b.dataset.cot); await abrirChat(id); formCotizacion(id, () => abrirChat(id)); }));
   const nv = $('#nueva'); if (nv) nv.onclick = () => publicarNecesidad();
-  if (soyProv) pintarProvExtra();
+  if (soyProv) pintarProvExtra().then(pintarResenas);
 }
 function trusted(v){ try { if (v) localStorage.setItem('saveday.trusted', JSON.stringify(v)); return JSON.parse(localStorage.getItem('saveday.trusted')) || {}; } catch (e) { return v || {}; } }
 
@@ -1450,7 +1458,8 @@ function publicarNecesidad(pre = {}){
       ${d.when === 'fecha' ? `<div class="field"><input type="date" id="nfe" min="${new Date().toISOString().slice(0,10)}" value="${d.date}"></div>` : ''}
       <span class="lbl">¿A qué hora? <span class="note">(cualquier hora del día)</span></span>
       <div class="horas24">${GRUPOS.map(([g, hs]) => `<div class="hgrp"><span>${g}</span><div class="hgrid">${hs.map(h => { const pasada = d.when === 'hoy' && h < new Date().getHours(); return `<button class="chip hchip" data-wh="${h}" aria-pressed="${d.hora===h}" ${pasada?'disabled':''}>${horaTxt(h)}</button>`; }).join('')}</div></div>`).join('')}
-        <button class="chip" data-wh="" aria-pressed="${d.hora==null}">Cualquier hora</button></div>
+        <button class="chip" data-wh="" aria-pressed="${d.hora==null && !d.horaExacta}">Cualquier hora</button>
+        <div class="horaexacta"><label for="nhx">${I('clock')} ¿Otra hora? Escríbela</label><input type="time" id="nhx" step="300" value="${esc(d.horaExacta||'')}" aria-label="Hora exacta"></div></div>
       <div class="dispo" id="ndispo"></div>
       <span class="lbl">¿Dónde? <span class="note">(tu ubicación exacta)</span></span>
       <div class="ubi ${['gps','pin','busqueda'].includes(d.origen)?'ok':''}" id="nubi">${I('pin')}${ubiTxt(d)}<button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
@@ -1470,7 +1479,10 @@ function publicarNecesidad(pre = {}){
     $$('[data-ws]').forEach(b => b.onclick = () => { d.sub = b.dataset.ws; paso = 2; dibujar(); });
     $$('[data-paso]').forEach(b => b.onclick = () => { guardar(); paso = +b.dataset.paso; dibujar(); });
     $$('[data-ww]').forEach(b => b.onclick = () => { guardar(); d.when = b.dataset.ww; dibujar(); });
-    $$('[data-wh]').forEach(b => b.onclick = () => { d.hora = b.dataset.wh === '' ? null : +b.dataset.wh; d.slot = d.hora == null ? 'Cualquier hora' : horaTxt(d.hora); $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); pintarDispo(d); });
+    $$('[data-wh]').forEach(b => b.onclick = () => { d.hora = b.dataset.wh === '' ? null : +b.dataset.wh; d.horaExacta = ''; const hx = $('#nhx'); if (hx) hx.value = ''; d.slot = d.hora == null ? 'Cualquier hora' : horaTxt(d.hora); $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); pintarDispo(d); });
+    { const hx = $('#nhx'); if (hx) hx.onchange = () => { const v = hx.value; if (!/^\d{2}:\d{2}$/.test(v)) return; const h = +v.slice(0, 2);
+        if (d.when === 'hoy' && (h * 60 + +v.slice(3)) < new Date().getHours() * 60 + new Date().getMinutes()) { hx.value = ''; return toast('Esa hora ya pasó hoy'); }
+        d.horaExacta = v; d.hora = h; d.slot = horaTxtMin(v); $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x.dataset.wh === '' ? 'false' : String(+x.dataset.wh === h))); pintarDispo(d); }; }
     $$('[data-wbv]').forEach(b => b.onclick = () => { d.budgetAmt = b.dataset.wbv; const i = $('#nbu'); if (i) i.value = d.budgetAmt; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     { const i = $('#nbu'); if (i) i.oninput = () => { d.budgetAmt = i.value; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.wbv === i.value || (!i.value && x.dataset.wbv === ''))); }; }
     if (paso === 3) { pintarDispo(d); mapaPedido(d);
@@ -1491,7 +1503,7 @@ function publicarNecesidad(pre = {}){
       const amt = Math.round(+d.budgetAmt || 0); if (d.budgetAmt && !(amt > 0)) return toast('Escribe un presupuesto válido o elige "A convenir"');
       const cuando = d.when === 'fecha' ? fechaLarga(d.date) : d.when === 'manana' ? 'Mañana, ' + fechaLarga(diaISO(1)) : WHEN.find(w => w[0] === d.when)[1];
       const fechaN = d.when === 'hoy' ? diaISO(0) : d.when === 'manana' ? diaISO(1) : d.date || null;
-      const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: amt ? 'S/ ' + amt : 'A convenir', budgetAmt: amt || null, when: cuando, date: fechaN, slot: d.slot, hora: d.hora,
+      const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: amt ? 'S/ ' + amt : 'A convenir', budgetAmt: amt || null, when: cuando, date: fechaN, slot: d.slot, hora: d.hora, horaExacta: d.horaExacta || null,
         urgent: d.when === 'hoy', whenKey: d.when, dist: (distGuardado(d.dist), d.dist), lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
       close(); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
     });
@@ -1686,7 +1698,7 @@ async function drawMePiden(){
             <br><span class="note">${esc(n.sub)} · hace ${esc(n.when2)}</span></div></header>
           <p>${esc(n.desc)}</p>
           ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto de la solicitud"></button>`).join('')}</div>` : ''}
-          <div class="linfo"><span>${I('pin')} ${esc(n.dist)}${n.km!=null?(n.km < 1 ? ' · en tu zona' : ` · a ${n.km} km de ti`):''}</span><span>${I('cal')} ${esc(n.when)}${n.slot&&n.slot!=='Cualquier hora'?' · '+esc(n.slot):''}</span><span>${I('key')} Presupuesto: ${esc(n.budget||'A convenir')}</span></div>
+          <div class="linfo"><span>${I('pin')} ${esc(n.dist)}${n.km!=null?(n.km < 1 ? ' · en tu zona' : ` · a ${n.km} km de ti`):''}</span><span>${I('cal')} ${esc(n.when)}${n.horaExacta ? ' · ' + esc(horaTxtMin(n.horaExacta)) : n.slot&&n.slot!=='Cualquier hora'?' · '+esc(n.slot):''}</span><span>${I('key')} Presupuesto: ${esc(n.budget||'A convenir')}</span></div>
           ${pu === true ? `<div class="qbadges"><span class="pill ok">${I('check')} Está dentro de tu horario</span></div>` : pu === false ? `<div class="qbadges"><span class="pill bad">Fuera de tu horario: confirma si puedes</span></div>` : ''}
           ${!q ? `<div class="cupo"><div class="cupobar"><i style="width:${Math.min(100, n.quotesCount / n.maxQuotes * 100)}%"></i></div><span>${n.quotesCount} de ${n.maxQuotes} cotizaciones · ${cupo ? `quedan ${cupo}` : 'completa'}</span></div>` : ''}
           <div class="qslot" id="qs-${n.id}"></div>
@@ -1706,13 +1718,14 @@ async function drawMePiden(){
     $$('[data-npcot]').forEach(b => b.onclick = () => { clearInterval(provPoll); const n = lista.find(x => x.id === b.dataset.npcot); const box = $('#qs-' + n.id); b.closest('.lact').remove();
       box.innerHTML = `<div class="qform inline"><div class="row"><div class="field"><label for="qa-${n.id}">Monto (S/)</label><input id="qa-${n.id}" type="number" min="1" step="0.5" inputmode="decimal" placeholder="${n.budgetAmt ? 'Pide ' + n.budgetAmt : ''}"></div>
         <div class="field"><label for="qw-${n.id}">Puedo ir</label><select id="qw-${n.id}">${[n.hora != null ? `${n.when.split(',')[0]} a las ${horaTxt(n.hora)}` : null, 'Hoy', 'Mañana', 'Esta semana', 'A coordinar'].filter(Boolean).map((o, k) => `<option ${k === 0 && n.hora != null || (n.hora == null && o === 'Mañana') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div></div>
+        <div class="field"><label for="qh-${n.id}">Hora en que puedes llegar</label><input id="qh-${n.id}" type="time" step="300" value="${n.horaExacta || (n.hora != null ? String(n.hora).padStart(2, '0') + ':00' : '')}"></div>
         <div class="field"><label for="qd-${n.id}">Qué incluye</label><input id="qd-${n.id}" maxlength="180" placeholder="Materiales, horas, garantía…"></div>
         <div class="row"><button class="btn line sm" id="qx-${n.id}">Cancelar</button><button class="btn sm aji" id="qok-${n.id}">${I('send')} Enviar cotización</button></div>
         <span class="note">No incluyas teléfonos ni redes: todo se coordina por el chat de SaveDay.</span></div>`;
       $('#qa-' + n.id).focus();
       $('#qx-' + n.id).onclick = () => { pintar(); provPoll = setInterval(pintar, 4000); };
       $('#qok-' + n.id).onclick = run(async () => { const a = +$('#qa-' + n.id).value; if (!(a > 0)) return toast('Escribe un monto');
-        const det = protegerTexto([$('#qd-' + n.id).value.trim(), 'Puedo ir: ' + $('#qw-' + n.id).value.toLowerCase()].filter(Boolean).join('. ')).texto;
+        const qh = ($('#qh-' + n.id) || {}).value; const det = protegerTexto([$('#qd-' + n.id).value.trim(), 'Puedo ir: ' + $('#qw-' + n.id).value.toLowerCase() + (qh ? ', llego a las ' + horaTxtMin(qh) : '')].filter(Boolean).join('. ')).texto;
         if ((S.wallet || {}).saldo < comision(a)) return faltaSaldo(`Para cotizar ${soles(a)} necesitas al menos ${soles(comision(a))} de saldo: es el 7% que se retiene si el cliente te elige.`);
         await API.quoteNeed(n.id, { amount: a, detail: det }); toast('¡Cotización enviada! Te avisamos si te eligen.'); S.mpSub = 'enviadas'; S.cotSeg = 'enviadas'; await contarPanel(); pintar(); provPoll = setInterval(pintar, 4000); });
     });
@@ -1934,20 +1947,33 @@ function seguimiento(b, tr){
     <div class="track-tx">${llego ? `<b>${b.iAmProvider ? 'Llegaste' : 'Ya llegó'}</b><span>Cuando terminen, marquen "Trabajo terminado".</span>`
       : `<b>${b.iAmProvider ? 'Vas en camino' : 'En camino'}${tr.eta != null ? ` · llega en ~${tr.eta} min` : ''}</b><span>${tr.km ? `${tr.km} km de distancia` : 'Ubicación en vivo'}${b.iAmProvider ? ' · el cliente ve tu avance' : ''}</span>`}</div></div>`;
 }
-const CLAIM_TXT = { no_vino: 'No vino', llego_tarde: 'Llegó muy tarde', trabajo_incompleto: 'Trabajo incompleto o mal hecho', cobro_distinto: 'Cobró distinto a lo acordado', trato: 'Mal trato', otro: 'Otro problema' };
+const CLAIM_TXT = { no_vino: 'No vino', llego_tarde: 'Llegó muy tarde', trabajo_incompleto: 'Trabajo incompleto o mal hecho', cobro_distinto: 'Cobró distinto a lo acordado', dano: 'Daño a mi casa o mis cosas', pago_fuera: 'Pidió pagar fuera de la app',
+  seguridad: 'Me sentí inseguro o hubo acoso', cliente_ausente: 'El cliente no estaba', no_pago: 'No me pagó', cancelo_tarde: 'Canceló a último momento', trato: 'Mal trato', otro: 'Otro problema' };
+const CLAIM_SEV = { seguridad: 'urgente', dano: 'alta', no_pago: 'alta', pago_fuera: 'alta' };
+const SEV_TXT = { urgente: ['bad', 'Urgente · 2 h'], alta: ['warn', 'Alta · 24 h'], normal: ['', 'Normal · 48 h'] };
 const EST_HIST = { pendiente: 'Cita solicitada', confirmada: 'Cita confirmada', en_camino: 'Salió en camino', llego: 'Llegó al lugar', terminada: 'Trabajo terminado', cancelada: 'Cita cancelada', rechazada: 'No pudo atender', posicion: 'Ubicación actualizada' };
 function abrirReclamo(b, despues){
-  const M = b.iAmProvider ? ['trato','cobro_distinto','otro'] : ['no_vino','llego_tarde','trabajo_incompleto','cobro_distinto','trato','otro'];
-  let mot = M[0];
-  openModal(`<div class="pad"><h2>${b.iAmProvider ? 'Reportar un problema' : 'Reportar un problema con la cita'}</h2><p class="note">${esc(fechaLarga(b.date))} · ${esc(b.slot)} con ${esc(b.other.name)}. El equipo de SaveDay lo revisa y, mientras tanto, la comisión queda congelada (no se cobra ni se cierra sola).</p>
-    <div class="chips wrap">${M.map(m => `<button class="chip" data-mr="${m}" aria-pressed="${m===mot}">${CLAIM_TXT[m]}</button>`).join('')}</div>
-    <div class="field"><label for="rdet">Cuéntanos qué pasó</label><textarea id="rdet" rows="3" maxlength="400" placeholder="Hora a la que debía llegar, qué pasó, si se comunicaron por el chat…"></textarea></div>
-    <div class="wz-res">${I('shield')}<span>Revisamos el chat y el historial de la cita. Si se resuelve a favor del cliente, la cita se cancela y no se cobra la comisión.</span></div>
-    <div class="wz-foot"><button class="btn line" id="rno">Volver</button><button class="btn aji" id="rsi">Enviar reclamo</button></div></div>`);
-  $$('[data-mr]').forEach(x => x.onclick = () => { mot = x.dataset.mr; $$('[data-mr]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
-  $('#rno').onclick = close;
-  $('#rsi').onclick = run(async () => { const det = $('#rdet').value.trim(); if (det.length < 5) return toast('Cuéntanos un poco qué pasó');
-    await API.openClaim(b.id, mot, det); close(); toast('Reclamo enviado. Te avisaremos cuando lo revisemos.'); despues && despues(); });
+  const M = b.iAmProvider ? ['cliente_ausente','no_pago','cancelo_tarde','seguridad','trato','otro'] : ['no_vino','llego_tarde','trabajo_incompleto','cobro_distinto','dano','pago_fuera','seguridad','trato','otro'];
+  let mot = M[0]; const fotos = [];
+  const draw = () => {
+    const sev = CLAIM_SEV[mot] || 'normal';
+    openModal(`<div class="pad"><h2>Reportar un problema</h2><p class="note">${esc(fechaLarga(b.date))} · ${esc(b.slot)} con ${esc(b.other.name)}. Mientras lo revisamos, la comisión queda congelada.</p>
+      <span class="lbl">¿Qué pasó?</span><div class="chips wrap">${M.map(m => `<button class="chip" data-mr="${m}" aria-pressed="${m===mot}">${CLAIM_TXT[m]}</button>`).join('')}</div>
+      ${mot === 'seguridad' ? `<div class="alert bad">${I('sos')}<span><b>Si estás en peligro, llama al 105 (Policía).</b> Atendemos este reclamo primero, en menos de 2 horas.</span></div>` : `<p class="note">Lo revisamos en menos de ${SEV_TXT[sev][1].split('· ')[1]}.</p>`}
+      <div class="field"><label for="rdet">Cuéntanos qué pasó</label><textarea id="rdet" rows="3" maxlength="600" placeholder="Hora, qué pasó, si se comunicaron por el chat…"></textarea></div>
+      <span class="lbl">Fotos de evidencia <span class="note">(opcional, hasta 3)</span></span>
+      <div class="wz-fotos">${fotos.map((f,i)=>`<span class="wz-foto"><img src="${f}" alt=""><button data-qf="${i}" aria-label="Quitar foto">${I('x')}</button></span>`).join('')}${fotos.length < 3 ? `<label class="wz-add">${I('img')}<span>Agregar</span><input type="file" id="rfo" accept="image/*" multiple hidden></label>` : ''}</div>
+      <div class="wz-res">${I('shield')}<span>Revisamos el chat, el historial y las fotos. Puede resolverse a favor de una parte, con un monto ajustado, y con advertencia o suspensión para quien incumplió.</span></div>
+      <div class="wz-foot"><button class="btn line" id="rno">Volver</button><button class="btn aji" id="rsi">Enviar reclamo</button></div></div>`);
+    const det = $('#rdet'); det.value = S._rdet || ''; det.oninput = () => { S._rdet = det.value; };
+    $$('[data-mr]').forEach(x => x.onclick = () => { mot = x.dataset.mr; draw(); });
+    $$('[data-qf]').forEach(x => x.onclick = () => { fotos.splice(+x.dataset.qf, 1); draw(); });
+    const fi = $('#rfo'); if (fi) fi.onchange = run(async e => { for (const f of [...e.target.files].slice(0, 3 - fotos.length)) if (/^image\//.test(f.type)) fotos.push(await achicarFoto(f, 1024, .72)); draw(); });
+    $('#rno').onclick = () => { S._rdet = ''; close(); };
+    $('#rsi').onclick = run(async () => { const t = $('#rdet').value.trim(); if (t.length < 5) return toast('Cuéntanos un poco qué pasó');
+      await API.openClaim(b.id, mot, t, fotos); S._rdet = ''; close(); toast(mot === 'seguridad' ? 'Reclamo urgente enviado. Te contactamos en menos de 2 horas.' : 'Reclamo enviado. Te avisaremos cuando lo revisemos.'); despues && despues(); });
+  };
+  S._rdet = ''; draw();
 }
 function bindCitas(bks, repintar){
   $$('[data-hist]').forEach(d => d.addEventListener('toggle', async () => { (S.histOpen ||= new Set())[d.open ? 'add' : 'delete'](d.dataset.hist); if (!d.open || d.dataset.ok) return; d.dataset.ok = 1;
@@ -2153,7 +2179,8 @@ $('#home').onclick = () => { S.cat = S.sub = S.filter = null; S.q = S.dist = '';
 $('#wallet').onclick = () => go('planes');
 window.addEventListener('saveday:auth', () => refreshUser());
 (() => { const q = new URLSearchParams(location.search).get('paleta'); if (q && PALETAS.some(p => p[0] === q)) aplicarPaleta(q); else document.documentElement.dataset.palette = paletaActual(); })();
-(async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); render(); })();
+(async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); render(); recordar(); setInterval(recordar, 60e3); })();
+async function recordar(){ if (!S.user || !API.runReminders || API.mode !== 'demo') return; try { const n = await API.runReminders(); if (n) renderNav(); } catch (e) {} }
 // Botón de tema en la barra superior
 (() => { const b = document.getElementById('themeBtn'); if (!b) return; aplicarTema(temaActual()); b.onclick = () => { const r = document.documentElement; const oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); aplicarTema(oscuro ? 'claro' : 'oscuro'); }; })();
 
@@ -2251,7 +2278,7 @@ async function verTicket(id){
 // ---------- Panel de control del equipo ----------
 async function panelControl(){
   const tab = S.admTab || 'resumen';
-  const TABS = [['resumen', 'chart', 'Resumen'], ['reclamos', 'shield', 'Reclamos'], ['tickets', 'chat', 'Tickets'], ['usuarios', 'users', 'Usuarios'], ['alertas', 'flag', 'Alertas'], ['revision', 'idcard', 'Pagos e identidades'], ['correos', 'send', 'Correos']];
+  const TABS = [['resumen', 'chart', 'Resumen'], ['rendimiento', 'pulse', 'Día, semana, mes'], ['reclamos', 'shield', 'Reclamos'], ['empresas', 'idcard', 'Empresas'], ['tickets', 'chat', 'Tickets'], ['usuarios', 'users', 'Usuarios'], ['alertas', 'flag', 'Alertas'], ['revision', 'idcard', 'Pagos e identidades'], ['correos', 'send', 'Correos']];
   const barra = () => `<div class="admtabs" role="tablist">${TABS.map(([k, ic, n]) => `<button role="tab" data-adm="${k}" aria-selected="${k === tab}">${I(ic)} ${n}</button>`).join('')}</div>`;
   const bindBarra = () => $$('[data-adm]').forEach(b => b.onclick = () => { S.admTab = b.dataset.adm; render(); });
   if (tab === 'revision') { await panelRevision(); const pg = $('#app .page'); pg.insertAdjacentHTML('afterbegin', `<h1>Panel de control</h1>${barra()}`); bindBarra(); return; }
@@ -2265,7 +2292,9 @@ async function panelControl(){
         ${o.ticketsAbiertos ? `<button class="row-item" data-kgo="tickets"><span class="ic-round">${I('chat')}</span><div class="info"><b>${o.ticketsAbiertos} ticket(s) abiertos</b><br><span class="note">Meta: responder en menos de 24 horas hábiles.</span></div></button>` : ''}
         ${al.map(a => `<button class="row-item" data-kgo="alertas"><span class="ic-round">${I('flag')}</span><div class="info"><b>${esc(ALERTA_TXT[a.tipo] || a.tipo)}</b><br><span class="note">${esc(a.texto)}</span></div></button>`).join('')}</div>` : '<div class="empty">Todo en orden.</div>'}`);
     $$('[data-kgo]').forEach(b => b.onclick = () => { S.admTab = b.dataset.kgo; render(); }); return; }
-  if (tab === 'reclamos') { base('<div id="reclamosAdmin"></div>'); return pintarReclamosAdmin(); }
+  if (tab === 'reclamos') { base('<div id="reclamosAdmin"></div>'); return pintarReclamosAdmin2(); }
+  if (tab === 'rendimiento') { base('<div id="rendBox"></div>'); return pintarRendimiento(); }
+  if (tab === 'empresas') { base('<div id="empBox"></div>'); return pintarEmpresasAdmin(); }
   if (tab === 'tickets') { const L = await API.allTickets(); const f = S.tkFiltro || 'abiertos'; const V = L.filter(t => f === 'todos' || (f === 'abiertos' ? ['abierto', 'en_proceso'].includes(t.estado) : t.estado === f));
     base(`<div class="chips">${[['abiertos', 'Abiertos'], ['resuelto', 'Resueltos'], ['cerrado', 'Cerrados'], ['todos', 'Todos']].map(([k, n]) => `<button class="chip" data-tkf="${k}" aria-pressed="${k === f}">${n}</button>`).join('')}</div>
       ${V.length ? `<div class="list">${V.sort((a, b) => (b.prioridad === 'alta') - (a.prioridad === 'alta') || b.upd - a.upd).map(t => `<button class="row-item" data-tk="${t.id}"><span class="ic-round">${I('chat')}</span><div class="info"><b>#${t.numero} · ${esc(t.asunto)}</b> ${t.prioridad === 'alta' ? '<span class="pill bad">Alta</span>' : ''}<br><span class="note">${esc(t.usuario)} · ${esc(TIPO_TK[t.tipo] || t.tipo)} · ${esc((t.ultimo || {}).equipo ? 'Esperando al usuario' : 'Esperando al equipo')}</span></div><span class="pill ${EST_TK[t.estado][0]}">${EST_TK[t.estado][1]}</span></button>`).join('')}</div>` : '<div class="empty">No hay tickets aquí.</div>'}`);
@@ -2299,4 +2328,118 @@ async function buscarDireccion(q){
 
 window.addEventListener('saveday:recovery', () => nuevaClave());
 
+
+// ===================== v15: hora escrita, empresas, avisos, reseñas, rendimiento, reclamos v2 y seguridad =====================
+function horaTxtMin(v){ const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); if (!m) return v || ''; const h = +m[1], mi = m[2]; const t = h === 0 ? '12' : h > 12 ? String(h - 12) : String(h); return `${t}${mi !== '00' ? ':' + mi : ''} ${h < 12 ? 'am' : h === 12 && mi === '00' ? 'm' : 'pm'}`; }
+function rucValido(r){ r = String(r || ''); if (!/^(10|15|17|20)\d{9}$/.test(r)) return false; const W = [5,4,3,2,7,6,5,4,3,2]; let t = 0; for (let i = 0; i < 10; i++) t += +r[i] * W[i]; let d = 11 - (t % 11); if (d === 10) d = 0; if (d === 11) d = 1; return d === +r[10]; }
+// Verificación en dos pasos al entrar desde un equipo nuevo
+function pantallaEquipo(email){
+  $('#app').innerHTML = `<div class="auth"><span class="ic-round grande">${I('lock')}</span><h1 style="font-size:30px;margin:12px 0 6px">Confirma que eres tú</h1>
+    <p class="lead">Estás entrando desde un equipo nuevo. Te enviamos un código a <b>${esc(email)}</b>.</p>
+    <div class="panel"><div class="field"><label for="dcod">Código</label><input id="dcod" class="codigo-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+      <button class="btn big" id="dok">Entrar</button>${API.mode === 'demo' ? '<button class="link" id="dbox">Ver el correo (demo)</button>' : ''}
+      <p class="note">Si no fuiste tú, alguien conoce tu contraseña: cámbiala desde "¿Olvidaste tu contraseña?".</p><button class="link" id="dback">Volver</button></div></div>`;
+  const ok = run(async () => { await API.verifyDevice(email, $('#dcod').value); await refreshUser(); toast('Equipo confirmado'); loggedIn(); });
+  $('#dok').onclick = ok; const c = $('#dcod'); c.oninput = () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) ok(); }; c.focus();
+  const b = $('#dbox'); if (b) b.onclick = () => misCorreos(email); $('#dback').onclick = () => login('in');
+}
+async function pintarSeguridadExtra(){
+  const L = $('#seguridad .seglist'); if (!L || !S.user) return; const u = S.user;
+  const [emp, devs, pr] = await Promise.all([u.tipo === 'empresa' && API.myCompany ? API.myCompany().catch(() => null) : null, API.myDevices ? API.myDevices().catch(() => []) : [], API.prefs ? API.prefs().catch(() => null) : null]);
+  const EST = { sin_documentos: ['warn', 'Falta subir documentos'], pendiente: ['', 'En revisión'], aprobada: ['ok', 'Empresa verificada'], rechazada: ['bad', 'Rechazada: revisa la nota'] };
+  L.insertAdjacentHTML('beforeend', `${emp ? `<div class="segitem ${emp.estado === 'aprobada' ? 'ok' : 'warn'}">${I('idcard')}<div><b>${esc(emp.razon)}</b><span>RUC ${esc(emp.ruc)} · ${EST[emp.estado][1]}${emp.nota ? ' · ' + esc(emp.nota) : ''}</span></div>${emp.estado === 'aprobada' ? '' : `<button class="btn sm aji" id="sgemp">${emp.estado === 'pendiente' ? 'Ver' : 'Subir documentos'}</button>`}</div>` : ''}
+    <div class="segitem">${I('phone')}<div><b>Equipos con tu cuenta</b><span>${devs.length} ${devs.length === 1 ? 'equipo' : 'equipos'} · un equipo nuevo pide un código por correo</span></div><button class="btn sm line" id="sgdev">Cerrar en todos</button></div>
+    ${pr ? `<div class="segitem">${I('bell')}<div><b>Avisos por correo</b><span>${Object.entries({ cotizaciones: 'Cotizaciones', citas: 'Citas', recordatorios: 'Recordatorios', novedades: 'Novedades' }).filter(([k]) => pr[k]).map(([, v]) => v).join(', ') || 'Solo los de seguridad'}</span></div><button class="btn sm line" id="sgpr">Elegir</button></div>` : ''}
+    <div class="segitem">${I('doc')}<div><b>Mis datos</b><span>Descarga todo lo que guardamos de ti (Ley 29733)</span></div><button class="btn sm line" id="sgexp">Descargar</button></div>
+    <div class="segitem warn">${I('trash')}<div><b>Eliminar mi cuenta</b><span>Se borran tus datos personales; no se puede deshacer</span></div><button class="btn sm ghost danger" id="sgdel">Eliminar</button></div>`);
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
+  on('sgemp', () => subirEmpresa(emp));
+  on('sgdev', run(async () => { if (!await confirmar('Se cerrará tu sesión en todos los equipos, incluido este. En un equipo nuevo te pediremos un código.', 'Cerrar en todos')) return; await API.signOutAll(); await refreshUser(); go('inicio'); toast('Sesión cerrada en todos tus equipos'); }));
+  on('sgpr', () => { openModal(`<div class="pad"><h2>Avisos por correo</h2><p class="note">Los de seguridad (códigos, contraseña, tickets, reclamos) siempre llegan.</p>
+      ${Object.entries({ cotizaciones: 'Cotizaciones nuevas y solicitudes que puedes cotizar', citas: 'Cambios en tus citas', recordatorios: 'Recordatorios (cotizaciones por elegir, cita de mañana)', novedades: 'Novedades y promociones de SaveDay' }).map(([k, v]) => `<label class="check"><input type="checkbox" data-pf="${k}" ${pr[k] ? 'checked' : ''}> <span>${v}</span></label>`).join('')}
+      <button class="btn big aji" id="pfok">Guardar</button></div>`);
+    $('#pfok').onclick = run(async () => { const n = {}; $$('[data-pf]').forEach(c => { n[c.dataset.pf] = c.checked; }); await API.setPrefs(n); close(); toast('Preferencias guardadas'); render(); }); });
+  on('sgexp', run(async () => { const d = await API.exportMyData(); const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'mis-datos-saveday.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5e3); toast('Descargamos tus datos'); }));
+  on('sgdel', () => { openModal(`<div class="pad"><h2>Eliminar mi cuenta</h2><p>Se borrarán tu nombre, correo, fotos y anuncios. Guardamos solo lo que la ley exige sobre citas y pagos, sin tus datos personales. <b>No se puede deshacer.</b></p>
+      <div class="field"><label for="delc">Escribe ELIMINAR para confirmar</label><input id="delc" autocomplete="off"></div><div class="wz-foot"><button class="btn line" id="delno">Cancelar</button><button class="btn danger" id="delok">Eliminar mi cuenta</button></div></div>`);
+    $('#delno').onclick = close; $('#delok').onclick = run(async () => { await API.deleteAccount($('#delc').value); close(); await refreshUser(); go('inicio'); toast('Eliminamos tu cuenta'); }); });
+}
+function subirEmpresa(emp){
+  const F = {};
+  openModal(`<div class="pad"><h2>Verifica tu empresa</h2><p class="note">${esc(emp.razon)} · RUC ${esc(emp.ruc)}. Revisamos en SUNAT que esté <b>activa y habida</b> y que el representante tenga poder vigente.</p>
+    <ol class="pasosv"><li><b>Ficha RUC</b> (PDF o foto) descargada de SUNAT</li><li><b>Vigencia de poder</b> de SUNARP con menos de 30 días</li><li>El representante pasa la verificación de identidad (DNI y selfie)</li></ol>
+    <div class="field"><label for="ef1">Ficha RUC</label><input type="file" id="ef1" accept="image/*,application/pdf"></div>
+    <div class="field"><label for="ef2">Vigencia de poder</label><input type="file" id="ef2" accept="image/*,application/pdf"></div>
+    <div class="field"><label for="erub">Actividad principal</label><input id="erub" maxlength="80" placeholder="Ej.: Servicios de limpieza y mantenimiento"></div>
+    <button class="btn big aji" id="eok" ${emp.estado === 'pendiente' ? 'disabled' : ''}>${emp.estado === 'pendiente' ? 'Ya enviaste: estamos revisando' : 'Enviar para revisión'}</button></div>`);
+  ['ef1', 'ef2'].forEach(k => $('#' + k).onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 5e6) return toast('El archivo pesa más de 5 MB'); F[k] = /^image\//.test(f.type) ? await achicarFoto(f, 1400, .8) : await readFile(f); }));
+  $('#eok').onclick = run(async () => { if (!F.ef1 || !F.ef2) return toast('Sube los dos documentos'); await API.submitCompany({ ficha: F.ef1, poder: F.ef2, rubro: $('#erub').value.trim() }); close(); toast('Enviado. Te avisamos por correo en menos de 48 horas.'); render(); });
+}
+async function pintarResenas(){
+  const box = $('#provExtra'); if (!box || !API.myReviews) return; const L = await API.myReviews().catch(() => []);
+  box.insertAdjacentHTML('beforeend', `<div class="section-h"><h2>${I('star')} Reseñas que recibiste</h2><small>Responder con amabilidad mejora tu ranking</small></div>
+    ${L.length ? `<div class="list">${L.slice(0, 10).map(r => `<div class="row-item rev-item"><div class="info"><b>${esc(r.author)}</b> · ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)} <span class="note">${esc(r.date)}</span>${r.comment ? `<br>${esc(r.comment)}` : ''}
+      ${r.respuesta ? `<div class="resp"><b>Tu respuesta</b>${esc(r.respuesta.texto)}</div>` : `<div class="row" style="margin-top:6px"><input data-rrin="${r.id}" maxlength="300" placeholder="Responder públicamente…" aria-label="Respuesta"><button class="btn sm line" data-rr="${r.id}">Responder</button></div>`}</div></div>`).join('')}</div>` : '<p class="note">Aún no tienes reseñas. Llegan cuando terminas trabajos.</p>'}`);
+  $$('[data-rr]').forEach(b => b.onclick = run(async () => { const t = $(`[data-rrin="${b.dataset.rr}"]`).value; await API.replyReview(b.dataset.rr, t); toast('Respuesta publicada'); render(); }));
+}
+async function pintarReclamosAdmin2(){
+  const box = $('#reclamosAdmin'); if (!box) return; const L = await API.claims().catch(() => []); const f = S.recFiltro || 'abiertos';
+  const V = L.filter(r => f === 'todos' || (f === 'abiertos' ? r.estado === 'abierto' : r.estado !== 'abierto')).sort((a, b) => (a.estado === 'abierto') === (b.estado === 'abierto') ? ({ urgente: 0, alta: 1, normal: 2 }[a.prioridad] - { urgente: 0, alta: 1, normal: 2 }[b.prioridad]) || a.vence - b.vence : (a.estado === 'abierto' ? -1 : 1));
+  const tipos = {}; L.forEach(r => { tipos[r.motivo] = (tipos[r.motivo] || 0) + 1; });
+  const EST = { abierto: ['warn', 'Abierto'], a_favor_cliente: ['bad', 'A favor del cliente'], a_favor_proveedor: ['ok', 'A favor del proveedor'], parcial: ['', 'Monto ajustado'] };
+  const plazo = r => { const h = Math.round((r.vence - Date.now()) / 36e5); return h >= 0 ? `vence en ${h} h` : `<b class="bad-t">vencido hace ${-h} h</b>`; };
+  box.innerHTML = `<div class="chips">${[['abiertos', 'Abiertos'], ['resueltos', 'Resueltos'], ['todos', 'Todos']].map(([k, n]) => `<button class="chip" data-rf="${k}" aria-pressed="${k === f}">${n}</button>`).join('')}</div>
+    <p class="note">Por tipo: ${Object.entries(tipos).map(([k, n]) => `${esc(CLAIM_TXT[k] || k)} (${n})`).join(' · ') || 'sin reclamos'}</p>
+    ${V.length ? `<div class="list">${V.map(r => `<article class="panel recl"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>${esc(CLAIM_TXT[r.motivo] || r.motivo)}</b> <span class="pill ${SEV_TXT[r.prioridad][0]}">${SEV_TXT[r.prioridad][1]}</span> <span class="pill ${EST[r.estado][0]}">${EST[r.estado][1]}</span>
+        <br><span class="note">Abrió ${esc(r.autor)} (${esc(r.rol)}) · ${esc(r.cita.sub || '')} · ${esc(r.cita.cliente || '')} con ${esc(r.cita.proveedor || '')} · ${esc(r.cita.fecha || '')} ${esc(r.cita.slot || '')} · ${soles(r.cita.total || 0)}${r.estado === 'abierto' ? ' · ' + plazo(r) : ''}</span></div>
+        ${r.chatId ? `<button class="btn sm line" data-rchat="${r.chatId}">${I('chat')} Ver chat</button>` : ''}</div>
+      <p>${esc(r.detalle || '')}</p>${r.evidencias.length ? `<div class="nfotos">${r.evidencias.map(u => `<button class="zoom" data-zoom="${esc(u)}"><img src="${esc(u)}" alt="Evidencia"></button>`).join('')}</div>` : ''}
+      ${r.estado === 'abierto' ? `<div class="resolver" data-rid="${r.id}"><div class="row"><select data-rres aria-label="Resolución"><option value="cliente">A favor del cliente (se cancela, se devuelve la comisión)</option><option value="proveedor">A favor del proveedor (se cobra)</option><option value="parcial">Monto ajustado (se cobra sobre el nuevo monto)</option></select>
+          <input data-rmon type="number" min="1" step="1" placeholder="Nuevo monto S/" hidden aria-label="Monto ajustado"></div>
+        <div class="row"><select data-rsan aria-label="Sanción"><option value="ninguna">Sin sanción</option><option value="advertencia">Advertencia</option><option value="suspension">Suspender la cuenta</option></select><select data-rsa aria-label="A quién"><option value="proveedor">al proveedor</option><option value="cliente">al cliente</option></select></div>
+        <input data-rnot maxlength="200" placeholder="Nota para ambas partes (obligatoria)" aria-label="Nota"><button class="btn sm aji" data-rok>Resolver</button></div>`
+        : `<p class="note">Resolución: ${esc(r.nota || '')}${r.sancion ? ` · ${r.sancion.tipo} al ${r.sancion.a}` : ''}</p>`}</article>`).join('')}</div>` : '<div class="empty">No hay reclamos aquí.</div>'}`;
+  $$('[data-rf]').forEach(b => b.onclick = () => { S.recFiltro = b.dataset.rf; pintarReclamosAdmin2(); });
+  $$('[data-rchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.rchat)); $$('[data-zoom]').forEach(b => b.onclick = () => verFoto(b.dataset.zoom));
+  $$('.resolver').forEach(R => { const sel = R.querySelector('[data-rres]'), mon = R.querySelector('[data-rmon]'); sel.onchange = () => { mon.hidden = sel.value !== 'parcial'; };
+    R.querySelector('[data-rok]').onclick = run(async () => { const nota = R.querySelector('[data-rnot]').value.trim(); if (nota.length < 5) return toast('Escribe una nota para las partes');
+      const san = R.querySelector('[data-rsan]').value; if (san === 'suspension' && !await confirmar('¿Suspender la cuenta? No podrá publicar, escribir ni agendar.', 'Suspender')) return;
+      await API.resolveClaim(R.dataset.rid, sel.value, nota, { monto: mon.value, sancion: san, sancionA: R.querySelector('[data-rsa]').value }); toast('Reclamo resuelto y notificado'); pintarReclamosAdmin2(); }); });
+}
+async function pintarEmpresasAdmin(){
+  const box = $('#empBox'); if (!box) return; const L = await API.companies().catch(() => []);
+  const EST = { sin_documentos: ['', 'Sin documentos'], pendiente: ['warn', 'Por revisar'], aprobada: ['ok', 'Verificada'], rechazada: ['bad', 'Rechazada'] };
+  box.innerHTML = `<p class="note">Para aprobar: RUC válido (lo comprobamos solos), estado <b>activo y habido</b> en <a href="https://e-consultaruc.sunat.gob.pe/" target="_blank" rel="noopener">Consulta RUC de SUNAT</a>, vigencia de poder de SUNARP con menos de 30 días y representante con identidad verificada.</p>
+    ${L.length ? `<div class="list">${L.sort((a, b) => (b.estado === 'pendiente') - (a.estado === 'pendiente')).map(e => `<article class="panel"><div class="row" style="justify-content:space-between"><div><b>${esc(e.razon)}</b> <span class="pill ${EST[e.estado][0]}">${EST[e.estado][1]}</span><br><span class="note">RUC ${esc(e.ruc)} · ${e.rucOk ? '<span class="ok-t">dígito verificador correcto</span>' : '<span class="bad-t">RUC inválido</span>'} · representante ${esc(e.representante)} · ${esc(e.email || '')}${e.rubro ? ' · ' + esc(e.rubro) : ''}</span></div></div>
+      ${e.ficha || e.poder ? `<div class="nfotos">${[['Ficha RUC', e.ficha], ['Vigencia de poder', e.poder]].filter(x => x[1]).map(([t, u]) => /^data:application\/pdf/.test(u) ? `<a class="btn sm line" href="${u}" download="${t}.pdf">${I('doc')} ${t} (PDF)</a>` : `<button class="zoom" data-zoom="${esc(u)}" title="${t}"><img src="${esc(u)}" alt="${t}"></button>`).join('')}</div>` : ''}
+      ${e.estado === 'pendiente' ? `<div class="chk3"><label class="check"><input type="checkbox" data-ec> <span>Activa y habida en SUNAT</span></label><label class="check"><input type="checkbox" data-ec> <span>Poder vigente (menos de 30 días)</span></label><label class="check"><input type="checkbox" data-ec> <span>Representante verificado</span></label></div>
+        <div class="row"><input data-enot maxlength="200" placeholder="Nota (obligatoria si rechazas)"><button class="btn sm aji" data-eok="${e.id}" disabled>Aprobar</button><button class="btn sm line" data-eno="${e.id}">Rechazar</button></div>` : e.nota ? `<p class="note">Nota: ${esc(e.nota)}</p>` : ''}</article>`).join('')}</div>` : '<div class="empty">Aún no hay empresas registradas.</div>'}`;
+  $$('#empBox article').forEach(A => { const cks = A.querySelectorAll('[data-ec]'), ok = A.querySelector('[data-eok]'); if (!ok) return; const upd = () => ok.disabled = ![...cks].every(c => c.checked); cks.forEach(c => c.onchange = upd); });
+  $$('[data-zoom]').forEach(b => b.onclick = () => verFoto(b.dataset.zoom));
+  $$('[data-eok]').forEach(b => b.onclick = run(async () => { await API.reviewCompany(b.dataset.eok, true, b.closest('article').querySelector('[data-enot]').value.trim()); toast('Empresa verificada'); pintarEmpresasAdmin(); }));
+  $$('[data-eno]').forEach(b => b.onclick = run(async () => { const n = b.closest('article').querySelector('[data-enot]').value.trim(); if (n.length < 5) return toast('Escribe el motivo'); await API.reviewCompany(b.dataset.eno, false, n); toast('Empresa rechazada'); pintarEmpresasAdmin(); }));
+}
+async function pintarRendimiento(){
+  const box = $('#rendBox'); if (!box) return; const per = S.rendPer || 'semana'; const m = await API.adminMetrics(per); const a = m.actual, b = m.anterior;
+  const delta = (x, y) => { if (!y) return x ? '<small class="ok-t">nuevo</small>' : '<small>—</small>'; const d = Math.round(100 * (x - y) / y); return `<small class="${d >= 0 ? 'ok-t' : 'bad-t'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}% vs. anterior</small>`; };
+  const K = [['Solicitudes', a.solicitudes, b.solicitudes], ['Cotizaciones', a.cotizaciones, b.cotizaciones], ['Citas', a.citas, b.citas], ['Terminadas', a.terminadas, b.terminadas], ['Monto de servicios', soles(a.gmv), null, a.gmv, b.gmv], ['Comisiones', soles(a.comisiones), null, a.comisiones, b.comisiones],
+    ['Ticket promedio', soles(a.ticketProm), null, a.ticketProm, b.ticketProm], ['Conversión', a.conversion + '%', null, a.conversion, b.conversion], ['Canceladas', a.canceladas, b.canceladas], ['Usuarios nuevos', a.nuevos, b.nuevos], ['Reclamos', a.reclamos, b.reclamos], ['Tickets', a.tickets, b.tickets]];
+  const max = Math.max(1, ...m.serie.map(x => x.citas + x.solicitudes)); const W = 680, H = 160, bw = W / m.serie.length;
+  const etq = t => { const d = new Date(t); return per === 'hoy' ? d.getHours() + 'h' : per === 'anio' ? MESES[d.getMonth()].slice(0, 3) : d.getDate() + '/' + (d.getMonth() + 1); };
+  const cada = Math.ceil(m.serie.length / 12);
+  box.innerHTML = `<div class="chips">${[['hoy', 'Hoy'], ['semana', 'Últimos 7 días'], ['mes', 'Últimos 30 días'], ['anio', 'Últimos 12 meses']].map(([k, n]) => `<button class="chip" data-per="${k}" aria-pressed="${k === per}">${n}</button>`).join('')}
+      <button class="chip" id="csv">${I('doc')} Exportar citas (CSV)</button></div>
+    <div class="kpis admk">${K.map(([l, v, y, x2, y2]) => `<div class="kpi"><b>${v}</b><span>${l}</span>${delta(x2 ?? v, y2 ?? y)}</div>`).join('')}</div>
+    <div class="section-h"><h2>Actividad</h2><small><i class="lg lg1"></i> solicitudes <i class="lg lg2"></i> citas</small></div>
+    <div class="chartbox"><svg viewBox="0 0 ${W} ${H + 24}" role="img" aria-label="Solicitudes y citas por periodo">${m.serie.map((x, i) => { const h1 = x.solicitudes / max * H, h2 = x.citas / max * H; return `<g><rect x="${i * bw + 2}" y="${H - h1 - h2}" width="${Math.max(2, bw - 4)}" height="${h1}" class="bar1"><title>${etq(x.t)}: ${x.solicitudes} solicitudes</title></rect><rect x="${i * bw + 2}" y="${H - h2}" width="${Math.max(2, bw - 4)}" height="${h2}" class="bar2"><title>${etq(x.t)}: ${x.citas} citas</title></rect>${i % cada === 0 ? `<text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle" class="ax">${etq(x.t)}</text>` : ''}</g>`; }).join('')}<line x1="0" x2="${W}" y1="${H}" y2="${H}" class="axl"/></svg></div>
+    <div class="two"><div class="panel"><b>Embudo</b>${a.embudo.map(([l, n]) => `<div class="fun"><span>${l}</span><i style="width:${a.embudo[0][1] ? Math.max(4, Math.round(n / a.embudo[0][1] * 100)) : 4}%"></i><b>${n}</b></div>`).join('')}</div>
+      <div class="panel"><b>Categorías con más movimiento</b>${m.topCats.map(([k, n]) => `<div class="fun"><span>${esc((catOf(k) || {}).name || k)}</span><i style="width:${Math.round(n / m.topCats[0][1] * 100)}%"></i><b>${n}</b></div>`).join('') || '<p class="note">Sin datos</p>'}</div></div>
+    <div class="two"><div class="panel"><b>Distritos</b>${m.topDist.map(([k, n]) => `<div class="fun"><span>${esc(k)}</span><i style="width:${Math.round(n / m.topDist[0][1] * 100)}%"></i><b>${n}</b></div>`).join('') || '<p class="note">Sin datos</p>'}</div>
+      <div class="panel"><b>Reclamos por tipo</b>${Object.entries(m.reclamosPorTipo).map(([k, n]) => `<div class="fun"><span>${esc(CLAIM_TXT[k] || k)}</span><b>${n}</b></div>`).join('') || '<p class="note">Sin reclamos en el periodo</p>'}</div></div>`;
+  $$('[data-per]').forEach(x => x.onclick = () => { S.rendPer = x.dataset.per; pintarRendimiento(); });
+  $('#csv').onclick = () => { const L = m.citasCsv; if (!L.length) return toast('No hay citas en este periodo'); const cols = Object.keys(L[0]);
+    const csv = '\ufeff' + [cols.join(';'), ...L.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); const el = document.createElement('a'); el.href = url; el.download = `citas-${per}.csv`; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 5e3); };
+}
 })();
