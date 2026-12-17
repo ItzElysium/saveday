@@ -188,7 +188,8 @@ function card(s){
 function bindCards(root = document){
   root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => perfil(S.services.find(s => s.id === b.dataset.open)));
   root.querySelectorAll('[data-fav]').forEach(b => b.onclick = run(async e => { e.stopPropagation(); if (!requireLogin(null, 'Inicia sesión para guardar')) return;
-    const on = await API.toggleFavorite(b.dataset.fav); S.favs = await API.favorites(); b.setAttribute('aria-pressed', on); renderNav(); toast(on ? 'Guardado en tus favoritos' : 'Quitado de guardados'); }));
+    const on = await API.toggleFavorite(b.dataset.fav); S.favs = await API.favorites(); b.setAttribute('aria-pressed', on); renderNav(); toast(on ? 'Guardado en tus favoritos' : 'Quitado de guardados');
+    if (!on && S.view === 'guardados') quitarDeGuardados(b.dataset.fav); }));
 }
 const FILTERS = [['online','En línea ahora','eye'],['oro','Nivel Oro','crown'],['rapido','Responde rápido','bolt'],['top','Mejor valorados','star'],['barato','Más económicos','key'],['video','Con video','play']];
 VIEWS.inicio = async function(){
@@ -308,11 +309,15 @@ async function perfil(s){
         ${s.colegiatura?`<div>${I('verified')} ${esc(s.colegiatura)}</div>`:`<div>${I('shield')} Seguimiento de la cita</div>`}</div></div>
       ${wks.length ? `<div class="block"><h4>Fotos de trabajos anteriores</h4><div class="hscroll thumbs">${wks.map(w=>`<figure class="wthumb">${trabajoImg(w)}<figcaption>${esc(w.title)}</figcaption></figure>`).join('')}</div></div>` : ''}
       <div class="block"><h4>Reseñas</h4>${revs.length?'<div class="hscroll revs">'+revs.slice(0,6).map(r=>`<div class="rev"><div class="h"><b style="color:var(--fg)">${esc(r.author)}</b><span>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)} · ${esc(r.date)}</span></div>${r.comment?esc(r.comment):''}<div class="badges">${(r.tags||[]).filter(t=>TAGS[t]).map(t=>bdg(TAGS[t])).join('')}</div>${r.respuesta?`<div class="resp"><b>Respuesta de ${esc(s.name.split(' ')[0])}</b>${esc(r.respuesta.texto)}</div>`:''}</div>`).join('')+'</div>':'<span class="note">Aún no tiene reseñas.</span>'}</div>
-      <div class="row" style="margin-top:12px"><button class="btn line sm" id="pfav">${I('heart')} ${fav?'Guardado':'Guardar'}</button><button class="btn line sm" id="prep">${I('flag')} Reportar</button></div>
+      <div class="row" style="margin-top:12px"><button class="btn line sm" id="pfav" aria-pressed="${fav}">${I('heart')} <span>${fav?'Guardado':'Guardar'}</span></button><button class="btn line sm" id="prep">${I('flag')} Reportar</button></div>
     </div>
     <div class="cta" id="cta"></div>`, s.cat);
   drawCta(s, ct); pintarPresentacion(s);
-  $('#pfav').onclick = run(async () => { if (!requireLogin(() => perfil(s))) return; await API.toggleFavorite(s.id); S.favs = await API.favorites(); renderNav(); perfil(s); });
+  $('#pfav').onclick = run(async () => { if (!requireLogin(() => perfil(s))) return; const on = await API.toggleFavorite(s.id); S.favs = await API.favorites(); renderNav();
+    const b = $('#pfav'); if (b) { b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Guardado' : 'Guardar'; }
+    toast(on ? 'Guardado en tus favoritos' : 'Quitado de guardados');
+    document.querySelectorAll(`[data-fav="${s.id}"]`).forEach(x => x.setAttribute('aria-pressed', on));
+    if (S.view === 'guardados') { if (on) VIEWS.guardados(); else quitarDeGuardados(s.id); } });
   $('#prep').onclick = () => { if (requireLogin(() => perfil(s))) reportar(s); };
 }
 const waLink = (num, s) => `https://wa.me/51${String(num).replace(/\D/g,'').slice(-9)}?text=${encodeURIComponent(`Hola ${s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0]}, te vi en SaveDay (${s.sub}). ¿Tienes disponibilidad?`)}`;
@@ -2722,4 +2727,11 @@ VIEWS.mensajes = async function(){
   $('#pubn').onclick = () => publicarNecesidad(); $('#missol').onclick = () => (S.cotSeg = 'pedi', go('cotizaciones'));
   renderNav();
 };
+
+// Guardados: quitar la tarjeta al instante, sin recargar la vista
+function quitarDeGuardados(id){
+  const c = document.querySelector(`#app [data-fav="${id}"]`); const card = c && c.closest('article, .card, .lcard');
+  if (card) { card.style.transition = 'opacity .2s, transform .2s'; card.style.opacity = '0'; card.style.transform = 'scale(.97)'; setTimeout(() => { card.remove(); if (!document.querySelector('#app [data-fav]')) VIEWS.guardados(); }, 200); }
+  else VIEWS.guardados();
+}
 })();

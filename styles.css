@@ -1006,7 +1006,6 @@ svg.i[data-ic="verified"],.lmeta b svg[data-ic="verified"],.nm svg[data-ic="veri
 @media (max-width:600px){.cats{grid-template-columns:1fr 1fr;gap:10px}.cat{flex-direction:column;align-items:flex-start;gap:10px;padding:14px}.cat .ic{width:42px;height:42px;flex-basis:42px}.cat b{font-size:15px;margin:0}}
 .tile{padding:14px}.tile .ic{position:static;width:44px;height:44px;background:var(--cs);box-shadow:none}.tile b{margin:4px 0 0}.tile small{padding:0}
 /* banner: sin círculos; a la derecha una cita real de la app */
-.hero::before,:root[data-palette="saveday"] .hero::before,:root[data-palette="saveday"][data-theme="dark"] .hero::before{display:none}
 .hero-demo{display:none}
 
 .hd-card{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
@@ -1051,14 +1050,13 @@ svg.i[data-ic="verified"],.lmeta b svg[data-ic="verified"],.nm svg[data-ic="veri
 .cv{position:relative;overflow:hidden;background-size:cover;background-position:center}
 .cv>.pattern{display:none}
 .cv-rubro{background:linear-gradient(120deg,var(--cs) 0 60%,color-mix(in srgb,var(--c) 22%,var(--cs)))}
-.cv-rubro::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--c)}
 .cv-wm{position:absolute;right:6%;top:50%;transform:translateY(-50%) rotate(-8deg);color:var(--c);opacity:.22;pointer-events:none}
 .cv-wm .i{width:120px;height:120px;stroke-width:1.4}.cover .cv-wm .i{width:84px;height:84px}
 .cv-sobrio{background:var(--surface);border-bottom:1px solid var(--line)}.cv-sobrio::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--c)}
 .cv-carbon{background:#16171A}.cv-carbon::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:#FFD952}
 .cv-degradado{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#131416))}
 .cv-lineas{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 26%,transparent) 0 1.5px,transparent 1.5px 12px),var(--cs)}
-.cv-foto{background-color:#222}.pcover.cv-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.55))}
+.cv-foto{background-color:#222}.pcover.cv-foto::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.55))}
 .pcover.cv{height:170px}
 .cv-lema{position:absolute;left:150px;right:18px;bottom:14px;z-index:1;font-weight:700;font-size:15px;color:var(--fg)}
 .cv-foto .cv-lema,.cv-carbon .cv-lema,.cv-degradado .cv-lema{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
@@ -1117,3 +1115,20 @@ svg.i[data-ic="verified"],.lmeta b svg[data-ic="verified"],.nm svg[data-ic="veri
 .msg-row.nuevo .msg-l1 b,.msg-row.nuevo .msg-l3 span{color:var(--fg);font-weight:700}
 .msg-row.cerrado{opacity:.65}
 .msg-nota{margin-top:12px;display:flex;align-items:center;gap:6px}.msg-nota .i{width:14px;height:14px}
+
+/* v20: arreglos de portada, centrado y guardar */
+.page{margin-inline:auto}
+.card .cover.cv{overflow:visible}
+.card .cover.cv-rubro{background:linear-gradient(120deg,var(--cs) 0 60%,color-mix(in srgb,var(--c) 22%,var(--cs)))}
+.card .cover.cv-sobrio{background:var(--surface)}.card .cover.cv-carbon{background:#16171A}
+.card .cover.cv-degradado{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#131416))}
+.card .cover.cv-lineas{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 26%,transparent) 0 1.5px,transparent 1.5px 12px),var(--cs)}
+.card .cover.cv-foto{background-color:#222;background-size:cover;background-position:center}
+.card .cover.cv-carbon::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#FFD952}
+.cv-wm{overflow:hidden;inset:0;top:0;transform:none;display:flex;align-items:center;justify-content:flex-end;padding-right:6%}
+.cv-wm .i{transform:rotate(-8deg)}
+.pcover.cv-carbon::after{height:3px}
+/* guardar: el botón cambia de color, sin recargar */
+#pfav[aria-pressed="true"],[data-fav][aria-pressed="true"]{background:var(--aji);color:#131416;border-color:var(--aji)}
+#pfav[aria-pressed="true"] .i,[data-fav][aria-pressed="true"] .i{fill:currentColor}
+#pfav,[data-fav]{transition:background .2s,color .2s,transform .15s}#pfav:active,[data-fav]:active{transform:scale(.94)}
