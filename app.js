@@ -82,14 +82,19 @@ const DIAS = ['D','L','M','M','J','V','S'];
 const ROT = ['limpiar tu casa','tu manicure','clases de matemática','tu mudanza','lavar tu auto','arreglar tu ropa'];
 const TAGS = { rapido:['bolt','Responde rápido'], puntual:['clock','Puntual'], amable:['smile','Amable'], igual:['eye','Igual que en el perfil'] };
 // Formación del proveedor: el color de sus estrellas lo identifica rápido
-const FORM = { independiente:'Independiente', egresado:'Egresado', estudiante:'Estudiante' };
-const formOf = s => FORM[s && s.formacion] ? s.formacion : 'independiente';
+const FORM = { independiente:'Independiente', tecnico:'Técnico', profesional:'Profesional', estudiante:'Estudiante' };
+const FORM_PL = { independiente:'Independientes', tecnico:'Técnicos', profesional:'Profesionales', estudiante:'Estudiantes' };
+const FORM_K = ['independiente','tecnico','profesional','estudiante'];
+// "egresado" (datos antiguos) se separa en técnico (instituto) o profesional (universidad)
+const normForm = (f, det) => f === 'egresado' ? (/(instituto|senati|sencico|tecsup|cetpro|isil|ipad|cibertec|idat|toulouse|técnic|tecnic|carrión|carrion|montalvo)/i.test(det || '') ? 'tecnico' : 'profesional') : f;
+const formOf = s => { const f = normForm(s && s.formacion, s && s.formacionDet); return FORM[f] ? f : 'independiente'; };
 function fstars(s, big){
   const f = formOf(s), r = s.n ? s.rating : 0, full = Math.round(r);
   return `<span class="fstars f-${f}${big?' big':''}" title="${FORM[f]}" aria-label="${FORM[f]}${s.n?', nota '+r.toFixed(1):''}">${[1,2,3,4,5].map(i=>`<i class="${i<=full?'on':''}">★</i>`).join('')}${s.n?`<b>${r.toFixed(1)}</b><small>(${s.n})</small>`:'<small>Nuevo</small>'}</span>`;
 }
+const trab = s => s == null || s.trabajos == null ? '' : `<span class="trab${s.trabajos ? '' : ' nuevo'}">${s.trabajos ? I('check') + ' ' + s.trabajos + (s.trabajos === 1 ? ' trabajo' : ' trabajos') : 'Nuevo en SaveDay'}</span>`;
 const formChip = s => { const f = formOf(s); return (s.empresa ? `<span class="fchip empresa">${I('verified')} Empresa verificada · ${esc(s.empresa)}</span>` : '') + `<span class="fchip f-${f}"><i></i>${FORM[f]}${s.formacionDet?` · ${esc(s.formacionDet)}`:''}${s.formacionOk&&f!=='independiente'?' '+I('check'):''}</span>`; };
-const formLegend = (sel) => `<div class="flegend" role="group" aria-label="Formación">${['independiente','egresado','estudiante'].map(f=>`<button class="fchip f-${f}" data-form="${f}" aria-pressed="${sel===f}"><i></i>${FORM[f]}${f==='independiente'?'s':'s'}</button>`).join('')}</div>`;
+const formLegend = (sel) => `<div class="flegend" role="group" aria-label="Formación">${FORM_K.map(f=>`<button class="fchip f-${f}" data-form="${f}" aria-pressed="${sel===f}"><i></i>${FORM_PL[f]}</button>`).join('')}</div>`;
 const CTAGS = { puntual:'Puntual', respetuoso:'Respetuoso', pago:'Pagó lo acordado' };
 
 const S = { view:'inicio', cat:null, sub:null, q:'', dist:'', filter:null, form:null, user:null, wallet:{credits:0}, services:[], favs:[], seen:new Set(), after:null, safety:null };
@@ -98,7 +103,7 @@ const $$ = s => document.querySelectorAll(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const soles = n => 'S/ ' + Number(n).toFixed(2).replace(/\.00$/, '');
 const catOf = id => CATS.find(c => c.id === id);
-const FORM_BG = { independiente:'#FFE48A', egresado:'#A9E2CF', estudiante:'#BBCEF6' };
+const FORM_BG = { independiente:'#FFE48A', tecnico:'#A9E2CF', profesional:'#D3C4FA', estudiante:'#BBCEF6' };
 const avatar = p => avatarSVG({ seed: p.seed, g: p.g, age: p.age, bg: p.formacion ? FORM_BG[p.formacion] || FORM_BG.independiente : undefined });
 const av = (p, cls = '') => `<span class="av ${cls}">${avatar(p)}</span>`;
 const daysTo = d => Math.ceil((new Date(d + 'T12:00') - Date.now()) / 864e5);
@@ -175,7 +180,7 @@ function card(s){
         <h3>${esc(s.title)}</h3>
         <div class="badges">${badgesOf(s).slice(0,2).map(bdg).join('')}</div>
         <div class="foot"><span class="price">S/ ${s.price}<small> /${esc(s.unit)}</small></span>
-          ${fstars(s)}</div>
+          ${fstars(s)}${trab(s)}</div>
       </div>
     </button>
   </article>`;
@@ -209,16 +214,17 @@ function drawInicio(){
   <div id="pidebox" class="arriba">${cajaPedir()}</div>
   <section class="hero">
     <h1>Personas verificadas para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
-    <p>Estudiantes, egresados e independientes con DNI, rostro y antecedentes verificados, para servicios y cachuelos del día a día. Compara cotizaciones y reseñas, y agenda con seguimiento hasta tu puerta.</p>
+    <p>Técnicos, profesionales, estudiantes e independientes con DNI, rostro y antecedentes verificados, para servicios y cachuelos del día a día. Compara cotizaciones y reseñas, y agenda con seguimiento hasta tu puerta.</p>
     <div class="search" role="search">
       <label class="q">${I('search')}<input id="q" placeholder="Limpieza, manicure, mudanza, clases…" value="${esc(S.q)}" aria-label="Buscar"></label>
       <select id="dist" aria-label="Distrito">${distOptions(S.dist)}</select>
     </div>
-    <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Cita segura</span></div>
+    <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Seguimiento y código de llegada</span></div>
+    ${heroDemo()}
   </section>
   ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.slice(0,14).map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>¿Qué necesitas?</h2></div>
-  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="cimg"><img src="img/c-${k.id}.svg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></button>`).join('')}</div>
+  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><span class="ct"><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></span></button>`).join('')}</div>
   ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
   ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
   <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
@@ -226,7 +232,7 @@ function drawInicio(){
   <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}<button class="chip" id="gourg">${I('bolt2')}Para hoy</button></div>
   ${!filtering && (S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
   ${!filtering ? `<div class="section-h"><h2>${I('trophy')} Top de la semana</h2><small>Por nota y número de reseñas</small></div>${podio(top)}
-    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rchk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
+    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
   ${list.length ? `<div class="grid">${list.slice(0, 24).map(card).join('')}</div>${list.length > 24 ? `<button class="btn line" id="vermas" style="margin:14px auto 0;display:flex">Ver las ${list.length} personas en Buscar</button>` : ''}` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}
@@ -276,7 +282,7 @@ async function perfil(s){
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${lvlBadge(lv)}${s.online?'<span class="pill ok">En línea</span>':''}</div>
           <h2>${esc(s.name)}${s.verified?I('verified'):''}</h2>
           <span class="note">${esc(c.name)} · ${esc(s.sub)} · ${I('pin')} ${esc(s.dist)} · ${s.age} años</span>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px">${fstars(s,true)}${formChip(s)}</div></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px">${fstars(s,true)}${trab(s)}${formChip(s)}</div></div>
       </div>
       <div class="stat-row">
         <div><b>${s.n?Math.round(s.rating/5*100)+'%':'—'}</b><span>Satisfacción (${s.n} reseñas)</span></div>
@@ -300,7 +306,7 @@ async function perfil(s){
         <div>${I('idcard')} DNI validado</div><div>${I('face')} Rostro y prueba de vida</div>
         ${s.sub==='Niñera'?`<div class="alert" style="margin:6px 0"><b>Cuidado de niños:</b> exigimos CUL sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
         <div>${I('doc')} CUL sin antecedentes${s.culVence?` · vence en ${Math.max(0,daysTo(s.culVence))} días`:''}</div>
-        ${s.colegiatura?`<div>${I('verified')} ${esc(s.colegiatura)}</div>`:`<div>${I('shield')} Cita segura disponible</div>`}</div></div>
+        ${s.colegiatura?`<div>${I('verified')} ${esc(s.colegiatura)}</div>`:`<div>${I('shield')} Seguimiento de la cita y código de llegada</div>`}</div></div>
       ${wks.length ? `<div class="block"><h4>Fotos de trabajos anteriores</h4><div class="hscroll thumbs">${wks.map(w=>`<figure class="wthumb">${trabajoImg(w)}<figcaption>${esc(w.title)}</figcaption></figure>`).join('')}</div></div>` : ''}
       <div class="block"><h4>Reseñas</h4>${revs.length?'<div class="hscroll revs">'+revs.slice(0,6).map(r=>`<div class="rev"><div class="h"><b style="color:var(--fg)">${esc(r.author)}</b><span>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)} · ${esc(r.date)}</span></div>${r.comment?esc(r.comment):''}<div class="badges">${(r.tags||[]).filter(t=>TAGS[t]).map(t=>bdg(TAGS[t])).join('')}</div>${r.respuesta?`<div class="resp"><b>Respuesta de ${esc(s.name.split(' ')[0])}</b>${esc(r.respuesta.texto)}</div>`:''}</div>`).join('')+'</div>':'<span class="note">Aún no tiene reseñas.</span>'}</div>
       <div class="row" style="margin-top:12px"><button class="btn line sm" id="pfav">${I('heart')} ${fav?'Guardado':'Guardar'}</button><button class="btn line sm" id="prep">${I('flag')} Reportar</button></div>
@@ -761,9 +767,9 @@ function verifWizard(){
         <div class="row"><div class="field"><label for="vn">Nombre como figura en tu DNI</label><input id="vn" value="${esc(S.user.name)}"></div><div class="field"><label for="vd">N.º de DNI</label><input id="vd" inputmode="numeric" maxlength="8" placeholder="8 dígitos"></div></div>
         <div class="upl"><span class="thumb" id="t-dni">Foto del DNI</span><input type="file" id="f-dni" accept="image/*" capture="environment" aria-label="Foto del DNI"></div>
         <div class="bio-checks" id="ocr-st"></div>
-        <div class="row"><div class="field"><label for="vform">Tu formación (define el color de tus estrellas)</label><select id="vform"><option value="independiente">Independiente · amarillo</option><option value="egresado">Egresado · verde</option><option value="estudiante">Estudiante · azul</option></select></div>
-          <div class="field"><label for="vfdet">Carrera e institución (si estudias o egresaste)</label><input id="vfdet" maxlength="120" placeholder="Ej.: Enfermería · Instituto Carrión"></div></div>
-        <p class="note" style="margin:0">Si eres estudiante o egresado, el equipo lo confirma con tu carné, constancia o grado en SUNEDU.</p></div></div>
+        <div class="row"><div class="field"><label for="vform">Tu formación (define el color de tus estrellas)</label><select id="vform"><option value="independiente">Independiente · amarillo</option><option value="tecnico">Técnico (instituto, SENATI, CETPRO) · verde</option><option value="profesional">Profesional (universidad) · morado</option><option value="estudiante">Estudiante · azul</option></select></div>
+          <div class="field"><label for="vfdet">Carrera e institución (si estudias o terminaste)</label><input id="vfdet" maxlength="120" placeholder="Ej.: Enfermería · Instituto Carrión"></div></div>
+        <p class="note" style="margin:0">El equipo lo confirma: estudiante con carné o constancia; técnico con título del instituto o certificado; profesional con el grado en SUNEDU.</p></div></div>
       <div class="step" id="st2"><span class="n">2</span><div class="body"><h3>Escaneo de rostro con prueba de vida</h3>
         <p class="note" style="margin:0">Te pediremos mirar al frente, parpadear y girar la cabeza. Así sabemos que eres una persona real y no una foto.</p>
         <div class="row" style="align-items:center"><button type="button" class="btn" id="scan" style="flex:0 1 auto">${I('face')} Escanear mi rostro</button>
@@ -1165,8 +1171,8 @@ const SINONIMOS = { unas:'manicure pedicure', manicurista:'manicure', gasfitero:
   cocinera:'cocina', cocinero:'cocina', chef:'cocina', torta:'reposteria', tortas:'reposteria', mozo:'mozos', mesero:'mozos', carro:'autos', auto:'autos', moto:'motos',
   mudanza:'mudanza', flete:'traslado carga', chatarra:'chatarreros', limpiar:'limpieza', limpiadora:'limpieza', lavar:'lavado', planchar:'planchado', pelo:'cabello', barbero:'corte de cabello',
   maqueta:'maquetas', jardinero:'jardineria', jardinera:'jardineria', jardin:'jardineria', poda:'jardineria', podar:'jardineria', pasto:'jardineria cesped', cesped:'jardineria', plantas:'jardineria', computadora:'pc', laptop:'pc', electrico:'electricista', luz:'electricista', ingles:'ingles', mercado:'mercados' };
-function coincideTexto(s, q){
-  const hay = sinTildes([s.title, s.desc, s.sub, s.name, (catOf(s.cat)||{}).name, s.dist].join(' '));
+function coincideTexto(s, q){ return coincideCon(sinTildes([s.title, s.desc, s.sub, s.name, (catOf(s.cat)||{}).name, s.dist].join(' ')), q); }
+function coincideCon(hay, q){
   return sinTildes(q).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).every(w => {
     const opciones = [w, w.length > 4 ? w.replace(/(es|s)$/, '') : '', ...(SINONIMOS[w] ? [SINONIMOS[w]] : [])];
     return opciones.some(o => o && (hay.includes(o) || o.split(' ').some(x => x.length > 3 && hay.includes(x))));
@@ -1198,7 +1204,7 @@ function resultados(){
 function filaServicio(s){
   return `<article class="lcard" data-cat="${s.cat}">
     <button class="lhead" data-open="${s.id}"><span class="avw f-${formOf(s)}">${avatar(s)}${s.online?'<span class="on-dot"></span>':''}</span>
-      <span class="lmeta"><b>${esc(s.name)} ${s.verified?I('verified'):''}</b><small>${esc(s.sub)}</small>${fstars(s)}</span></button>
+      <span class="lmeta"><b>${esc(s.name)} ${s.verified?I('verified'):''}</b><small>${esc(s.sub)}</small>${fstars(s)}${trab(s)}</span></button>
     <div class="linfo"><span>${I('key')} Desde <b>S/ ${s.price}</b>/${esc(s.unit)}</span><span>${I('pin')} ${distTxt(s)}</span>${s.respMin?`<span>${I('clock')} ~${s.respMin} min</span>`:''}</div>
     <div class="badges">${formChip(s)}<span class="bdg okc">${I('verified')}DNI y antecedentes</span>${nivel(s)==='oro'?lvlBadge('oro'):''}</div>
     <div class="lact"><button class="btn line sm" data-open="${s.id}">Ver perfil</button><button class="btn sm" data-chat="${s.id}">${I('chat')} Chatear</button></div>
@@ -1214,11 +1220,11 @@ function drawBuscar(){
       <div class="seg" role="group" aria-label="Vista"><button data-modo="lista" aria-pressed="${S.modo!=='mapa'}">${I('list')} Lista</button><button data-modo="mapa" aria-pressed="${S.modo==='mapa'}">${I('map')} Mapa</button></div></div>
     <div class="search solid" role="search"><label class="q">${I('search')}<input id="q2" placeholder="Buscar servicios o personas (gasfitería, limpieza, pintura…)" value="${esc(S.q)}" aria-label="Buscar"></label>
       <select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></div>
-    <div class="chips">${['independiente','egresado','estudiante'].map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i></i>${FORM[f]}s</button>`).join('')}
+    <div class="chips">${FORM_K.map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i></i>${FORM_PL[f]}</button>`).join('')}
       <button class="chip" data-ord="cerca" aria-pressed="${S.orden==='cerca'}">${I('pin')} Más cerca</button><button class="chip" data-ord="precio" aria-pressed="${S.orden==='precio'}">${I('key')} Más económicos</button>
       <button class="chip" id="miub">${I('pin')} ${S.locReal?'Usando tu ubicación':'Usar mi ubicación'}</button>
       ${S.cat?`<button class="chip" id="quitacat">${I('x')} Quitar categoría</button>`:''}</div>
-    ${!S.cat && !S.q && !S.dist ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="cimg"><img src="img/c-${k.id}.svg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
+    ${!S.cat && !S.q && !S.dist ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
     ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
     ${S.modo === 'mapa' ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div><div class="section-h"><h2>${list.length} cerca de ti</h2></div><div class="hscroll">${list.slice(0,12).map(s=>`<div class="hcard">${filaServicio(s)}</div>`).join('')}</div>`
       : `<div class="section-h"><h2>${list.length} ${list.length===1?'resultado':'resultados'}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
@@ -1251,7 +1257,7 @@ function cargarLeaflet(){
     setTimeout(() => rej(new Error('timeout')), 9000);
   });
 }
-const FCOLOR = { independiente:'#E0A800', egresado:'#13886A', estudiante:'#2C64D6' };
+const FCOLOR = { independiente:'#E0A800', tecnico:'#13886A', profesional:'#6B3FE0', estudiante:'#2C64D6' };
 async function pintarMapa(list){
   const box = $('#mapa'); if (!box) return;
   const pts = list.map(s => ({ s, g: geoOf(s) })).filter(p => p.g && Math.abs(p.g[0] + 12.08) < 0.3);
@@ -1444,6 +1450,8 @@ function publicarNecesidad(pre = {}){
     const cab = `<div class="wz-top"><span class="wz-step">Paso ${paso} de 3</span><div class="wz-bar"><i style="width:${paso*33.4}%"></i></div></div>`;
     let cuerpo = '';
     if (paso === 1) cuerpo = `<h2>¿Qué necesitas?</h2><p class="note">Elige el tipo de servicio. Te cotizan hasta 5 personas verificadas, gratis.</p>
+      <label class="wz-q">${I('search')}<input id="wzq" placeholder="Escribe lo que necesitas: terma, uñas, mudanza, inglés…" value="${esc(d.q||'')}" autocomplete="off" aria-label="Buscar servicio"></label>
+      <div id="wzres" class="wz-sug" aria-live="polite"></div>
       <div class="wz-cats">${CATS.map(k=>`<button class="wz-cat" data-cat="${k.id}" data-wc="${k.id}" aria-pressed="${d.cat===k.id}"><span class="ic">${I(k.icon)}</span>${esc(k.name)}</button>`).join('')}</div>
       ${c ? `<h3 class="wz-h">¿Qué servicio de ${esc(c.name.toLowerCase())}?</h3><div class="chips wrap">${c.subs.map(x=>`<button class="chip" data-ws="${esc(x)}" aria-pressed="${d.sub===x}">${esc(x)}</button>`).join('')}</div>` : ''}`;
     if (paso === 2) cuerpo = `<h2>Cuéntanos más</h2><p class="note">${esc(c.name)} · <b>${esc(d.sub)}</b> <button class="link" data-paso="1">Cambiar</button></p>
@@ -1476,6 +1484,7 @@ function publicarNecesidad(pre = {}){
     openModal(`<div class="pad wz">${cab}${cuerpo}${pie}</div>`, d.cat || undefined);
     $$('[data-wc]').forEach(b => b.onclick = () => { d.cat = b.dataset.wc; d.sub = null; dibujar(); });
     $$('[data-ws]').forEach(b => b.onclick = () => { d.sub = b.dataset.ws; paso = 2; dibujar(); });
+    { const q = $('#wzq'); if (q) { const filtra = () => { d.q = q.value; filtroServicio(d.q, (cat, sub) => { d.cat = cat; d.sub = sub; paso = 2; dibujar(); }); }; q.oninput = filtra; if (d.q) filtra(); else if (!d.cat) setTimeout(() => q.focus(), 50); } }
     $$('[data-paso]').forEach(b => b.onclick = () => { guardar(); paso = +b.dataset.paso; dibujar(); });
     $$('[data-ww]').forEach(b => b.onclick = () => { guardar(); d.when = b.dataset.ww; dibujar(); });
     $$('[data-wh]').forEach(b => b.onclick = () => { d.hora = b.dataset.wh === '' ? null : +b.dataset.wh; d.horaExacta = ''; const hx = $('#nhx'); if (hx) hx.value = ''; d.slot = d.hora == null ? 'Cualquier hora' : horaTxt(d.hora); $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); pintarDispo(d); });
@@ -1648,7 +1657,7 @@ async function drawPedi(){
       ${qs.length > 1 && orden === 'rec' ? `<p class="note" style="margin:-4px 0 10px">Primero quienes pueden ${sel.hora != null ? 'a las ' + esc(horaTxt(sel.hora)) : 'cuando pediste'} y están en línea.</p>` : ''}
       ${qs.length ? `<div class="qgrid">${qs.map(q => { const s = svc(q.serviceId); const elegida = sel.chosenChat === q.chatId;
         return `<article class="qcard2 ${elegida?'elegida':''}" data-cat="${s.cat||sel.cat}">
-          <button class="lhead" data-open="${s.id||''}"><span class="avw f-${formOf(s)}">${avatar(s)}</span><span class="lmeta"><b>${esc(s.name||'')} ${s.verified?I('verified'):''}</b><small>${esc(s.sub||'')}</small>${s.rating?fstars(s):''}</span></button>
+          <button class="lhead" data-open="${s.id||''}"><span class="avw f-${formOf(s)}">${avatar(s)}</span><span class="lmeta"><b>${esc(s.name||'')} ${s.verified?I('verified'):''}</b><small>${esc(s.sub||'')}</small>${s.rating?fstars(s):''}${trab(s)}</span></button>
           <div class="qprecio"><b>${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b>${q.amount===min && qs.length>1 ? '<span class="pill ok">Más económica</span>' : ''}${elegida ? '<span class="pill ok">Elegida</span>' : ''}${q.prev ? '<span class="pill">Precio negociado</span>' : ''}</div>
           <div class="qbadges">${q.puede === true ? `<span class="pill ok">${I('check')} Puede a las ${esc(horaTxt(sel.hora))}</span>` : q.puede === false ? `<span class="pill">Su horario no incluye las ${esc(horaTxt(sel.hora))}</span>` : ''}${q.online ? '<span class="pill ok"><i class="on-dot2"></i> En línea</span>' : ''}</div>
           <p>${esc(q.detail||'')}</p>
@@ -1926,7 +1935,8 @@ function cardCita(b, tr){
       <span class="pill ${(ESTADO_CITA[b.status]||[])[1]}">${(ESTADO_CITA[b.status]||[b.status])[0]}</span></header>
     <div class="cinfo"><span>${I('cal')} ${esc(fechaLarga(b.date))}</span><span>${I('clock')} ${esc(b.slot)}</span><span>${I('key')} ${soles(b.total)}</span>${b.dist?`<span>${I('pin')} ${esc(b.dist)}</span>`:''}</div>
     ${b.status !== 'cancelada' && b.status !== 'rechazada' ? `<ol class="pasos">${PASOS_CITA.map((p, k) => `<li class="${k < idx || b.status==='terminada' ? 'ok' : k === idx ? 'on' : ''}">${p[1]}</li>`).join('')}</ol>` : `<p class="note">${b.cancelReason ? `Motivo: ${esc(b.cancelReason)} · canceló ${b.cancelBy === 'proveedor' ? (yo ? 'tú' : 'quien ofrece el servicio') : (yo ? 'el cliente' : 'tú')}` : 'No se pudo atender.'}</p>`}
-    ${tr ? seguimiento(b, tr) : ''}
+    ${tr || b.status === 'llego' ? seguimiento(b, tr || {}) : ''}
+    ${codigoLlegadaHtml(b)}
     ${yo && b.fee ? `<div class="fee">${I('key')} Comisión 7%: <b>${soles(b.fee)}</b> · ${({retenida:'retenida de tu saldo', cobrada:'cobrada', devuelta:'devuelta a tu saldo', penalidad:'cobrada como penalidad'})[b.feeStatus] || ''}</div>` : yo && b.status === 'pendiente' ? `<div class="fee">${I('key')} Al confirmar se retiene el 7%: <b>${soles(comision(b.total))}</b></div>` : ''}
     ${b.auto ? '<p class="note">Se cerró sola: pasaron 2 días sin que nadie la cerrara.</p>' : ''}
     ${b.reclamo ? `<div class="reclamo ${b.reclamo.estado}">${I('shield')}<span><b>${b.reclamo.estado === 'abierto' ? 'Reclamo abierto' : b.reclamo.estado === 'a_favor_cliente' ? 'Reclamo resuelto a favor del cliente' : 'Reclamo resuelto a favor de quien ofrece el servicio'}</b> · ${esc(CLAIM_TXT[b.reclamo.motivo] || '')}${b.reclamo.estado === 'abierto' ? '. La comisión queda congelada hasta que el equipo lo revise.' : ''}</span></div>` : ''}
@@ -1934,18 +1944,7 @@ function cardCita(b, tr){
     ${acc.length ? `<div class="cact">${acc.join('')}</div>` : ''}
   </article>`;
 }
-// Seguimiento tipo delivery: dibujo simple de la ruta con la posición actual
-function seguimiento(b, tr){
-  const pr = tr.progress == null ? 0.5 : tr.progress;
-  const x = 24 + pr * 252, llego = b.status === 'llego' || pr >= 1;
-  return `<div class="track"><svg viewBox="0 0 300 64" aria-label="Seguimiento de la llegada">
-      <path d="M24 40 C 90 6, 200 70, 276 32" fill="none" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>
-      <path d="M24 40 C 90 6, 200 70, 276 32" fill="none" stroke="var(--aji)" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.round(pr*100)} 100"/>
-      <circle cx="24" cy="40" r="7" fill="var(--muted)"/><circle cx="276" cy="32" r="9" fill="var(--ok)"/>
-      <g class="moto" style="offset-path:path('M24 40 C 90 6, 200 70, 276 32');offset-distance:${Math.round(pr*100)}%"><circle r="12" fill="var(--aji)"/><path d="M-6 3h12M-4 3l2-6h4l2 6" stroke="#131416" stroke-width="2" fill="none"/></g></svg>
-    <div class="track-tx">${llego ? `<b>${b.iAmProvider ? 'Llegaste' : 'Ya llegó'}</b><span>Cuando terminen, marquen "Trabajo terminado".</span>`
-      : `<b>${b.iAmProvider ? 'Vas en camino' : 'En camino'}${tr.eta != null ? ` · llega en ~${tr.eta} min` : ''}</b><span>${tr.km ? `${tr.km} km de distancia` : 'Ubicación en vivo'}${b.iAmProvider ? ' · el cliente ve tu avance' : ''}</span>`}</div></div>`;
-}
+function seguimiento(b, tr){ return seguimiento18(b, tr); }
 const CLAIM_TXT = { no_vino: 'No vino', llego_tarde: 'Llegó muy tarde', trabajo_incompleto: 'Trabajo incompleto o mal hecho', cobro_distinto: 'Cobró distinto a lo acordado', dano: 'Daño a mi casa o mis cosas', pago_fuera: 'Pidió pagar fuera de la app',
   seguridad: 'Me sentí inseguro o hubo acoso', cliente_ausente: 'El cliente no estaba', no_pago: 'No me pagó', cancelo_tarde: 'Canceló a último momento', trato: 'Mal trato', otro: 'Otro problema' };
 const CLAIM_SEV = { seguridad: 'urgente', dano: 'alta', no_pago: 'alta', pago_fuera: 'alta' };
@@ -1984,11 +1983,12 @@ function bindCitas(bks, repintar){
     if (a === 'chat') { clearInterval(citaPoll); return abrirChat(btn.dataset.chat); }
     if (a === 'confirmar') { if (await confirmarCita(id, 'confirmada')) toast('Cita confirmada. Retuvimos el 7% de tu saldo.'); }
     if (a === 'rechazar') { if (!await confirmar('¿No puedes atender esta cita? Le avisaremos al cliente.', 'No puedo')) return; await API.updateBooking(id, 'rechazada'); }
-    if (a === 'camino') { await API.startTrip(id); compartirUbicacion(id); toast('Le avisamos al cliente que vas en camino'); }
-    if (a === 'llegue') { await API.arrived(id); pararUbicacion(); toast('Le avisamos que llegaste'); }
+    if (a === 'camino') { const comp = await pedirCompartir(); await API.startTrip(id, comp ? await posicionActual() : null); if (comp) compartirUbicacion(id); toast(comp ? 'Vas en camino. El cliente ve tu ubicación hasta que llegues.' : 'Le avisamos que vas en camino (sin ubicación en vivo)'); }
+    if (a === 'llegue') { const r = await pedirCodigoLlegada(b); if (!r) return; const pos = await posicionActual(); await API.arrived(id, r.codigo, pos); pararUbicacion(); toast(r.codigo ? 'Llegada confirmada con el código' : 'Llegada registrada sin código'); }
+    if (a === 'mapa') { return verMapaCita(b); }
     if (a === 'terminar') { if (!await confirmar(b.iAmProvider ? `¿Terminaste el trabajo? Se cobrará la comisión retenida (${soles(b.fee || comision(b.total))}).` : '¿El trabajo ya terminó?', 'Sí, terminado')) return;
-      await API.finishBooking(id); S.wallet = await API.wallet(); renderNav(); confetti(); const nb = (await API.myBookings()).find(x => x.id === id); return calificarCita(nb || b, repintar); }
-    if (a === 'cancelar') return cancelarCita(b, repintar);
+      pararUbicacion(); await API.finishBooking(id); S.wallet = await API.wallet(); renderNav(); confetti(); const nb = (await API.myBookings()).find(x => x.id === id); return calificarCita(nb || b, repintar); }
+    if (a === 'cancelar') { pararUbicacion(); return cancelarCita(b, repintar); }
     if (a === 'reclamo') return abrirReclamo(b, repintar);
     if (a === 'calificar') return calificarCita(b, repintar);
     repintar();
@@ -1996,7 +1996,7 @@ function bindCitas(bks, repintar){
 }
 function compartirUbicacion(id){
   pararUbicacion(); if (!navigator.geolocation || API.mode === 'demo') return;
-  geoWatch = navigator.geolocation.watchPosition(p => API.updateLocation(id, p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
+  geoWatch = navigator.geolocation.watchPosition(p => API.updateLocation(id, p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
 }
 function pararUbicacion(){ if (geoWatch != null && navigator.geolocation) navigator.geolocation.clearWatch(geoWatch); geoWatch = null; }
 function cancelarCita(b, despues){
@@ -2594,5 +2594,97 @@ async function pintarPresAdmin(){
   $$('[data-prf]').forEach(b => b.onclick = () => { S.prFiltro = b.dataset.prf; pintarPresAdmin(); });
   $$('[data-pra]').forEach(b => b.onclick = run(async () => { await API.reviewPresentation(b.dataset.pra, true, $('#prn-' + b.dataset.pra).value); toast('Aprobada'); pintarPresAdmin(); }));
   $$('[data-prr]').forEach(b => b.onclick = run(async () => { const n = $('#prn-' + b.dataset.prr).value; if (!n.trim()) return toast('Escribe el motivo'); await API.reviewPresentation(b.dataset.prr, false, n); toast('Rechazada'); pintarPresAdmin(); }));
+}
+
+// ==================== v18: banner, buscador de servicios, seguimiento con ubicación opcional y código de llegada ====================
+// Vista previa del producto en el banner (en vez de los círculos): una cita real tal como se ve en la app
+function heroDemo(){
+  const p = { seed: 2207, g: 'f', age: 34 };
+  return `<div class="hero-demo" aria-hidden="true">
+    <div class="hd-card"><div class="hd-top">${av(p)}<div><b>Rosa Quispe ${I('verified')}</b><small>Gasfitería · Técnica · ${I('check')} 128 trabajos</small></div></div>
+      <div class="hd-steps"><i class="ok"></i><i class="ok"></i><i class="on"></i><i></i></div>
+      <div class="hd-row"><span class="hd-live"></span><b>En camino · llega en ~8 min</b></div>
+      <div class="hd-row muted">${I('key')} Código de llegada <b class="hd-code">4 8 2 1</b></div></div>
+    <div class="hd-chip">${I('idcard')} DNI, rostro y antecedentes verificados</div></div>`;
+}
+
+// Buscador del paso 1: filtra categorías y sugiere servicios mientras escribes
+function filtroServicio(q, elegir){
+  const box = $('#wzres'); if (!box) return;
+  const t = String(q || '').trim();
+  const cats = $$('.wz-cat');
+  if (t.length < 2) { box.innerHTML = ''; cats.forEach(b => b.hidden = false); return; }
+  const hits = [];
+  // primero los servicios cuyo nombre coincide; si no hay, los de la categoría que coincide
+  CATS.forEach(k => k.subs.forEach(sub => { if (coincideCon(sinTildes(sub), t)) hits.push([k, sub]); }));
+  if (!hits.length) CATS.forEach(k => { if (coincideCon(sinTildes(k.name + ' ' + (k.desc || '')), t)) k.subs.forEach(sub => hits.push([k, sub])); });
+  const conCat = new Set(hits.map(([k]) => k.id));
+  cats.forEach(b => b.hidden = !conCat.has(b.dataset.wc));
+  box.innerHTML = hits.length ? `<span class="lbl">Servicios que coinciden</span><div class="wz-hits">${hits.slice(0, 8).map(([k, sub]) => `<button class="wz-hit" data-hc="${k.id}" data-hs="${esc(sub)}"><span class="ic" data-c="${k.id}">${I(k.icon)}</span><span><b>${esc(sub)}</b><small>${esc(k.name)}</small></span>${I('back', 'i fwd')}</button>`).join('')}</div>`
+    : `<p class="note">No encontramos "${esc(t)}". Prueba con otra palabra o elige una categoría.</p>`;
+  $$('[data-hc]').forEach(b => b.onclick = () => elegir(b.dataset.hc, b.dataset.hs));
+}
+
+// Seguimiento: solo hay mapa si quien atiende compartió su ubicación; se apaga al llegar o terminar
+function seguimiento18(b, tr){
+  const yo = b.iAmProvider, llego = b.status === 'llego';
+  if (llego) return `<div class="trk done"><span class="trk-ic">${I('pin')}</span><div><b>${yo ? 'Llegaste' : 'Llegó'}${b.llegadaTs ? ' a las ' + new Date(b.llegadaTs).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : ''}</b>
+    <span>${b.llegadaCodigo ? I('check') + ' Confirmada con el código de llegada' : 'Llegada registrada'} · La ubicación en vivo ya se apagó.</span></div></div>`;
+  const vivo = !!(tr && tr.pos);
+  const hace = tr && tr.posAt ? Math.max(0, Math.round((Date.now() - tr.posAt) / 1000)) : null;
+  return `<div class="trk ${vivo ? 'live' : ''}"><span class="trk-ic">${vivo ? '<span class="pulse"></span>' : I('truck')}</span>
+    <div><b>${yo ? 'Vas en camino' : 'En camino'}${tr && tr.eta != null ? ` · llega en ~${tr.eta} min` : ''}</b>
+      <span>${vivo ? `Ubicación en vivo${tr.km ? ' · ' + tr.km + ' km' : ''}${hace != null && hace > 5 ? ' · hace ' + (hace < 60 ? hace + ' s' : Math.round(hace / 60) + ' min') : ''}${yo ? ' · el cliente te ve hasta que llegues' : ''}`
+        : yo ? 'Sin ubicación en vivo. Puedes activarla para que el cliente sepa cuándo llegas.' : 'No está compartiendo su ubicación. Te avisaremos cuando llegue.'}</span>
+      ${tr && tr.progress != null ? `<div class="trk-bar"><i style="width:${Math.round(tr.progress * 100)}%"></i></div>` : ''}</div>
+    ${vivo ? `<button class="btn sm line" data-cact="mapa" data-id="${b.id}">${I('pin')} Ver mapa</button>` : ''}</div>`;
+}
+function codigoLlegadaHtml(b){
+  if (b.iAmProvider || !b.codigoLlegada || !['confirmada', 'en_camino'].includes(b.status)) return '';
+  return `<div class="code-llegada">${I('key')}<div><span>Código de llegada</span><b>${esc(String(b.codigoLlegada).split('').join(' '))}</b></div><small>Dáselo solo cuando esté en tu puerta. Así confirmamos que es la persona verificada.</small></div>`;
+}
+function pedirCompartir(){
+  if (!navigator.geolocation) return Promise.resolve(false);
+  return new Promise(res => { openModal(`<div class="pad"><h2>${I('pin')} ¿Compartir tu ubicación?</h2>
+    <p>El cliente verá en el mapa dónde vas <b>solo mientras estás en camino</b>. Se apaga sola cuando marcas "Ya llegué" o se termina o cancela la cita.</p>
+    <p class="note">Guardamos la salida, la llegada y un punto por minuto durante el trayecto, por seguridad de ambos. Se borran a los 90 días si no hay reclamos.</p>
+    <div class="wz-foot"><button class="btn line" id="cpno">Ahora no</button><button class="btn aji" id="cpsi">Compartir</button></div></div>`);
+    const fin = v => { close(); res(v); }; $('#cpno').onclick = () => fin(false); $('#cpsi').onclick = () => fin(true); $('.sheet .x').onclick = () => fin(false); });
+}
+function posicionActual(){
+  if (!navigator.geolocation || API.mode === 'demo') return Promise.resolve(null);
+  return new Promise(res => navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }));
+}
+function pedirCodigoLlegada(b){
+  return new Promise(res => { openModal(`<div class="pad"><h2>${I('key')} Código de llegada</h2>
+    <p>Pídele a ${esc((b.other && b.other.name || 'el cliente').split(' ')[0])} el código de 4 números que ve en su cita.</p>
+    <div class="field"><input id="clc" inputmode="numeric" maxlength="4" autocomplete="one-time-code" class="code-in" placeholder="• • • •" aria-label="Código de llegada"></div>
+    <span class="note" id="clerr"></span>
+    <div class="wz-foot"><button class="btn ghost" id="clsin">No contesta / no está</button><button class="btn aji" id="clok">Confirmar llegada</button></div></div>`);
+    const fin = v => { close(); res(v); }; $('.sheet .x').onclick = () => fin(null);
+    $('#clc').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); };
+    $('#clok').onclick = () => { const c = $('#clc').value; if (!/^\d{4}$/.test(c)) { $('#clerr').textContent = 'Son 4 números'; return; } fin({ codigo: c }); };
+    $('#clsin').onclick = async () => { if (await confirmar('Se registrará tu llegada sin código, con tu ubicación y la hora. Si el cliente no está, luego puedes reportarlo.', 'Registrar llegada')) res({ codigo: null }); else res(null); };
+    setTimeout(() => { const i = $('#clc'); if (i) i.focus(); }, 60); });
+}
+async function verMapaCita(b){
+  openModal(`<div class="pad"><h2 style="margin-right:40px">${I('pin')} ${esc((b.other && b.other.name || '').split(' ')[0])} en camino</h2><div id="mapCita" class="map-cita" role="img" aria-label="Mapa del trayecto"></div><p class="note" id="mapTx">Cargando…</p></div>`);
+  let L; try { L = await cargarLeaflet(); } catch (e) { $('#mapTx').textContent = 'No se pudo cargar el mapa. Revisa tu conexión.'; return; }
+  const box = $('#mapCita'); if (!box) return;
+  const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  box.classList.toggle('osm-dark', dark);
+  const m = L.map(box, { zoomControl: true }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
+  let yo = null, dest = null, linea = null;
+  const pinta = async () => {
+    if (!$('#mapCita')) return clearInterval(t);
+    const tr = await API.trackBooking(b.id).catch(() => null);
+    if (!tr || !tr.pos) { $('#mapTx').textContent = 'Ya no está compartiendo su ubicación.'; return clearInterval(t); }
+    if (tr.a && !dest) dest = L.circleMarker(tr.a, { radius: 9, color: '#fff', weight: 3, fillColor: '#2E9E6B', fillOpacity: 1 }).addTo(m).bindTooltip('Destino');
+    if (!yo) yo = L.circleMarker(tr.pos, { radius: 10, color: '#131416', weight: 3, fillColor: '#FFD952', fillOpacity: 1 }).addTo(m).bindTooltip((b.other && b.other.name || '').split(' ')[0]); else yo.setLatLng(tr.pos);
+    if (tr.a) { if (linea) linea.setLatLngs([tr.pos, tr.a]); else linea = L.polyline([tr.pos, tr.a], { color: '#FFD952', weight: 4, dashArray: '6 8' }).addTo(m); }
+    m.fitBounds(L.latLngBounds([tr.pos, tr.a || tr.pos]).pad(.35), { maxZoom: 16 });
+    $('#mapTx').textContent = (tr.eta != null ? `Llega en ~${tr.eta} min · ` : '') + (tr.km ? `${tr.km} km en línea recta · ` : '') + 'se actualiza cada 10 s';
+  };
+  const t = setInterval(pinta, 10000); pinta();
 }
 })();

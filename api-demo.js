@@ -1197,4 +1197,41 @@
   });
   function diasHabiles(desde, n) { const d = new Date(desde); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w !== 0 && w !== 6) k++; } return d.getTime(); }
   // ==== /v17 demo ====
+  // ==== v18 demo: trabajos realizados, código de llegada y registro de ubicaciones de la cita ====
+  const _ls18 = API.listServices, _mb18 = API.myBookings, _viaje18 = API._viaje, _track18 = API.trackBooking, _start18 = API.startTrip;
+  const hashN = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const logUb = (b, uid, evento, pos) => { (DB.ubic ||= []).unshift({ bookingId: b.id, userId: uid, evento, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, acc: pos ? pos.acc || null : null, ts: Date.now() }); DB.ubic = DB.ubic.slice(0, 2000); };
+  const codigoDe = b => b.codigoLlegada ||= String(1000 + Math.floor(Math.random() * 9000));
+  Object.assign(API, {
+    async listServices() {
+      const L = await _ls18(); const hechos = {};
+      (DB.bookings || []).forEach(b => { if (b.status === 'terminada') hechos[b.providerId] = (hechos[b.providerId] || 0) + 1; });
+      return L.map(s => ({ ...s, trabajos: (hechos[s.providerId] || 0) + (esSeed(s.providerId) ? Math.round((s.n || 0) * 1.2) + hashN(s.providerId) % 9 : 0) }));
+    },
+    async myBookings() {
+      const u = need(); const L = await _mb18(); let cambio = false;
+      const out = L.map(b => { const raw = DB.bookings.find(x => x.id === b.id) || {};
+        if (['confirmada', 'en_camino'].includes(raw.status) && !raw.codigoLlegada) { codigoDe(raw); cambio = true; }
+        return { ...b, codigoLlegada: b.iAmProvider ? null : raw.codigoLlegada || null, llegadaTs: raw.llegadaTs || null, llegadaCodigo: !!raw.llegadaCodigo }; });
+      if (cambio) save(); return out;
+    },
+    _viaje(bk, paso) { if (paso === 'llega' && !bk.llegadaTs) { bk.llegadaTs = Date.now(); if (esSeed(bk.providerId)) { bk.llegadaCodigo = true; logUb(bk, bk.providerId, 'llegada', bk.trip ? { lat: bk.trip.a[0], lng: bk.trip.a[1] } : null); } }
+      if (paso === 'inicia') { codigoDe(bk); } return _viaje18(bk, paso); },
+    async startTrip(id) { const r = await _start18(id); const b = DB.bookings.find(x => x.id === id); if (b) { logUb(b, b.providerId, 'salida', null); save(); } return r; },
+    async arrived(id, codigo, pos) {
+      const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b || b.providerId !== u.id) throw new Error('No autorizado');
+      if (codigo != null && String(codigo) !== String(codigoDe(b))) { b.intentosCodigo = (b.intentosCodigo || 0) + 1; save(); throw new Error(b.intentosCodigo >= 3 ? 'Código incorrecto. Pídelo de nuevo o registra la llegada sin código.' : 'Código incorrecto'); }
+      b.llegadaTs = Date.now(); b.llegadaCodigo = codigo != null; logUb(b, u.id, codigo != null ? 'llegada' : 'llegada_sin_codigo', pos);
+      if (b.trip) { b.trip.pos = null; } _viaje18(b, 'llega'); save();
+    },
+    async updateLocation(id, lat, lng, acc) { const b = DB.bookings.find(x => x.id === id); if (!b || b.status !== 'en_camino' || !b.trip) return;
+      b.trip.pos = [lat, lng]; b.trip.posTs = Date.now(); const ult = (DB.ubic || []).find(x => x.bookingId === id && x.evento === 'posicion');
+      if (!ult || Date.now() - ult.ts > 55e3) logUb(b, b.providerId, 'posicion', { lat, lng, acc }); save(); },
+    async trackBooking(id) { const b = DB.bookings.find(x => x.id === id); if (!b || !b.trip || b.status !== 'en_camino') return b && b.trip ? { pos: null } : null;
+      if (!esSeed(b.providerId) && !b.trip.pos) return { pos: null, km: b.trip.km };
+      const t = await _track18(id); return t && { ...t, posAt: b.trip.posTs || Date.now() }; },
+    async bookingLocations(id) { const u = need(); const b = DB.bookings.find(x => x.id === id); if (!b || (u.role !== 'admin' && ![b.clientId, b.providerId].includes(u.id))) throw new Error('No autorizado');
+      return (DB.ubic || []).filter(x => x.bookingId === id); }
+  });
+  // ==== /v18 demo ====
 })();

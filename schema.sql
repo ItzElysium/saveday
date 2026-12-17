@@ -2792,3 +2792,95 @@ begin
   where id = p_id returning * into r;
   insert into correos_salida (user_id, para, tipo, datos) values (r.user_id, r.correo, 'libro', to_jsonb(r) || jsonb_build_object('ts', extract(epoch from r.created_at) * 1000, 'vence', extract(epoch from r.vence_at) * 1000, 'respondido', extract(epoch from r.respondido_at) * 1000));
 end $$;
+
+-- v18: "egresado" se separa en técnico (instituto) y profesional (universidad)
+alter table public.profiles drop constraint if exists profiles_formacion_check;
+update public.profiles set formacion = case when coalesce(formacion_detalle,'') ~* '(instituto|senati|sencico|tecsup|cetpro|isil|ipad|cibertec|idat|toulouse|técnic|tecnic)' then 'tecnico' else 'profesional' end where formacion = 'egresado';
+alter table public.profiles add constraint profiles_formacion_check check (formacion in ('independiente','tecnico','profesional','estudiante'));
+
+-- v18: código de llegada, registro de ubicaciones de la cita (seguridad) y trabajos realizados
+alter table public.bookings add column if not exists llegada_at timestamptz, add column if not exists llegada_codigo boolean not null default false,
+  add column if not exists intentos_codigo int not null default 0;
+
+-- El código lo ve solo el cliente; quien atiende debe pedírselo en la puerta
+create table if not exists public.cita_codigos (booking_id uuid primary key references public.bookings(id) on delete cascade, codigo text not null check (codigo ~ '^\d{4}$'));
+alter table public.cita_codigos enable row level security;
+create policy "código: solo el cliente" on public.cita_codigos for select using (exists (select 1 from public.bookings b where b.id = booking_id and b.client_id = auth.uid()));
+create or replace function public.crear_codigo_llegada() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'confirmada' and (tg_op = 'INSERT' or old.status is distinct from 'confirmada') then
+    insert into cita_codigos (booking_id, codigo) values (new.id, lpad((floor(random() * 9000) + 1000)::int::text, 4, '0')) on conflict do nothing;
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_codigo_llegada on public.bookings;
+create trigger t_codigo_llegada after insert or update of status on public.bookings for each row execute function public.crear_codigo_llegada();
+
+-- Bitácora de ubicaciones: salida, un punto por minuto en camino, llegada y SOS. Solo la ven las dos partes y el equipo.
+create table if not exists public.cita_ubicaciones (
+  id bigserial primary key, booking_id uuid not null references public.bookings(id) on delete cascade, user_id uuid references public.profiles(id) on delete set null,
+  evento text not null check (evento in ('salida','posicion','llegada','llegada_sin_codigo','fin','sos')),
+  lat double precision, lng double precision, precision_m real, created_at timestamptz not null default now()
+);
+create index if not exists cita_ubicaciones_booking on public.cita_ubicaciones (booking_id, created_at);
+alter table public.cita_ubicaciones enable row level security;
+create policy "ubicaciones: partes y equipo" on public.cita_ubicaciones for select
+  using (public.is_admin() or exists (select 1 from public.bookings b where b.id = booking_id and auth.uid() in (b.client_id, b.provider_id)));
+
+drop function if exists public.viaje_cita(uuid, text);
+create or replace function public.viaje_cita(p_id uuid, p_paso text, p_codigo text default null, p_lat double precision default null, p_lng double precision default null, p_acc real default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare b public.bookings; ok_codigo boolean;
+begin
+  select * into b from bookings where id = p_id;
+  if b.provider_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
+  if p_paso = 'camino' and b.status = 'confirmada' then
+    update bookings set status = 'en_camino', trip_started_at = now() where id = p_id;
+    insert into cita_ubicaciones (booking_id, user_id, evento, lat, lng, precision_m) values (p_id, auth.uid(), 'salida', p_lat, p_lng, p_acc);
+    perform aviso_cita(b, 'Va en camino. Puedes seguir su llegada en el Panel › Citas.');
+    insert into notifications (user_id, icon, title, body, chat_id) values (b.client_id, 'truck', 'Va en camino', 'Síguelo en tiempo real', b.conversation_id);
+  elsif p_paso = 'llegue' and b.status in ('confirmada','en_camino') then
+    if p_codigo is not null then
+      if b.intentos_codigo >= 5 then return 'bloqueado'; end if;
+      select codigo = p_codigo into ok_codigo from cita_codigos where booking_id = p_id;
+      -- se devuelve (no se lanza error) para que el intento fallido quede contado
+      if not coalesce(ok_codigo, false) then update bookings set intentos_codigo = intentos_codigo + 1 where id = p_id; return 'codigo_incorrecto'; end if;
+    end if;
+    -- al llegar se apaga la ubicación en vivo (lat/lng = null) y queda el registro de la llegada
+    update bookings set status = 'llego', lat = null, lng = null, llegada_at = now(), llegada_codigo = p_codigo is not null where id = p_id;
+    insert into cita_ubicaciones (booking_id, user_id, evento, lat, lng, precision_m) values (p_id, auth.uid(), case when p_codigo is null then 'llegada_sin_codigo' else 'llegada' end, p_lat, p_lng, p_acc);
+    perform aviso_cita(b, case when p_codigo is null then 'Llegó al lugar (sin código de llegada).' else 'Llegó al lugar y confirmó con el código.' end);
+    insert into notifications (user_id, icon, title, body, chat_id) values (b.client_id, 'pin', 'Llegó a tu domicilio', '', b.conversation_id);
+  end if;
+  return 'ok';
+end $$;
+
+drop function if exists public.ubicacion_cita(uuid, double precision, double precision);
+create or replace function public.ubicacion_cita(p_id uuid, p_lat double precision, p_lng double precision, p_acc real default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update bookings set lat = p_lat, lng = p_lng, pos_at = now() where id = p_id and provider_id = auth.uid() and status = 'en_camino';
+  if found and not exists (select 1 from cita_ubicaciones where booking_id = p_id and evento = 'posicion' and created_at > now() - interval '55 seconds') then
+    insert into cita_ubicaciones (booking_id, user_id, evento, lat, lng, precision_m) values (p_id, auth.uid(), 'posicion', p_lat, p_lng, p_acc);
+  end if;
+end $$;
+
+-- Al terminar o cancelar se borra la ubicación en vivo (la bitácora se queda)
+create or replace function public.apagar_ubicacion() returns trigger language plpgsql as $$
+begin
+  if new.status in ('llego','terminada','cancelada','rechazada') then new.lat := null; new.lng := null; end if;
+  return new;
+end $$;
+drop trigger if exists t_apagar_ubicacion on public.bookings;
+create trigger t_apagar_ubicacion before update of status on public.bookings for each row execute function public.apagar_ubicacion();
+
+-- Retención: la bitácora se borra a los 90 días, salvo que la cita tenga un reclamo abierto (programar con pg_cron cada día)
+create or replace function public.purgar_ubicaciones() returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  delete from cita_ubicaciones u where u.created_at < now() - interval '90 days'
+    and not exists (select 1 from reclamos r where r.booking_id = u.booking_id and r.estado = 'abierto');
+  get diagnostics n = row_count; return n;
+end $$;
+revoke execute on function public.purgar_ubicaciones() from public, anon, authenticated;
+-- select cron.schedule('purgar-ubicaciones', '15 4 * * *', 'select public.purgar_ubicaciones()');

@@ -89,7 +89,8 @@ window.SAVEDAY_CONFIG = {
   // Formación de quien ofrece el servicio: el color de sus estrellas lo identifica de un vistazo.
   FORMACION: {
     independiente: { nombre: 'Independiente', color: 'amarillo', desc: 'Trabaja por su cuenta, sin estudios relacionados' },
-    egresado:      { nombre: 'Egresado',      color: 'verde',    desc: 'Terminó sus estudios (instituto o universidad)' },
+    tecnico:       { nombre: 'Técnico',       color: 'verde',    desc: 'Título o certificado de instituto, SENATI, SENCICO o CETPRO' },
+    profesional:   { nombre: 'Profesional',   color: 'morado',   desc: 'Bachiller o titulado universitario (grado en SUNEDU)' },
     estudiante:    { nombre: 'Estudiante',    color: 'azul',     desc: 'Estudia actualmente' }
   },
 
