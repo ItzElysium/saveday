@@ -10,18 +10,18 @@ const P = {
   key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2M14 9l2 2"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  verified:'<path d="M12 2.5 14.4 4l2.8-.2 1 2.6 2.4 1.5-.7 2.7.7 2.8-2.4 1.4-1 2.7-2.8-.2L12 19l-2.4-1.5-2.8.2-1-2.7-2.4-1.4.7-2.8-.7-2.7 2.4-1.5 1-2.6 2.8.2z" fill="currentColor" stroke="none"/><path d="m8.5 11.5 2.3 2.3 4.7-4.7" stroke="#fff" stroke-width="2.2"/>',
+  verified:'<path d="M12 2.6c2.3 1.3 4.6 1.9 7.2 1.9.3 0 .6.3.6.6v5.4c0 5-3.2 8.6-7.6 10.9a.5.5 0 0 1-.4 0C7.4 19.1 4.2 15.5 4.2 10.5V5.1c0-.3.3-.6.6-.6 2.6 0 4.9-.6 7.2-1.9z" fill="currentColor" stroke="none"/><path d="M8.3 11.6l2.6 2.6 5.6-6.4" stroke="#fff" stroke-width="2.4"/>',
   star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor"/>',
-  shield:'<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  shield:'<path d="M12 2.8c2.3 1.3 4.6 1.9 7.2 1.9v5.8c0 5-3.2 8.6-7.2 10.7-4-2.1-7.2-5.7-7.2-10.7V4.7c2.6 0 4.9-.6 7.2-1.9z" fill="currentColor" fill-opacity=".14"/><path d="M9 12.2l2.1 2.1 4-4.6"/>',
   crown:'<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 10H5z" fill="currentColor"/>',
   sparkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
   eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  doc:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>',
-  idcard:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 13h3"/>',
-  face:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+  doc:'<path d="M18.8 16.2V7.8l-4.6-4.6H6.4c-.7 0-1.2.5-1.2 1.2v15c0 .7.5 1.2 1.2 1.2h5.6"/><path d="M14.2 3.2v4.6h4.6M8.2 11.2h6M8.2 14.4h3.4"/><circle cx="16.6" cy="16.2" r="3" fill="currentColor" fill-opacity=".14"/><path d="M15.2 18.8l-.6 2.8 2-1 2 1-.6-2.8"/>',
+  idcard:'<rect x="2.8" y="5.2" width="18.4" height="13.6" rx="2.6" fill="currentColor" fill-opacity=".14"/><circle cx="8.6" cy="11" r="2.1"/><path d="M5.6 15.6c.7-1.4 1.7-2 3-2s2.3.6 3 2M14.2 9.8h4M14.2 12.6h2.6"/>',
+  face:'<path d="M4 8.2V5.4C4 4.6 4.6 4 5.4 4h2.8M15.8 4h2.8c.8 0 1.4.6 1.4 1.4v2.8M20 15.8v2.8c0 .8-.6 1.4-1.4 1.4h-2.8M8.2 20H5.4C4.6 20 4 19.4 4 18.6v-2.8"/><circle cx="12" cy="12" r="4.6" fill="currentColor" fill-opacity=".14"/><path d="M10.4 11.2h.01M13.6 11.2h.01M10.6 13.6c.8.7 2 .7 2.8 0"/>',
   wa:'<path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3.2 3.1z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8a4.6 4.6 0 0 1-2.8-2.8l.8-1-1-2z" fill="currentColor" stroke="none"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
@@ -51,9 +51,12 @@ const P = {
   car:'<path d="M5 15v-4l2-5h10l2 5v4"/><path d="M3 15h18v3H3z"/><circle cx="7.5" cy="12.5" r=".8"/><circle cx="16.5" cy="12.5" r=".8"/>',
   scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 18M8.5 16.2 20 6"/>',
   shirt:'<path d="M8 4 3.5 7l2 3.5L8 9.5V20h8V9.5l2.5 1 2-3.5L16 4a4 4 0 0 1-8 0z"/>',
+  gift:'<rect x="3.6" y="8.4" width="16.8" height="4" rx="1.2" fill="currentColor" fill-opacity=".14"/><path d="M5 12.4v7.2c0 .5.4.9.9.9h12.2c.5 0 .9-.4.9-.9v-7.2M12 8.4v12.1M12 8.4C10.6 5 7.2 4.4 7.2 6.6c0 1.3 2 1.8 4.8 1.8zM12 8.4c1.4-3.4 4.8-4 4.8-1.8 0 1.3-2 1.8-4.8 1.8z"/>',
+  video:'<rect x="3" y="6" width="13" height="12" rx="2.4" fill="currentColor" fill-opacity=".14"/><path d="M16 10.4l4.2-2.4c.4-.2.8 0 .8.5v7c0 .5-.4.7-.8.5L16 13.6"/>',
+  book:'<path d="M4 5.6c0-.9.7-1.6 1.6-1.6H11v16H5.6c-.9 0-1.6-.7-1.6-1.6z" fill="currentColor" fill-opacity=".14"/><path d="M11 4h7.4c.9 0 1.6.7 1.6 1.6v12.8c0 .9-.7 1.6-1.6 1.6H11M11 4v16M14 8.4h3M14 11.6h3"/>',
   trash:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/>'
 };
-const I = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const I = (n, cls = 'i') => `<svg class="${cls}" data-ic="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
 const CATS = [
   {id:"hogar",name:"Hogar y limpieza",desc:"Limpieza, gasfitería, jardinería",icon:"home",color:"#D97706",subs:["Limpieza del hogar", "Lavado de ropa", "Lavado de zapatillas", "Lavado y planchado de prendas", "Gasfitería", "Reparaciones y mantenimiento del hogar", "Cuidado de niños", "Jardinería"]},
@@ -223,7 +226,7 @@ function drawInicio(){
   <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}<button class="chip" id="gourg">${I('bolt2')}Para hoy</button></div>
   ${!filtering && (S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
   ${!filtering ? `<div class="section-h"><h2>${I('trophy')} Top de la semana</h2><small>Por nota y número de reseñas</small></div>${podio(top)}
-    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
+    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rchk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
   ${list.length ? `<div class="grid">${list.slice(0, 24).map(card).join('')}</div>${list.length > 24 ? `<button class="btn line" id="vermas" style="margin:14px auto 0;display:flex">Ver las ${list.length} personas en Buscar</button>` : ''}` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}
@@ -247,7 +250,7 @@ function drawInicio(){
   const cl = $('#clear'); if (cl) cl.onclick = () => { S.cat=S.sub=S.filter=null; S.q=S.dist=''; drawInicio(); };
   bindCards();
 }
-function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button></footer>`; }
+function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">${I('book')} Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button></footer>`; }
 document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (!a) return;
   if (a.dataset.act === 'reclamo') reclamo(); if (a.dataset.act === 'seguridad') go('seguridad'); });
 
@@ -284,6 +287,7 @@ async function perfil(s){
       <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="note">${I('pin')} ${distTxt(s)}</span>${s.respMin?`<span class="note">${I('clock')} Responde en ~${s.respMin} min</span>`:''}</div>
       <h3 style="font-size:20px;margin-top:14px">${esc(s.title)}</h3>
       <p style="margin:8px 0 0">${esc(s.desc)}</p>
+      <div id="presBox" data-pid="${esc(s.providerId||'')}"></div>
       ${s.video?`<div class="block"><h4>Video de presentación</h4><video class="video" src="${esc(s.video)}" controls playsinline></video></div>`:''}
       ${badgesOf(s).length?`<div class="badges" style="margin-top:12px">${badgesOf(s).map(bdg).join('')}</div>`:''}
       <div class="block"><h4>Precio y extras</h4><div class="extras">
@@ -302,7 +306,7 @@ async function perfil(s){
       <div class="row" style="margin-top:12px"><button class="btn line sm" id="pfav">${I('heart')} ${fav?'Guardado':'Guardar'}</button><button class="btn line sm" id="prep">${I('flag')} Reportar</button></div>
     </div>
     <div class="cta" id="cta"></div>`, s.cat);
-  drawCta(s, ct);
+  drawCta(s, ct); pintarPresentacion(s);
   $('#pfav').onclick = run(async () => { if (!requireLogin(() => perfil(s))) return; await API.toggleFavorite(s.id); S.favs = await API.favorites(); renderNav(); perfil(s); });
   $('#prep').onclick = () => { if (requireLogin(() => perfil(s))) reportar(s); };
 }
@@ -521,7 +525,7 @@ VIEWS.cuenta = async function(){
   if (S.user.role === 'proveedor') return panelProveedor();
   return panelCliente();
 };
-function login(modo){
+function login(modo, rolIni){
   let mode = modo || 'in';
   const draw = () => {
     if (mode === 'olvide') return olvideClave();
@@ -550,11 +554,12 @@ function login(modo){
         <span class="note">Clave de todas: saveday123. En el demo los correos no salen: se ven en Perfil → Mis correos.</span></div>` : ''}
     </form></div>`;
     let role = 'cliente';
-    $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+    $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; if (mode === 'up' && !S.vioUnete) return unete(); draw(); });
     let tipo = 'persona';
     $$('[data-r]').forEach(b => b.onclick = () => { role = b.dataset.r; $$('[data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); const at = $('#atipo'); if (at) at.hidden = role !== 'proveedor'; if (role !== 'proveedor') { tipo = 'persona'; $('#aemp').hidden = true; } });
     $$('[data-t]').forEach(b => b.onclick = () => { tipo = b.dataset.t; $$('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#aemp').hidden = tipo !== 'empresa'; const l = $('label[for="an"]'); if (l) l.textContent = tipo === 'empresa' ? 'Nombre del representante legal' : 'Nombre y apellido'; });
     { const r = $('#aruc'); if (r) r.oninput = () => { r.value = r.value.replace(/\D/g, '').slice(0, 11); const ok = r.value.length === 11 && rucValido(r.value); $('#arucok').textContent = r.value.length === 11 ? (ok ? '✓ RUC válido' : 'Este RUC no es válido') : ''; $('#arucok').className = 'note ' + (ok ? 'ok-t' : r.value.length === 11 ? 'bad-t' : ''); }; }
+    if (mode === 'up' && rolIni === 'proveedor') { const rb = $('[data-r="proveedor"]'); if (rb) rb.click(); }
     $('#apv').onclick = () => { const i = $('#ap'); i.type = i.type === 'password' ? 'text' : 'password'; };
     { const o = $('#olv'); if (o) o.onclick = () => { mode = 'olvide'; draw(); }; }
     { const i = $('#ap'), f = $('#afz'); if (f) i.oninput = () => { const v = i.value; const n = (v.length >= 8) + /[a-z]/i.test(v) + /\d/.test(v) + (v.length >= 12 || /[^a-z0-9]/i.test(v)); f.dataset.n = n; f.querySelector('span').textContent = n >= 4 ? 'Contraseña fuerte' : n === 3 ? 'Bien. Más largo es más seguro' : '8 caracteres o más, con letras y números'; }; }
@@ -1006,13 +1011,7 @@ VIEWS.seguridad = async function(){
   <div class="panel" style="margin-top:14px;background:var(--hero-bg);color:var(--hero-fg);border:0"><b>¿Te sientes en riesgo?</b><span>Policía: 105 · Violencia: Línea 100 · Salud mental: Línea 113, opción 5.</span></div>
   ${legal()}</div>`;
 };
-function reclamo(){
-  openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">Libro de Reclamaciones</h2><p class="note">Conforme al Código de Protección y Defensa del Consumidor (Indecopi). Respondemos en máximo 15 días hábiles.</p>
-  <form class="list" id="rf"><div class="row"><div class="field"><label for="rn">Nombre</label><input id="rn" required></div><div class="field"><label for="rdn">DNI</label><input id="rdn" required maxlength="8"></div></div>
-    <div class="field"><label for="rt">Tipo</label><select id="rt"><option>Reclamo (sobre el servicio)</option><option>Queja (sobre la atención)</option></select></div>
-    <div class="field"><label for="rx">Detalle</label><textarea id="rx" required></textarea></div><button class="btn" type="submit">Registrar</button></form></div>`);
-  $('#rf').onsubmit = e => { e.preventDefault(); close(); toast('Reclamo registrado. Código R-' + String(Date.now()).slice(-6)); };
-}
+function reclamo(){ return libroReclamaciones(); }
 
 // ---------------- Confeti ----------------
 function confetti(){
@@ -2094,7 +2093,8 @@ async function pintarCuentaExtra(){
   const box = $('#cuentaExtra'); if (!box || !API.myReferral || !S.user) return;
   const [rf, bl] = await Promise.all([API.myReferral().catch(() => null), API.myBlocks().catch(() => [])]);
   const link = rf ? location.origin + location.pathname + '?ref=' + rf.code : '';
-  box.innerHTML = `${rf ? `<div class="panel invita"><div><b>${I('trophy')} Invita y gana S/ 5</b><span class="note">Cuando alguien que invitaste termina su primer trabajo en SaveDay, te regalamos S/ 5 de saldo.</span></div>
+  setTimeout(pintarRecompensas, 0);
+  box.innerHTML = `<div id="recBox"></div><div id="presEdit"></div>${rf ? `<div class="panel invita"><div><b>${I('trophy')} Invita y gana S/ 5</b><span class="note">Cuando alguien que invitaste termina su primer trabajo en SaveDay, te regalamos S/ 5 de saldo.</span></div>
       <div class="codigo"><span>Tu código</span><b>${esc(rf.code)}</b></div>
       <div class="row"><button class="btn sm aji" id="rcopy">${I('copy')} Copiar enlace</button><span class="note">${rf.invitados} ${rf.invitados === 1 ? 'invitado' : 'invitados'} · ganaste ${soles(rf.ganado)}</span></div>
       ${rf.usado ? '' : `<div class="row"><input id="rcod" placeholder="¿Te invitaron? Escribe el código" maxlength="12" aria-label="Código de invitación"><button class="btn sm line" id="ruse">Usar código</button></div>`}</div>` : ''}
@@ -2279,7 +2279,7 @@ async function verTicket(id){
 // ---------- Panel de control del equipo ----------
 async function panelControl(){
   const tab = S.admTab || 'resumen';
-  const TABS = [['resumen', 'chart', 'Resumen'], ['rendimiento', 'pulse', 'Día, semana, mes'], ['reclamos', 'shield', 'Reclamos'], ['empresas', 'idcard', 'Empresas'], ['tickets', 'chat', 'Tickets'], ['usuarios', 'users', 'Usuarios'], ['alertas', 'flag', 'Alertas'], ['revision', 'idcard', 'Pagos e identidades'], ['correos', 'send', 'Correos']];
+  const TABS = [['resumen', 'chart', 'Resumen'], ['rendimiento', 'pulse', 'Día, semana, mes'], ['reclamos', 'shield', 'Reclamos'], ['empresas', 'idcard', 'Empresas'], ['tickets', 'chat', 'Tickets'], ['libro', 'book', 'Libro de reclamaciones'], ['presentaciones', 'video', 'Presentaciones'], ['usuarios', 'users', 'Usuarios'], ['alertas', 'flag', 'Alertas'], ['revision', 'idcard', 'Pagos e identidades'], ['correos', 'send', 'Correos']];
   const barra = () => `<div class="admtabs" role="tablist">${TABS.map(([k, ic, n]) => `<button role="tab" data-adm="${k}" aria-selected="${k === tab}">${I(ic)} ${n}</button>`).join('')}</div>`;
   const bindBarra = () => $$('[data-adm]').forEach(b => b.onclick = () => { S.admTab = b.dataset.adm; render(); });
   if (tab === 'revision') { await panelRevision(); const pg = $('#app .page'); pg.insertAdjacentHTML('afterbegin', `<h1>Panel de control</h1>${barra()}`); bindBarra(); return; }
@@ -2315,6 +2315,8 @@ async function panelControl(){
     base(`<p class="note">Señales para revisar a mano: no bloquean solas. Un mismo equipo con varias cuentas, intentos con un DNI ya registrado, quienes intentan pasar su teléfono o cancelan seguido.</p>
       ${L.length ? `<div class="list">${L.map(a => `<div class="row-item"><span class="ic-round">${I('flag')}</span><div class="info"><b>${esc(ALERTA_TXT[a.tipo] || a.tipo)}</b><br><span class="note">${esc(a.texto)}</span></div></div>`).join('')}</div>` : '<div class="empty">Sin alertas.</div>'}
       <div class="section-h"><h2>Registro de acciones del equipo</h2></div>${au.length ? `<div class="list">${au.map(a => `<div class="row-item"><div class="info"><b>${esc(a.porN)}</b> ${a.accion === 'suspender' ? 'suspendió' : 'reactivó'} a <b>${esc(a.usuarioN)}</b><br><span class="note">${new Date(a.ts).toLocaleString('es-PE')} ${a.motivo ? '· ' + esc(a.motivo) : ''}</span></div></div>`).join('')}</div>` : '<p class="note">Aún no hay acciones.</p>'}`); return; }
+  if (tab === 'presentaciones') { base('<div id="presAdm"></div>'); return pintarPresAdmin(); }
+  if (tab === 'libro') { base('<div id="libroAdm"></div>'); return pintarLibroAdmin(); }
   if (tab === 'correos') { const L = await API.allEmails(); base(`<p class="note">${L.length} correos generados. En producción salen por Resend desde la función enviar-correo; aquí se ven tal cual.</p><button class="btn line" id="vercorreos">${I('send')} Abrir bandeja</button>`); $('#vercorreos').onclick = () => bandeja(L, 'Correos enviados'); return; }
 }
 const ALERTA_TXT = { dispositivo: 'Varias cuentas en un mismo equipo', dni_repetido: 'DNI ya registrado', contacto: 'Intenta compartir su contacto', cancelaciones: 'Cancela seguido' };
@@ -2442,5 +2444,155 @@ async function pintarRendimiento(){
   $('#csv').onclick = () => { const L = m.citasCsv; if (!L.length) return toast('No hay citas en este periodo'); const cols = Object.keys(L[0]);
     const csv = '\ufeff' + [cols.join(';'), ...L.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); const el = document.createElement('a'); el.href = url; el.download = `citas-${per}.csv`; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 5e3); };
+}
+
+// ==================== v17: página de ventajas, recompensas, presentación y Libro de Reclamaciones ====================
+function unete(){
+  S.vioUnete = true;
+  const R = C.RECOMPENSAS || []; const totP = R.reduce((a, r) => a + r.monto, 0) + (C.SALDO_BIENVENIDA || 0);
+  const item = (ic, t, d) => `<li>${I(ic)}<div><b>${t}</b><span>${d}</span></div></li>`;
+  $('#app').innerHTML = `<div class="page unete">
+    <div class="u-hero"><span class="eyebrow">Gratis para empezar</span><h1>Únete a SaveDay</h1>
+      <p class="lead">Personas verificadas, citas con fecha y hora, y alguien que responde si algo sale mal.</p></div>
+    <div class="u-cols">
+      <section class="u-card"><div class="u-tag">${I('user')} Si necesitas un servicio</div>
+        <ul class="u-list">${item('face', 'Gente verificada de verdad', 'DNI, selfie con prueba de vida y certificado de antecedentes (CUL).')}
+          ${item('quote', 'Hasta 5 cotizaciones', 'Compara precios, negocia y elige sin compromiso.')}
+          ${item('cal', 'Cita con día y hora', 'Recordatorios y aviso cuando va en camino.')}
+          ${item('lock', 'Tu número no se comparte', 'Todo por el chat de la app.')}
+          ${item('shield', 'Reclamos con respuesta', 'Si no llegó o salió mal, lo revisamos en horas.')}</ul>
+        <button class="btn big" data-un="cliente">Crear cuenta para contratar</button><span class="note">Usar SaveDay no te cuesta nada.</span></section>
+      <section class="u-card pro"><div class="u-tag">${I('tool')} Si ofreces servicios</div>
+        <ul class="u-list">${item('key', 'Pagas solo si terminas el trabajo', `${Math.round((C.COMISION || .07) * 100)} % del monto, solo cuando el trabajo se cierra. Sin mensualidad ni pago por contacto.`)}
+          ${item('bell', 'Pedidos de tu zona', 'Te avisamos cuando alguien cerca necesita lo que haces.')}
+          ${item('star', 'Tu reputación crece', 'Reseñas solo de clientes reales y niveles con beneficios.')}
+          ${item('cal', 'Agenda ordenada', 'Tus horarios y zonas; nadie te agenda fuera de ellos.')}
+          ${item('gift', `Hasta S/ ${totP} de saldo de regalo`, 'Por publicar tu anuncio y completar tu perfil.')}</ul>
+        <button class="btn big aji" data-un="proveedor">Crear cuenta para trabajar</button><span class="note">Registro gratis. Te verificamos en menos de 24 h.</span></section>
+    </div>
+    <section class="u-rec"><h2>${I('gift')} Recompensas al completar tu perfil</h2>
+      <p class="note">Se pagan en saldo una sola vez por persona (por DNI). Las de verificación se pagan cuando el equipo aprueba.</p>
+      <div class="rec-grid">${[{ id: 'anuncio', monto: C.SALDO_BIENVENIDA || 10, txt: 'Publica tu primer anuncio', det: 'Con tu correo y DNI confirmados.', para: 'proveedor' }, ...R].map(r => `<div class="rec"><b>S/ ${r.monto}</b><span>${esc(r.txt)}</span><small>${r.para === 'todos' ? 'Todos' : 'Quien ofrece servicios'}</small></div>`).join('')}</div></section>
+    <p class="center"><button class="link" id="uyain">Ya tengo cuenta · Ingresar</button></p>
+    ${legal()}</div>`;
+  $$('[data-un]').forEach(b => b.onclick = () => login('up', b.dataset.un));
+  $('#uyain').onclick = () => login('in');
+}
+
+async function pintarRecompensas(){
+  const box = $('#recBox'); if (!box || !API.rewards || !S.user) return;
+  let r; try { r = await API.rewards(); } catch (e) { return; }
+  if (r.nuevo) { toast(`Ganaste S/ ${r.nuevo} en recompensas`); confetti(); }
+  const pct = r.total ? Math.round(r.ganado / r.total * 100) : 0;
+  box.innerHTML = `<div class="panel recs"><div class="rec-h"><b>${I('gift')} Completa tu perfil y gana</b><span class="note">${soles(r.ganado)} de ${soles(r.total)}</span></div>
+    <div class="cupobar"><i style="width:${pct}%"></i></div>
+    <ul class="rec-list">${r.lista.map(x => `<li class="${x.estado}"><span class="rchk">${x.estado === 'cobrado' ? I('check') : ''}</span><div><b>${esc(x.txt)}</b><small>${esc(x.det)}${x.avance ? ' · ' + esc(x.avance === 'pendiente' ? 'en revisión' : x.avance === 'aprobado' ? 'aprobado' : x.avance) : ''}</small></div><span class="rm">S/ ${x.monto}</span></li>`).join('')}</ul>
+    <span class="note">Una vez por persona. El saldo sirve para pagar comisiones${r.esProv ? '' : ' si luego ofreces servicios'}.</span></div>`;
+  if (r.esProv) pintarEditorPresentacion();
+}
+
+async function pintarEditorPresentacion(){
+  const box = $('#presEdit'); if (!box || !API.myPresentation) return;
+  const p = await API.myPresentation().catch(() => null);
+  const est = p ? (p.estado === 'aprobado' ? '<span class="pill ok">Aprobada</span>' : p.estado === 'rechazado' ? '<span class="pill">Rechazada</span>' : '<span class="pill">En revisión</span>') : '';
+  box.innerHTML = `<div class="panel pres"><div class="rec-h"><b>${I('video')} Tu presentación</b>${est}</div>
+    <span class="note">Un video corto (máx. 60 s) o 3 a 6 fotos tuyas trabajando. Muéstrate tal cual: los clientes confían más en una persona real.</span>
+    ${p && p.video ? `<video src="${p.video}" controls playsinline class="pres-v"></video>` : ''}
+    <div class="row"><label class="btn sm line">${I('video')} Video<input type="file" accept="video/*" id="pvid" hidden></label>
+      <label class="btn sm line">${I('img')} Fotos<input type="file" accept="image/*" multiple id="pfot" hidden></label>
+      <button class="btn sm" id="psend" disabled>Enviar a revisión</button></div><span class="note" id="pinfo"></span></div>`;
+  let video = null, fotos = [];
+  const info = () => { $('#pinfo').textContent = [video ? 'Video listo' : '', fotos.length ? fotos.length + ' foto(s)' : ''].filter(Boolean).join(' · '); $('#psend').disabled = !(video || fotos.length >= 3); };
+  $('#pvid').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+    if (f.size > 40e6) return toast('El video pesa más de 40 MB');
+    const url = URL.createObjectURL(f); const dur = await new Promise(res => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => res(v.duration); v.onerror = () => res(0); v.src = url; });
+    if (dur > 61) { URL.revokeObjectURL(url); return toast('El video debe durar 60 segundos o menos'); }
+    video = API.mode === 'demo' ? url : f; info(); };
+  $('#pfot').onchange = async e => { const L = [...e.target.files].slice(0, 6); if (L.length < 3) toast('Elige al menos 3 fotos');
+    fotos = await Promise.all(L.map(f => achicarFoto(f))); info(); };
+  $('#psend').onclick = run(async () => { await API.savePresentation({ video, fotos }); toast('Enviada. El equipo la revisa en menos de 24 h.'); pintarEditorPresentacion(); setTimeout(pintarRecompensas, 4500); });
+}
+
+async function pintarPresentacion(s){
+  const box = $('#presBox'); if (!box || !API.presentationOf || !s.providerId) return;
+  const p = await Promise.resolve(API.presentationOf(s.providerId)).catch(() => null); if (!p || (!p.video && !(p.fotos || []).length)) return;
+  box.innerHTML = `<div class="block"><h4>${I('video')} Presentación</h4>${p.video ? `<video src="${p.video}" controls playsinline preload="metadata" class="pres-v"></video>` : ''}
+    ${(p.fotos || []).length ? `<div class="hscroll thumbs">${p.fotos.map(f => `<figure class="wthumb"><img src="${f}" alt="Foto de presentación de ${esc(s.name)}" loading="lazy"></figure>`).join('')}</div>` : ''}</div>`;
+}
+
+function libroReclamaciones(){
+  const E = C.EMPRESA || {}; const u = S.user || {};
+  openModal(`<div class="pad libro"><h2 style="font-size:22px;margin-right:40px">${I('book')} Libro de Reclamaciones</h2>
+    <p class="note">Hoja virtual conforme al Código de Protección y Defensa del Consumidor. Respondemos en máximo 15 días hábiles y te enviamos una copia a tu correo.</p>
+    <div class="lb-prov"><span>Proveedor</span><b>${esc(E.razon || 'SaveDay')}</b><span>RUC ${esc(E.ruc || '')} · ${esc(E.direccion || '')}</span></div>
+    <form class="list" id="lbf" novalidate>
+      <h3 class="lb-h">1. Tus datos</h3>
+      <div class="row"><div class="field"><label for="lbn">Nombre completo *</label><input id="lbn" required maxlength="100" value="${esc(u.name || '')}"></div>
+        <div class="field"><label for="lbd">DNI o CE *</label><input id="lbd" required inputmode="numeric" maxlength="12"></div></div>
+      <div class="field"><label for="lbdo">Domicilio *</label><input id="lbdo" required maxlength="160"></div>
+      <div class="row"><div class="field"><label for="lbc">Correo *</label><input id="lbc" type="email" required maxlength="120" value="${esc(u.email || '')}"></div>
+        <div class="field"><label for="lbt">Teléfono</label><input id="lbt" inputmode="tel" maxlength="15"></div></div>
+      <div class="field"><label for="lbap">Si eres menor de edad: nombre de tu padre, madre o apoderado</label><input id="lbap" maxlength="100"></div>
+      <h3 class="lb-h">2. Lo contratado</h3>
+      <div class="row"><div class="field"><label for="lbb">Bien contratado</label><select id="lbb"><option>Servicio</option><option>Producto</option></select></div>
+        <div class="field"><label for="lbm">Monto reclamado (S/)</label><input id="lbm" inputmode="decimal" maxlength="10"></div></div>
+      <div class="row"><div class="field"><label for="lbds">Descripción</label><input id="lbds" maxlength="200" placeholder="Ej. Reparación de terma"></div>
+        <div class="field"><label for="lbcc">Código de la cita (si tienes)</label><input id="lbcc" maxlength="20"></div></div>
+      <h3 class="lb-h">3. Tu reclamo o queja</h3>
+      <div class="seg" id="lbtipo"><button type="button" data-lt="Reclamo" aria-pressed="true">Reclamo</button><button type="button" data-lt="Queja" aria-pressed="false">Queja</button></div>
+      <span class="note">Reclamo: no estás conforme con el servicio. Queja: no estás conforme con la atención.</span>
+      <div class="field"><label for="lbx">Detalle *</label><textarea id="lbx" required maxlength="2000"></textarea></div>
+      <div class="field"><label for="lbp">¿Qué pides? *</label><textarea id="lbp" required maxlength="1000" placeholder="Ej. Devolución, que vuelvan a hacer el trabajo…"></textarea></div>
+      <label class="check"><input type="checkbox" id="lbok"> <span>Declaro que los datos son verdaderos.</span></label>
+      <button class="btn" type="submit">Registrar hoja</button></form>
+    ${S.user ? '<button class="link" id="lbmias">Ver mis hojas</button>' : ''}</div>`);
+  let tipo = 'Reclamo';
+  $$('[data-lt]').forEach(b => b.onclick = () => { tipo = b.dataset.lt; $$('[data-lt]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  { const m = $('#lbmias'); if (m) m.onclick = misHojas; }
+  $('#lbf').onsubmit = run(async e => { e.preventDefault(); if (!$('#lbok').checked) return toast('Marca la declaración');
+    const v = id => $(id).value;
+    const r = await API.libroRegistrar({ nombre: v('#lbn'), documento: v('#lbd').replace(/\D/g, ''), domicilio: v('#lbdo'), correo: v('#lbc'), telefono: v('#lbt'), apoderado: v('#lbap'),
+      bien: v('#lbb'), monto: v('#lbm'), descripcion: v('#lbds'), codigoCita: v('#lbcc'), tipo, detalle: v('#lbx'), pedido: v('#lbp') });
+    $('#modal .pad').innerHTML = `<h2 style="font-size:22px">Hoja registrada</h2><div class="codigo big"><span>N.º de hoja</span><b>${esc(r.numero)}</b></div>
+      <p class="note">Te enviamos una copia a ${esc(r.correo)}. Responderemos hasta el ${new Date(r.vence).toLocaleDateString('es-PE')}.</p>
+      <div class="row"><button class="btn line" id="lbpdf">${I('doc')} Descargar constancia</button><button class="btn" id="lbfin">Listo</button></div>`;
+    $('#lbpdf').onclick = () => hojaPdf(r); $('#lbfin').onclick = close; });
+}
+function hojaPdf(r){ if (!window.Correo || !r) return; const E = C.EMPRESA || {}; const f = d => new Date(d).toLocaleDateString('es-PE');
+  imprimirDoc(Correo.documento({ titulo: 'Hoja de reclamación', numero: r.numero, partes: [['Consumidor', r.nombre + ' · doc. ' + r.documento], ['Proveedor', (E.razon || 'SaveDay') + ' · RUC ' + (E.ruc || '')]],
+    filas: [['Fecha', f(r.ts)], ['Domicilio', r.domicilio], ['Correo', r.correo], r.telefono ? ['Teléfono', r.telefono] : null, r.apoderado ? ['Padre, madre o apoderado', r.apoderado] : null,
+      ['Bien contratado', r.bien || 'Servicio'], r.descripcion ? ['Descripción', r.descripcion] : null, r.monto ? ['Monto reclamado', 'S/ ' + r.monto] : null, r.codigoCita ? ['Cita', r.codigoCita] : null,
+      ['Tipo', r.tipo], ['Detalle', r.detalle], ['Pedido del consumidor', r.pedido], ['Plazo de respuesta', f(r.vence)], r.respuesta ? ['Respuesta del proveedor', r.respuesta + ' (' + f(r.respondido) + ')'] : null],
+    nota: 'Plazo máximo de respuesta: 15 días hábiles. La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante Indecopi.' })); }
+async function misHojas(){
+  const L = await API.libroMios();
+  openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">Mis hojas de reclamación</h2>${L.length ? `<div class="list">${L.map(r => `<div class="row-item"><span class="ic-round">${I('book')}</span><div class="info"><b>${esc(r.numero)} · ${esc(r.tipo)}</b><br><span class="note">${new Date(r.ts).toLocaleDateString('es-PE')} · ${r.estado === 'respondido' ? 'Respondida' : 'Respuesta hasta ' + new Date(r.vence).toLocaleDateString('es-PE')}</span>${r.respuesta ? `<p class="note">${esc(r.respuesta)}</p>` : ''}</div></div>`).join('')}</div>` : '<div class="empty">No tienes hojas registradas.</div>'}</div>`);
+}
+async function pintarLibroAdmin(){
+  const box = $('#libroAdm'); if (!box) return; const L = await API.libroTodos(); const f = S.lbFiltro || 'abierto';
+  const V = L.filter(r => f === 'todos' || r.estado === f); const hoy = Date.now();
+  box.innerHTML = `<p class="note">Obligatorio por ley: responder en máximo 15 días hábiles. ${L.filter(r => r.estado === 'abierto').length} por responder.</p>
+    <div class="chips">${[['abierto', 'Por responder'], ['respondido', 'Respondidas'], ['todos', 'Todas']].map(([k, n]) => `<button class="chip" data-lbf="${k}" aria-pressed="${k === f}">${n}</button>`).join('')}</div>
+    ${V.length ? `<div class="list">${V.map(r => { const dias = Math.ceil((r.vence - hoy) / 864e5); return `<div class="panel lb-item"><div class="rec-h"><b>${esc(r.numero)} · ${esc(r.tipo)}</b><span class="pill ${r.estado === 'respondido' ? 'ok' : dias <= 3 ? 'bad' : ''}">${r.estado === 'respondido' ? 'Respondida' : dias < 0 ? 'Vencida' : 'Vence en ' + dias + ' d'}</span></div>
+      <span class="note">${esc(r.nombre)} · doc. ${esc(String(r.documento).replace(/^(\d{2})\d+(\d{2})$/, '$1••••$2'))} · ${esc(r.correo)} · ${new Date(r.ts).toLocaleString('es-PE')}</span>
+      <p><b>Detalle:</b> ${esc(r.detalle)}</p><p><b>Pedido:</b> ${esc(r.pedido)}</p>${r.monto ? `<p class="note">Monto: S/ ${esc(r.monto)}${r.codigoCita ? ' · Cita ' + esc(r.codigoCita) : ''}</p>` : ''}
+      ${r.respuesta ? `<blockquote class="lb-resp">${esc(r.respuesta)}</blockquote>` : `<textarea id="lbr-${r.id}" placeholder="Respuesta al consumidor" maxlength="4000"></textarea><button class="btn sm" data-lbr="${r.id}">Responder y enviar copia</button>`}
+      <button class="link" data-lbpdf="${r.id}">${I('doc')} Hoja en PDF</button></div>`; }).join('')}</div>` : '<div class="empty">Nada por aquí.</div>'}`;
+  $$('[data-lbf]').forEach(b => b.onclick = () => { S.lbFiltro = b.dataset.lbf; pintarLibroAdmin(); });
+  $$('[data-lbr]').forEach(b => b.onclick = run(async () => { await API.libroResponder(b.dataset.lbr, $('#lbr-' + b.dataset.lbr).value); toast('Respuesta enviada'); pintarLibroAdmin(); }));
+  $$('[data-lbpdf]').forEach(b => b.onclick = () => hojaPdf(L.find(r => r.id === b.dataset.lbpdf)));
+}
+
+
+async function pintarPresAdmin(){
+  const box = $('#presAdm'); if (!box) return; const L = await API.allPresentations(); const f = S.prFiltro || 'pendiente'; const V = L.filter(p => f === 'todos' || p.estado === f);
+  box.innerHTML = `<p class="note">Aprueba solo si se ve a la persona real o su trabajo, sin datos de contacto, logos ajenos ni imágenes generadas con IA. Al aprobar se paga la recompensa.</p>
+    <div class="chips">${[['pendiente', 'Por revisar'], ['aprobado', 'Aprobadas'], ['rechazado', 'Rechazadas'], ['todos', 'Todas']].map(([k, n]) => `<button class="chip" data-prf="${k}" aria-pressed="${k === f}">${n}</button>`).join('')}</div>
+    ${V.length ? `<div class="list">${V.map(p => `<div class="panel"><div class="rec-h"><b>${esc(p.name)}</b><span class="pill ${p.estado === 'aprobado' ? 'ok' : p.estado === 'rechazado' ? 'bad' : ''}">${esc(p.estado)}</span></div>
+      ${p.video ? `<video src="${p.video}" controls playsinline preload="metadata" class="pres-v"></video>` : ''}${(p.fotos || []).length ? `<div class="hscroll thumbs">${p.fotos.map(x => `<figure class="wthumb"><img src="${x}" alt="" loading="lazy"></figure>`).join('')}</div>` : ''}
+      ${p.estado === 'pendiente' ? `<div class="row"><input id="prn-${p.userId}" placeholder="Nota (si rechazas, di por qué)" maxlength="200"><button class="btn sm" data-pra="${p.userId}">Aprobar</button><button class="btn sm line" data-prr="${p.userId}">Rechazar</button></div>` : p.nota ? `<span class="note">${esc(p.nota)}</span>` : ''}</div>`).join('')}</div>` : '<div class="empty">Nada por revisar.</div>'}`;
+  $$('[data-prf]').forEach(b => b.onclick = () => { S.prFiltro = b.dataset.prf; pintarPresAdmin(); });
+  $$('[data-pra]').forEach(b => b.onclick = run(async () => { await API.reviewPresentation(b.dataset.pra, true, $('#prn-' + b.dataset.pra).value); toast('Aprobada'); pintarPresAdmin(); }));
+  $$('[data-prr]').forEach(b => b.onclick = run(async () => { const n = $('#prn-' + b.dataset.prr).value; if (!n.trim()) return toast('Escribe el motivo'); await API.reviewPresentation(b.dataset.prr, false, n); toast('Rechazada'); pintarPresAdmin(); }));
 }
 })();

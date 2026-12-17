@@ -961,3 +961,36 @@ details.zonas .lbl{display:block;margin-top:10px;font-weight:800;font-size:13px}
 .politica.tardia{background:color-mix(in srgb,var(--warn) 16%,var(--surface))}.politica.tardia svg{color:var(--warn)}
 .politica.grave{background:color-mix(in srgb,var(--bad) 14%,var(--surface))}.politica.grave svg{color:var(--bad)}
 .pol-lista{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
+
+/* ===== v17: ventajas al registrarse, recompensas, presentación y Libro de Reclamaciones ===== */
+.unete{max-width:980px}
+.u-hero{padding:8px 0 18px}.u-hero h1{font-size:clamp(30px,6vw,44px);margin:4px 0 8px}
+.u-hero .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.u-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.u-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.u-card.pro{background:linear-gradient(160deg,color-mix(in srgb,var(--aji) 14%,var(--surface)),var(--surface) 60%)}
+.u-tag{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px}.u-tag .i{width:20px;height:20px}
+.u-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;flex:1}
+.u-list li{display:flex;gap:12px;align-items:flex-start}.u-list li>.i{flex:0 0 22px;width:22px;height:22px;margin-top:1px;color:var(--fg)}
+.u-list b{display:block;font-size:15px}.u-list span{color:var(--muted);font-size:13.5px;line-height:1.45}
+.u-rec{margin-top:22px}.u-rec h2{display:flex;align-items:center;gap:8px;font-size:22px}
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.rec{border:1px dashed var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.rec b{font-size:22px;font-family:var(--font-display)}.rec span{font-size:13.5px;font-weight:600}.rec small{color:var(--muted);font-size:12px}
+.recs{margin-top:18px}.rec-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rec-h b{display:inline-flex;align-items:center;gap:8px}
+.rec-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rec-list li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.rec-list li:last-child{border-bottom:0}
+.rec-list li>div{flex:1;min-width:0}.rec-list b{display:block;font-size:14.5px}.rec-list small{color:var(--muted);font-size:12.5px}
+.rec-list .rchk{flex:0 0 24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.rec-list .cobrado .rchk{background:var(--ok);border-color:var(--ok);color:#fff}.rec-list .rchk .i{width:14px;height:14px}
+.rec-list .rm{font-weight:700;white-space:nowrap}.rec-list .cobrado .rm{color:var(--ok)}.rec-list .cobrado b{color:var(--muted)}
+.pres{margin-top:14px}.pres-v{width:100%;max-height:360px;border-radius:16px;background:#000;margin-top:6px}
+.pres .row label.btn{cursor:pointer}
+.libro .lb-prov{display:flex;flex-direction:column;background:var(--sunk);border-radius:14px;padding:10px 14px;margin:10px 0;font-size:13px}
+.libro .lb-prov span{color:var(--muted)}.lb-h{font-size:15px;margin:10px 0 0}
+.libro h2{display:flex;align-items:center;gap:8px}
+.lb-item p{margin:4px 0}.lb-item textarea{min-height:80px}.lb-resp{margin:6px 0;padding:10px 14px;border-left:4px solid var(--aji);background:var(--sunk);border-radius:0 12px 12px 0}
+.codigo.big b{font-size:24px;letter-spacing:.04em}
+footer.legal .i{width:16px;height:16px;vertical-align:-3px}
+svg.i[data-ic="verified"],.lmeta b svg[data-ic="verified"],.nm svg[data-ic="verified"]{color:var(--ok)}
+.rec-list .rchk{width:24px;box-sizing:border-box}

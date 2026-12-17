@@ -2650,3 +2650,145 @@ begin
   new.penalizado_hasta := old.penalizado_hasta; new.sin_agendar_hasta := old.sin_agendar_hasta;
   return new;
 end $$;
+
+-- =====================================================================
+-- v17: recompensas por completar el perfil, presentación revisada y Libro de Reclamaciones
+-- =====================================================================
+-- Cada recompensa se paga una sola vez por persona (llave = hash del DNI; si no hay DNI, el id).
+create table if not exists public.recompensas (
+  llave text not null, tipo text not null check (tipo in ('correo','identidad','cul','presentacion','perfil','ref3','ref10')),
+  user_id uuid references public.profiles(id) on delete set null, monto numeric(8,2) not null, created_at timestamptz not null default now(),
+  primary key (llave, tipo)
+);
+alter table public.recompensas enable row level security;
+create policy "recompensas: las mías" on public.recompensas for select using (auth.uid() = user_id);
+
+-- Montos (editar aquí y en config.js RECOMPENSAS)
+create or replace function private.monto_recompensa(p_tipo text) returns numeric language sql immutable as $$
+  select case p_tipo when 'correo' then 1 when 'identidad' then 5 when 'cul' then 5 when 'presentacion' then 3 when 'perfil' then 2 when 'ref3' then 5 when 'ref10' then 15 else 0 end::numeric $$;
+
+-- Presentación del proveedor: video corto o 3–6 fotos, revisada por el equipo antes de mostrarse
+create table if not exists public.presentaciones (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  video_path text, fotos text[] not null default '{}', estado text not null default 'pendiente' check (estado in ('pendiente','aprobado','rechazado')),
+  nota text, revisado_por uuid references public.profiles(id), updated_at timestamptz not null default now(),
+  check (video_path is not null or cardinality(fotos) between 3 and 6)
+);
+alter table public.presentaciones enable row level security;
+create policy "presentación: la mía" on public.presentaciones for select using (auth.uid() = user_id or public.is_admin());
+create policy "presentación: aprobadas" on public.presentaciones for select using (estado = 'aprobado');
+insert into storage.buckets (id, name, public) values ('presentacion','presentacion', false) on conflict (id) do nothing;
+create policy "presentación: subir lo mío" on storage.objects for insert
+  with check (bucket_id = 'presentacion' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "presentación: ver" on storage.objects for select
+  using (bucket_id = 'presentacion' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()
+         or exists (select 1 from public.presentaciones p where p.user_id::text = (storage.foldername(name))[1] and p.estado = 'aprobado')));
+
+create or replace function public.guardar_presentacion(p_video text, p_fotos text[]) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Ingresa primero'; end if;
+  if p_video is not null and split_part(p_video, '/', 1) <> auth.uid()::text then raise exception 'Archivo no válido'; end if;
+  if exists (select 1 from unnest(coalesce(p_fotos, '{}')) f where split_part(f, '/', 1) <> auth.uid()::text) then raise exception 'Archivo no válido'; end if;
+  insert into presentaciones (user_id, video_path, fotos, estado, updated_at) values (auth.uid(), p_video, coalesce(p_fotos, '{}'), 'pendiente', now())
+  on conflict (user_id) do update set video_path = excluded.video_path, fotos = excluded.fotos, estado = 'pendiente', nota = null, updated_at = now();
+end $$;
+
+create or replace function public.revisar_presentacion(p_user uuid, p_aprobar boolean, p_nota text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo'; end if;
+  update presentaciones set estado = case when p_aprobar then 'aprobado' else 'rechazado' end, nota = p_nota, revisado_por = auth.uid(), updated_at = now() where user_id = p_user;
+  insert into notifications (user_id, icon, title, body)
+  values (p_user, 'video', case when p_aprobar then 'Tu presentación fue aprobada' else 'Revisa tu presentación' end, coalesce(p_nota, case when p_aprobar then 'Ya se ve en tu anuncio' else 'No la pudimos aprobar' end));
+end $$;
+
+-- Revisa qué cumple quien llama, paga lo pendiente y devuelve la lista
+create or replace function public.mis_recompensas() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid(); k text; refs int; t text; nuevo numeric := 0;
+  cumple jsonb;
+begin
+  if me is null then raise exception 'Ingresa primero'; end if;
+  select coalesce((select dni_hash from identidades where user_id = me), me::text) into k;
+  select count(*) into refs from referidos where invita_id = me and pagado_at is not null;
+  cumple := jsonb_build_object(
+    'correo', exists (select 1 from auth.users where id = me and email_confirmed_at is not null),
+    'identidad', exists (select 1 from verifications where user_id = me and kind = 'dni' and status = 'aprobado')
+             and exists (select 1 from verifications where user_id = me and kind = 'selfie' and status = 'aprobado'),
+    'cul', exists (select 1 from verifications where user_id = me and kind = 'cul' and status = 'aprobado'),
+    'presentacion', exists (select 1 from presentaciones where user_id = me and estado = 'aprobado'),
+    'perfil', exists (select 1 from services where provider_id = me and length(description) >= 60)
+           and exists (select 1 from zonas_proveedor where provider_id = me) and exists (select 1 from disponibilidad where provider_id = me),
+    'ref3', refs >= 3, 'ref10', refs >= 10);
+  for t in select jsonb_object_keys(cumple) loop
+    if (cumple ->> t)::boolean then
+      insert into recompensas (llave, tipo, user_id, monto) values (k, t, me, private.monto_recompensa(t)) on conflict do nothing;
+      if found then perform mover_saldo(me, private.monto_recompensa(t), 'bono', 'Recompensa: ' || t); nuevo := nuevo + private.monto_recompensa(t); end if;
+    end if;
+  end loop;
+  return jsonb_build_object('nuevo', nuevo, 'refs', refs,
+    'cobradas', coalesce((select jsonb_object_agg(tipo, extract(epoch from created_at) * 1000) from recompensas where llave = k), '{}'::jsonb),
+    'presentacion', (select estado from presentaciones where user_id = me),
+    'esProv', exists (select 1 from services where provider_id = me) or exists (select 1 from profiles where id = me and role = 'proveedor'));
+end $$;
+revoke execute on function public.mis_recompensas() from public, anon;
+grant execute on function public.mis_recompensas() to authenticated;
+
+-- Libro de Reclamaciones virtual (Código de Protección y Defensa del Consumidor, art. 150; D.S. 011-2011-PCM y modificatorias)
+create sequence if not exists public.libro_seq;
+create table if not exists public.libro_reclamaciones (
+  id uuid primary key default gen_random_uuid(),
+  numero text unique not null,
+  user_id uuid references public.profiles(id) on delete set null,
+  nombre text not null, documento text not null, domicilio text not null, telefono text, correo text not null, apoderado text,
+  bien text not null default 'Servicio' check (bien in ('Servicio','Producto')), monto numeric(10,2), descripcion text, codigo_cita text,
+  tipo text not null check (tipo in ('Reclamo','Queja')), detalle text not null, pedido text not null,
+  estado text not null default 'abierto' check (estado in ('abierto','respondido')),
+  respuesta text, respondido_at timestamptz, respondido_por uuid references public.profiles(id),
+  vence_at timestamptz not null, created_at timestamptz not null default now()
+);
+alter table public.libro_reclamaciones enable row level security;
+create policy "libro: las mías" on public.libro_reclamaciones for select using (auth.uid() = user_id or public.is_admin());
+
+create or replace function private.dias_habiles(p_desde timestamptz, p_n int) returns timestamptz language plpgsql immutable as $$
+declare d timestamptz := p_desde; k int := 0;
+begin
+  while k < p_n loop d := d + interval '1 day'; if extract(isodow from d) < 6 then k := k + 1; end if; end loop;
+  return d;
+end $$;
+
+-- Abierto también sin cuenta (la ley no exige registrarse). Límite: 5 hojas por documento al día.
+create or replace function public.registrar_libro(d jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.libro_reclamaciones;
+begin
+  if coalesce(trim(d->>'nombre'),'') = '' or coalesce(trim(d->>'domicilio'),'') = '' or coalesce(trim(d->>'detalle'),'') = '' or coalesce(trim(d->>'pedido'),'') = '' then
+    raise exception 'Completa todos los campos obligatorios'; end if;
+  if (d->>'documento') !~ '^\d{8,12}$' then raise exception 'Documento no válido'; end if;
+  if (d->>'correo') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Correo no válido'; end if;
+  if (select count(*) from libro_reclamaciones where documento = d->>'documento' and created_at > now() - interval '1 day') >= 5 then
+    raise exception 'Llegaste al límite de 5 registros por día'; end if;
+  insert into libro_reclamaciones (numero, user_id, nombre, documento, domicilio, telefono, correo, apoderado, bien, monto, descripcion, codigo_cita, tipo, detalle, pedido, vence_at)
+  values ('LR-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('libro_seq')::text, 6, '0'), auth.uid(),
+    left(trim(d->>'nombre'), 100), d->>'documento', left(trim(d->>'domicilio'), 160), left(d->>'telefono', 15), lower(trim(d->>'correo')), left(d->>'apoderado', 100),
+    coalesce(nullif(d->>'bien',''), 'Servicio'), nullif(regexp_replace(coalesce(d->>'monto',''), '[^0-9.]', '', 'g'), '')::numeric, left(d->>'descripcion', 200), left(d->>'codigoCita', 20),
+    d->>'tipo', left(d->>'detalle', 2000), left(d->>'pedido', 1000), private.dias_habiles(now(), 15))
+  returning * into r;
+  -- copia obligatoria al correo del consumidor (aunque no tenga cuenta; no depende de preferencias)
+  insert into correos_salida (user_id, para, tipo, datos) values (r.user_id, r.correo, 'libro', to_jsonb(r) || jsonb_build_object('nuevo', true, 'ts', extract(epoch from r.created_at) * 1000, 'vence', extract(epoch from r.vence_at) * 1000, 'codigoCita', r.codigo_cita));
+  return jsonb_build_object('id', r.id, 'numero', r.numero, 'correo', r.correo, 'ts', extract(epoch from r.created_at) * 1000, 'vence', extract(epoch from r.vence_at) * 1000);
+end $$;
+grant execute on function public.registrar_libro(jsonb) to anon, authenticated;
+
+create or replace function public.responder_libro(p_id uuid, p_respuesta text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.libro_reclamaciones;
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo'; end if;
+  if coalesce(trim(p_respuesta), '') = '' then raise exception 'Escribe la respuesta'; end if;
+  update libro_reclamaciones set respuesta = left(trim(p_respuesta), 4000), respondido_at = now(), respondido_por = auth.uid(), estado = 'respondido'
+  where id = p_id returning * into r;
+  insert into correos_salida (user_id, para, tipo, datos) values (r.user_id, r.correo, 'libro', to_jsonb(r) || jsonb_build_object('ts', extract(epoch from r.created_at) * 1000, 'vence', extract(epoch from r.vence_at) * 1000, 'respondido', extract(epoch from r.respondido_at) * 1000));
+end $$;

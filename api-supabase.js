@@ -530,4 +530,36 @@
       return { horas, nivel: muy ? 'grave' : 'tardia', texto: prov ? `Faltan menos de ${muy ? 2 : 24} horas: la comisión retenida no se devuelve y bajarás en las búsquedas por 7 días.` : `Faltan menos de ${muy ? 2 : 24} horas: queda como cancelación tardía. Con 3 en 90 días no podrás agendar por 7 días.` }; },
     async cancelBooking(id, motivo) { return ok(await sb.rpc('cancelar_cita', { p_id: id, p_motivo: motivo })); }
   });
+
+  // ==== v17: recompensas, presentación revisada y Libro de Reclamaciones ====
+  const firmar = async (paths) => { const L = (paths || []).filter(Boolean); if (!L.length) return {}; const r = ok(await sb.storage.from('presentacion').createSignedUrls(L, 3600)) || []; return Object.fromEntries(r.map(x => [x.path, x.signedUrl])); };
+  const subirArchivo = async (uid, file, nombre) => { const blob = typeof file === 'string' ? await (await fetch(file)).blob() : file; const path = `${uid}/${Date.now()}-${nombre}`; ok(await sb.storage.from('presentacion').upload(path, blob)); return path; };
+  Object.assign(API, {
+    async rewards() {
+      await need(); const r = ok(await sb.rpc('mis_recompensas')); const C = window.SAVEDAY_CONFIG;
+      const L = (C.RECOMPENSAS || []).filter(x => x.para === 'todos' || r.esProv).map(x => ({ ...x, estado: r.cobradas[x.id] ? 'cobrado' : 'pendiente', cuando: r.cobradas[x.id] || null,
+        avance: x.id === 'ref3' ? Math.min(r.refs, 3) + '/3' : x.id === 'ref10' ? Math.min(r.refs, 10) + '/10' : x.id === 'presentacion' ? r.presentacion : null }));
+      return { lista: L, ganado: L.filter(x => x.estado === 'cobrado').reduce((a, x) => a + x.monto, 0), total: L.reduce((a, x) => a + x.monto, 0), nuevo: +r.nuevo || 0, esProv: r.esProv };
+    },
+    async myPresentation() { const u = await need(); const p = ok(await sb.from('presentaciones').select('*').eq('user_id', u.id).maybeSingle()); if (!p) return null;
+      const f = await firmar([p.video_path, ...(p.fotos || [])]); return { estado: p.estado, nota: p.nota, video: f[p.video_path] || null, fotos: (p.fotos || []).map(x => f[x]).filter(Boolean) }; },
+    async savePresentation({ video, fotos }) {
+      const u = await need(); if (!video && !(fotos && fotos.length >= 3)) throw new Error('Sube un video corto o al menos 3 fotos');
+      const vp = video ? await subirArchivo(u.id, video, 'presentacion.' + ((video.type || 'video/mp4').split('/')[1] || 'mp4')) : null;
+      const fp = []; for (const [i, f] of (fotos || []).slice(0, 6).entries()) fp.push(await subirArchivo(u.id, f, `foto-${i}.jpg`));
+      ok(await sb.rpc('guardar_presentacion', { p_video: vp, p_fotos: fp }));
+    },
+    async presentationOf(providerId) { const p = ok(await sb.from('presentaciones').select('video_path,fotos').eq('user_id', providerId).eq('estado', 'aprobado').maybeSingle()); if (!p) return null;
+      const f = await firmar([p.video_path, ...(p.fotos || [])]); return { video: f[p.video_path] || null, fotos: (p.fotos || []).map(x => f[x]).filter(Boolean) }; },
+    async allPresentations() { const L = ok(await sb.from('presentaciones').select('*, profiles!presentaciones_user_id_fkey(full_name)').order('updated_at', { ascending: false })) || [];
+      const f = await firmar(L.flatMap(p => [p.video_path, ...(p.fotos || [])]));
+      return L.map(p => ({ userId: p.user_id, name: (p.profiles || {}).full_name || '', estado: p.estado, nota: p.nota, ts: Date.parse(p.updated_at), video: f[p.video_path] || null, fotos: (p.fotos || []).map(x => f[x]).filter(Boolean) })); },
+    async reviewPresentation(userId, aprobar, nota) { ok(await sb.rpc('revisar_presentacion', { p_user: userId, p_aprobar: !!aprobar, p_nota: nota || null })); },
+    async libroRegistrar(d) { const r = ok(await sb.rpc('registrar_libro', { d })); return { ...d, ...r }; },
+    async libroMios() { const u = await need(); return (ok(await sb.from('libro_reclamaciones').select('*').eq('user_id', u.id).order('created_at', { ascending: false })) || []).map(libroRow); },
+    async libroTodos() { return (ok(await sb.from('libro_reclamaciones').select('*').order('created_at', { ascending: false }).limit(500)) || []).map(libroRow); },
+    async libroResponder(id, respuesta) { ok(await sb.rpc('responder_libro', { p_id: id, p_respuesta: respuesta })); }
+  });
+  function libroRow(r) { return { ...r, ts: Date.parse(r.created_at), vence: Date.parse(r.vence_at), respondido: r.respondido_at ? Date.parse(r.respondido_at) : null, codigoCita: r.codigo_cita, userId: r.user_id }; }
+  // ==== /v17 ====
 })();

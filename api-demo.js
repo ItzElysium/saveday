@@ -1125,4 +1125,76 @@
     async listServices() { const L = await _listServices16(); const K = DB.castigo || {}; return L.map(s => K[s.providerId] > Date.now() ? { ...s, penalizado: true } : s); }
   });
   // ==== /v16 demo ====
+  // ==== v17 demo: recompensas por completar el perfil, presentación y Libro de Reclamaciones ====
+  Object.assign(API, {
+    // Revisa qué cumple la persona y paga lo que falte (una vez por DNI). Devuelve la lista para pintarla.
+    async rewards() {
+      const u = need(); const esProv = DB.services.some(x => x.providerId === u.id) || u.role === 'proveedor';
+      const v = DB.verifs.find(x => x.userId === u.id); const ok = !!v && v.status === 'aprobado';
+      const pres = (DB.presentacion || {})[u.id];
+      const sv = DB.services.find(x => x.providerId === u.id);
+      const refs = (DB.referidos || []).filter(r => r.invita === u.id && r.pagado).length;
+      const cumple = {
+        correo: u.emailOk !== false,
+        identidad: ok,
+        cul: ok && !!(v.cul && v.cul.numero),
+        presentacion: !!pres && pres.estado === 'aprobado',
+        perfil: !!sv && String(sv.desc || '').length >= 60 && ((DB.zonas || {})[u.id] || []).length > 0 && ((DB.horarios || {})[u.id] || []).length > 0,
+        ref3: refs >= 3, ref10: refs >= 10 };
+      const llave = u.dniHash || u.id; const pagos = ((DB.recompensas ||= {})[llave] ||= {});
+      let nuevo = 0;
+      const L = (C.RECOMPENSAS || []).filter(r => r.para === 'todos' || esProv).map(r => {
+        if (cumple[r.id] && !pagos[r.id]) { pagos[r.id] = Date.now(); mover(u.id, r.monto, 'Recompensa: ' + r.txt, 'bono'); nuevo += r.monto;
+          notificar(u.id, { icon: 'gift', title: `Ganaste ${'S/ ' + r.monto}`, text: r.txt }); }
+        return { ...r, estado: pagos[r.id] ? 'cobrado' : 'pendiente', cuando: pagos[r.id] || null,
+          avance: r.id === 'ref3' ? Math.min(refs, 3) + '/3' : r.id === 'ref10' ? Math.min(refs, 10) + '/10' : r.id === 'presentacion' && pres ? pres.estado : null };
+      });
+      if (nuevo) save();
+      return { lista: L, ganado: L.filter(r => r.estado === 'cobrado').reduce((a, r) => a + r.monto, 0), total: L.reduce((a, r) => a + r.monto, 0), nuevo, esProv };
+    },
+    async myPresentation() { const u = need(); const p = (DB.presentacion || {})[u.id]; return p ? { ...p, video: files['pres' + u.id + 'v'] || null, fotos: (p.fotos || []).map((f, i) => files['pres' + u.id + 'f' + i] || f) } : null; },
+    async savePresentation({ video, fotos }) {
+      const u = need(); await wait(400);
+      if (!video && !(fotos && fotos.length >= 3)) throw new Error('Sube un video corto o al menos 3 fotos');
+      if (video) files['pres' + u.id + 'v'] = video;
+      (fotos || []).forEach((f, i) => { files['pres' + u.id + 'f' + i] = f; });
+      (DB.presentacion ||= {})[u.id] = { estado: 'pendiente', tieneVideo: !!video, nFotos: (fotos || []).length, fotos: (fotos || []).map(() => ''), ts: Date.now() };
+      save();
+      // En el demo el equipo "revisa" a los 4 segundos
+      setTimeout(() => { const p = DB.presentacion[u.id]; if (p && p.estado === 'pendiente') { p.estado = 'aprobado'; notificar(u.id, { icon: 'video', title: 'Tu presentación fue aprobada', text: 'Ya se ve en tu anuncio' }); save(); } }, 4000);
+    },
+    presentationOf(providerId) { const p = (DB.presentacion || {})[providerId]; if (!p || p.estado !== 'aprobado') return null;
+      return { video: files['pres' + providerId + 'v'] || null, fotos: Array.from({ length: p.nFotos || 0 }, (_, i) => files['pres' + providerId + 'f' + i]).filter(Boolean) }; },
+
+    async allPresentations() { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo');
+      return Object.entries(DB.presentacion || {}).map(([id, p]) => ({ userId: id, name: (DB.users[Object.keys(DB.users).find(e => DB.users[e].id === id)] || {}).name || id, ...p, video: files['pres' + id + 'v'] || null, fotos: Array.from({ length: p.nFotos || 0 }, (_, i) => files['pres' + id + 'f' + i]).filter(Boolean) })); },
+    async reviewPresentation(userId, aprobar, nota) { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo'); const p = (DB.presentacion || {})[userId]; if (!p) return;
+      p.estado = aprobar ? 'aprobado' : 'rechazado'; p.nota = nota || ''; notificar(userId, { icon: 'video', title: aprobar ? 'Tu presentación fue aprobada' : 'Revisa tu presentación', text: nota || (aprobar ? 'Ya se ve en tu anuncio' : 'No la pudimos aprobar') }); save(); },
+    // ---- Libro de Reclamaciones (Código de Protección y Defensa del Consumidor) ----
+    async libroRegistrar(d) {
+      await wait(400); const u = me();
+      for (const k of ['nombre', 'documento', 'domicilio', 'correo', 'tipo', 'detalle', 'pedido']) if (!String(d[k] || '').trim()) throw new Error('Completa todos los campos obligatorios');
+      if (!/^\d{8,12}$/.test(String(d.documento).trim())) throw new Error('Documento no válido');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.correo).trim())) throw new Error('Correo no válido');
+      const hoy = Date.now(); const L = (DB.libro ||= []);
+      if (L.filter(x => x.documento === d.documento && hoy - x.ts < 864e5).length >= 5) throw new Error('Llegaste al límite de 5 registros por día');
+      const n = L.length + 1; const anio = new Date().getFullYear();
+      const row = { id: uid(), numero: `LR-${anio}-${String(n).padStart(6, '0')}`, ts: hoy, userId: u ? u.id : null, estado: 'abierto', vence: diasHabiles(hoy, 15),
+        ...Object.fromEntries(['nombre', 'documento', 'domicilio', 'telefono', 'correo', 'apoderado', 'bien', 'monto', 'descripcion', 'tipo', 'detalle', 'pedido', 'codigoCita'].map(k => [k, String(d[k] || '').trim().slice(0, 2000)])) };
+      L.unshift(row); save();
+      enviarCorreo(row.correo, 'libro', { ...row, nuevo: true, empresa: C.EMPRESA });
+      (Object.values(DB.users).filter(x => x.role === 'admin')).forEach(a => notificar(a.id, { icon: 'book', title: `Nuevo ${row.tipo} ${row.numero}`, text: row.nombre }));
+      return row;
+    },
+    async libroMios() { const u = me(); if (!u) return []; return (DB.libro || []).filter(x => x.userId === u.id); },
+    async libroTodos() { const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo'); return DB.libro || []; },
+    async libroResponder(id, respuesta) {
+      const u = need(); if (u.role !== 'admin') throw new Error('Solo el equipo');
+      const r = (DB.libro || []).find(x => x.id === id); if (!r) return; if (!String(respuesta || '').trim()) throw new Error('Escribe la respuesta');
+      r.respuesta = String(respuesta).trim().slice(0, 4000); r.respondido = Date.now(); r.estado = 'respondido'; save();
+      enviarCorreo(r.correo, 'libro', { ...r, empresa: C.EMPRESA });
+    }
+  });
+  function diasHabiles(desde, n) { const d = new Date(desde); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w !== 0 && w !== 6) k++; } return d.getTime(); }
+  // ==== /v17 demo ====
 })();

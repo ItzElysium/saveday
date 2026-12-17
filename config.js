@@ -72,6 +72,18 @@ window.SAVEDAY_CONFIG = {
   PUNTAJE_ROSTRO_MIN: 0.85,
 
   // Paleta de colores: 'saveday' (B, mostaza + carbón), 'contraste' (A), 'educativa' (C), 'social' (D)
+  // v17: recompensas por completar el perfil (S/ de saldo, una vez por DNI)
+  RECOMPENSAS: [
+    { id: 'correo',       monto: 1,  para: 'todos',     txt: 'Confirma tu correo',                         det: 'Con el código que te enviamos.' },
+    { id: 'identidad',    monto: 5,  para: 'proveedor', txt: 'DNI y selfie validados',                     det: 'Foto del DNI y selfie con prueba de vida aprobadas.' },
+    { id: 'cul',          monto: 5,  para: 'proveedor', txt: 'Certificado Único Laboral validado',         det: 'Con antecedentes limpios y menos de 90 días.' },
+    { id: 'presentacion', monto: 3,  para: 'proveedor', txt: 'Video o 3 fotos de presentación',           det: 'Muéstrate tú y tu trabajo. El equipo lo revisa.' },
+    { id: 'perfil',       monto: 2,  para: 'proveedor', txt: 'Anuncio completo',                           det: 'Descripción de 60+ letras, zonas y horario.' },
+    { id: 'ref3',         monto: 5,  para: 'todos',     txt: '3 invitados con su primer trabajo',          det: 'Además de los S/ 5 por cada invitado.' },
+    { id: 'ref10',        monto: 15, para: 'todos',     txt: '10 invitados con su primer trabajo',         det: 'Además de los S/ 5 por cada invitado.' }
+  ],
+  // v17: datos del proveedor para el Libro de Reclamaciones (completar al tener RUC)
+  EMPRESA: { razon: 'SaveDay (razón social en trámite)', ruc: 'En trámite', direccion: 'Lima, Perú', correo: 'reclamos@saveday.pe' },
   PALETA: 'saveday',
   MARCA: 'SaveDay',
   // Formación de quien ofrece el servicio: el color de sus estrellas lo identifica de un vistazo.

@@ -59,6 +59,12 @@ SaveDay · Lima, Perú · <a href="${URL_APP}#reclamaciones" style="color:${GRI}
       cuerpo: p(`Hola ${esc(d.nombre)}, ${d.nuevo ? 'recibimos tu ticket y lo atenderemos en menos de 24 horas hábiles.' : 'el equipo de SaveDay respondió tu ticket:'}`)
         + (d.mensaje ? `<blockquote style="margin:0 0 12px;padding:12px 16px;background:${FON};border-left:4px solid ${AMA};font:14px/1.5 Arial,sans-serif;color:${NEG}">${esc(d.mensaje)}</blockquote>` : '')
         + filas([['Ticket', '#' + esc(d.numero)], ['Asunto', esc(d.asunto)], ['Estado', esc(d.estadoTxt || d.estado)]]) + boton('Ver mi ticket', URL_APP) }),
+    libro: d => ({ asunto: `${d.respuesta ? 'Respuesta a tu' : 'Registramos tu'} ${d.tipo === 'Queja' ? 'queja' : 'reclamo'} ${d.numero}`, previa: d.respuesta ? 'El equipo de SaveDay respondió' : 'Copia de tu hoja del Libro de Reclamaciones',
+      titulo: d.respuesta ? 'Respondimos tu ' + (d.tipo === 'Queja' ? 'queja' : 'reclamo') : 'Hoja de reclamación registrada',
+      cuerpo: p(`Hola ${esc(d.nombre)}, ${d.respuesta ? 'esta es nuestra respuesta a tu hoja del Libro de Reclamaciones:' : 'registramos tu hoja en nuestro Libro de Reclamaciones virtual. Esta es tu copia.'}`)
+        + (d.respuesta ? `<blockquote style="margin:0 0 12px;padding:12px 16px;background:${FON};border-left:4px solid ${AMA};font:14px/1.5 Arial,sans-serif;color:${NEG}">${esc(d.respuesta)}</blockquote>` : '')
+        + filas([['Hoja N.º', esc(d.numero)], ['Fecha', new Date(d.ts).toLocaleDateString('es-PE')], ['Tipo', esc(d.tipo)], ['Bien contratado', esc(d.bien || 'Servicio')], ['Monto reclamado', d.monto ? 'S/ ' + esc(d.monto) : '—'], ['Detalle', esc(d.detalle)], ['Pedido', esc(d.pedido)], ['Responderemos hasta', new Date(d.vence).toLocaleDateString('es-PE')], ['Proveedor', esc((d.empresa || {}).razon || 'SaveDay') + ' · RUC ' + esc((d.empresa || {}).ruc || '')]])
+        + nota('Plazo de respuesta: máximo 15 días hábiles. Presentar un reclamo no impide acudir a otras vías ni denunciar ante Indecopi.') }),
     reclamo: d => ({ asunto: `Tu reclamo sobre ${d.servicio} fue resuelto`, previa: d.favor === 'cliente' ? 'Se resolvió a tu favor' : 'Revisa la resolución',
       titulo: 'Reclamo resuelto', cuerpo: p(`Hola ${esc(d.nombre)}, el equipo revisó el reclamo de la cita ${esc(d.codigo)}.`) + filas([['Resultado', d.favor === 'cliente' ? 'A favor del cliente' : 'A favor de quien atendió'], ['Nota del equipo', esc(d.nota || '')]]) + boton('Ver la cita', URL_APP) })
 ,
