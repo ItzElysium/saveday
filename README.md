@@ -6,7 +6,7 @@
 
 - **Demo:** https://itzelysium.github.io/saveday/ (modo demo: los datos se guardan en tu navegador y los correos se ven en Perfil → Mis correos)
 - **Android:** [Releases](https://github.com/ItzElysium/saveday/releases/tag/apk)
-- **Versión:** 31 · diciembre de 2026
+- **Versión:** 32 · diciembre de 2026
 
 ## Qué hace
 
@@ -21,7 +21,8 @@
 | Confianza | Verificación de identidad (DNI, selfie, Certificado Único Laboral), chat que oculta teléfonos, reseñas con respuesta, reclamos con 12 tipos y prioridad |
 | Registro y recompensas | Página de ventajas para quien contrata y para quien trabaja; recompensas en saldo por completar el perfil (correo, DNI y selfie, CUL, presentación, anuncio completo, referidos), una vez por DNI |
 | Libro de Reclamaciones | Hoja virtual sin necesidad de cuenta, número correlativo, copia por correo, plazo de 15 días hábiles y respuesta desde el panel |
-| Seguimiento seguro | Ubicación en vivo solo si quien atiende la comparte y solo mientras va en camino; código de llegada de 4 números que ve solo el cliente; bitácora de salida, trayecto (1 punto por minuto) y llegada, borrada a los 90 días salvo reclamo |
+| Seguimiento seguro | Ubicación en vivo solo si quien atiende la comparte y solo mientras va en camino; bitácora de salida, trayecto (1 punto por minuto) y llegada, borrada a los 90 días salvo reclamo |
+| Anuncios | Portada propia: 5 estilos (rubro, sobria, carbón, degradado, líneas) o foto propia, con frase corta; trabajos realizados visibles |
 | Equipo SaveDay | Panel de control: resumen, rendimiento por día/semana/mes/año, reclamos, empresas, tickets, usuarios, alertas antifraude, pagos e identidades, correos |
 
 ## Archivos
@@ -54,7 +55,7 @@
 
 ## Pruebas
 
-- Prueba de punta a punta (Playwright): 86 de 86 casos correctos en la versión 31.
+- Prueba de punta a punta (Playwright): 88 de 88 casos correctos en la versión 32.
 - Reglas de la base de datos probadas en PostgreSQL 16.
 
 ## Pendiente

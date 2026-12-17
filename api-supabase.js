@@ -563,23 +563,37 @@
   function libroRow(r) { return { ...r, ts: Date.parse(r.created_at), vence: Date.parse(r.vence_at), respondido: r.respondido_at ? Date.parse(r.respondido_at) : null, codigoCita: r.codigo_cita, userId: r.user_id }; }
   // ==== /v17 ====
 
-  // ==== v18: trabajos realizados, código de llegada y bitácora de ubicaciones ====
+  // ==== v18: trabajos realizados y bitácora de ubicaciones ====
   const _ls18 = API.listServices, _mb18 = API.myBookings;
   Object.assign(API, {
     async listServices() { const L = await _ls18(); const ids = [...new Set(L.map(s => s.providerId))]; if (!ids.length) return L;
       const st = ok(await sb.from('user_stats').select('user_id,hechos').in('user_id', ids)) || []; const H = Object.fromEntries(st.map(r => [r.user_id, +r.hechos || 0]));
       return L.map(s => ({ ...s, trabajos: H[s.providerId] ?? 0 })); },
     async myBookings() { const L = await _mb18(); const ids = L.map(b => b.id); if (!ids.length) return L;
-      const [ex, cod] = await Promise.all([sb.from('bookings').select('id,llegada_at,llegada_codigo').in('id', ids), sb.from('cita_codigos').select('booking_id,codigo').in('booking_id', ids)]);
-      const E = Object.fromEntries((ok(ex) || []).map(r => [r.id, r])), K = Object.fromEntries((ok(cod) || []).map(r => [r.booking_id, r.codigo]));
-      return L.map(b => ({ ...b, llegadaTs: E[b.id] && E[b.id].llegada_at ? Date.parse(E[b.id].llegada_at) : null, llegadaCodigo: !!(E[b.id] || {}).llegada_codigo, codigoLlegada: b.iAmProvider ? null : K[b.id] || null })); },
+      const E = Object.fromEntries((ok(await sb.from('bookings').select('id,llegada_at').in('id', ids)) || []).map(r => [r.id, r]));
+      return L.map(b => ({ ...b, llegadaTs: E[b.id] && E[b.id].llegada_at ? Date.parse(E[b.id].llegada_at) : null })); },
     async startTrip(id, pos) { ok(await sb.rpc('viaje_cita', { p_id: id, p_paso: 'camino', p_lat: pos ? pos.lat : null, p_lng: pos ? pos.lng : null, p_acc: pos ? pos.acc : null })); },
-    async arrived(id, codigo, pos) { const r = ok(await sb.rpc('viaje_cita', { p_id: id, p_paso: 'llegue', p_codigo: codigo || null, p_lat: pos ? pos.lat : null, p_lng: pos ? pos.lng : null, p_acc: pos ? pos.acc : null }));
-      if (r === 'codigo_incorrecto') throw new Error('Código incorrecto'); if (r === 'bloqueado') throw new Error('Demasiados intentos. Registra la llegada sin código.'); },
+    async arrived(id, _sinCodigo, pos) { ok(await sb.rpc('viaje_cita', { p_id: id, p_paso: 'llegue', p_lat: pos ? pos.lat : null, p_lng: pos ? pos.lng : null, p_acc: pos ? pos.acc : null })); },
     async updateLocation(id, lat, lng, acc) { await sb.rpc('ubicacion_cita', { p_id: id, p_lat: lat, p_lng: lng, p_acc: acc || null }); },
     async trackBooking(id) { const b = ok(await sb.from('bookings').select('lat,lng,pos_at,status').eq('id', id).single());
       return { pos: b.status === 'en_camino' && b.lat != null ? [b.lat, b.lng] : null, progress: null, eta: null, km: null, posAt: b.pos_at ? Date.parse(b.pos_at) : null }; },
     async bookingLocations(id) { return (ok(await sb.from('cita_ubicaciones').select('*').eq('booking_id', id).order('created_at')) || []).map(r => ({ ...r, ts: Date.parse(r.created_at) })); }
   });
   // ==== /v18 ====
+
+  // ==== v19: portada del anuncio y datos extra de los chats ====
+  const _ls19 = API.listServices, _lc19 = API.listChats;
+  Object.assign(API, {
+    async listServices() { const L = await _ls19(); const ids = L.map(s => s.id); if (!ids.length) return L;
+      const P = Object.fromEntries((ok(await sb.from('services').select('id,portada').in('id', ids)) || []).map(r => [r.id, r.portada])); return L.map(s => ({ ...s, portada: P[s.id] || null })); },
+    async setCover(sid, portada) { const u = await need(); let foto = null;
+      if (portada.foto) { const blob = await (await fetch(portada.foto)).blob(); const path = `${u.id}/${sid}-${Date.now()}.jpg`; ok(await sb.storage.from('portadas').upload(path, blob, { contentType: 'image/jpeg' })); foto = sb.storage.from('portadas').getPublicUrl(path).data.publicUrl; }
+      const lema = String(portada.lema || '').slice(0, 60);
+      ok(await sb.from('services').update({ portada: foto ? { foto, lema } : { estilo: portada.estilo || 'rubro', lema } }).eq('id', sid).eq('provider_id', u.id)); },
+    async listChats() { const L = await _lc19(); const ids = L.map(c => c.id); if (!ids.length) return L;
+      const [cv, bk] = await Promise.all([sb.from('conversations').select('id,need_id').in('id', ids), sb.from('bookings').select('conversation_id,status,created_at').in('conversation_id', ids).order('created_at', { ascending: false })]);
+      const N = Object.fromEntries((ok(cv) || []).map(r => [r.id, r.need_id])); const B = {}; (ok(bk) || []).forEach(r => { if (!B[r.conversation_id]) B[r.conversation_id] = r.status; });
+      return L.map(c => ({ ...c, needId: N[c.id] || null, cita: B[c.id] || null })); }
+  });
+  // ==== /v19 ====
 })();
