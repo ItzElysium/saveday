@@ -1137,6 +1137,12 @@ svg.i[data-ic="verified"],.lmeta b svg[data-ic="verified"],.nm svg[data-ic="veri
 #pfav[aria-pressed="true"],[data-fav][aria-pressed="true"]{background:var(--aji);color:#131416;border-color:var(--aji)}
 #pfav[aria-pressed="true"] .i,[data-fav][aria-pressed="true"] .i{fill:currentColor}
 #pfav,[data-fav]{transition:background .2s,color .2s,transform .15s}#pfav:active,[data-fav]:active{transform:scale(.94)}
+/* aceptar términos */
+.check.acep.falta{outline:2px solid var(--bad);outline-offset:4px;border-radius:8px}
+.check .link{all:unset;cursor:pointer;color:var(--morado,#5E30E3);text-decoration:underline;font-weight:600}
+.legalbox{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.legal-doc{position:relative;max-width:640px;width:100%;max-height:86vh;overflow:auto;background:var(--surface);color:var(--fg);border-radius:22px}
+.legal-doc h3{font-size:15px;margin:14px 0 4px}.legal-doc p{margin:0 0 6px;line-height:1.55}
 
 </style>
 
@@ -2424,7 +2430,7 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
         const s = DB.services.find(x => x.id === c.serviceId) || { name: 'Proveedor' };
         if (+ct.data.amount >= qq.data.amount * 0.85) { ct.data.status = 'aceptada'; qq.data.status = 'reemplazada';
           pushMsg(c, c.providerId, 'text', `Está bien, lo dejamos en S/ ${ct.data.amount}. 👍`);
-          pushMsg(c, c.providerId, 'quote', null, { amount: +ct.data.amount, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount }); }
+          pushMsg(c, c.providerId, 'quote', null, { amount: +ct.data.amount, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount, acordado: true }); }
         else { const medio = Math.round((+ct.data.amount + qq.data.amount) / 2); ct.data.status = 'respondida'; qq.data.status = 'reemplazada';
           pushMsg(c, c.providerId, 'text', `Con S/ ${ct.data.amount} no me alcanza para los materiales. Te lo puedo dejar en S/ ${medio}.`);
           pushMsg(c, c.providerId, 'quote', null, { amount: medio, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount }); }
@@ -2474,7 +2480,7 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
       if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) throw new Error('Escribe un correo válido');
       if (!claveFuerte(password)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
       if (!dniValido(dni)) throw new Error('El DNI debe tener 8 dígitos');
-      if (!acepta) throw new Error('Acepta los términos y la política de datos personales');
+      if (!acepta) throw new Error('Marca la opción "He leído y acepto los términos y condiciones de uso": lee y acepta los términos.');
       if (Object.values(DB.users).some(x => x.email === email)) throw new Error('Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.');
       const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.'); }
       const u = { id: uid(), email, password, name, role: role === 'proveedor' ? 'proveedor' : 'cliente', g: 'x', age: 30, seed: Math.floor(Math.random() * 1e5), emailOk: false, nuevo: true, dniHash: h, dniUlt: dni.trim().slice(-3), creado: Date.now(),
@@ -3408,7 +3414,7 @@ function login(modo, rolIni){
       <div class="field"><label for="ae">Correo</label><input id="ae" type="email" required autocomplete="email"></div>
       <div class="field"><label for="ap">Contraseña</label><div class="pwd"><input id="ap" type="password" required minlength="${mode==='up'?8:1}" autocomplete="${mode==='up'?'new-password':'current-password'}"><button type="button" class="iconbtn" id="apv" aria-label="Mostrar contraseña">${I('eye')}</button></div>
         ${mode==='up' ? '<div class="fuerza" id="afz"><i></i><span>8 caracteres o más, con letras y números</span></div>' : '<button type="button" class="link" id="olv" style="align-self:flex-end;margin-top:6px">¿Olvidaste tu contraseña?</button>'}</div>
-      ${mode==='up' ? `<label class="check"><input type="checkbox" id="acep"> <span>Acepto los <a href="#terminos" target="_blank">términos</a> y la <a href="#privacidad" target="_blank">política de datos personales</a> (Ley 29733). Mi DNI se usa solo para verificar que soy una sola persona.</span></label>
+      ${mode==='up' ? `<label class="check acep" id="acepbox"><input type="checkbox" id="acep"> <span>He leído y acepto los <button type="button" class="link" data-legal="terminos">términos y condiciones de uso</button> y la <button type="button" class="link" data-legal="privacidad">política de datos personales</button> (Ley 29733). Mi DNI se usa solo para verificar que soy una sola persona.</span></label><span class="note bad-t" id="acepmsg" role="alert"></span>
         <div id="captcha"></div>` : ''}
       <button class="btn big" type="submit">${mode==='in'?'Ingresar':'Crear cuenta'}</button>
       <div class="or">o</div>
@@ -3430,11 +3436,13 @@ function login(modo, rolIni){
     { const i = $('#ap'), f = $('#afz'); if (f) i.oninput = () => { const v = i.value; const n = (v.length >= 8) + /[a-z]/i.test(v) + /\d/.test(v) + (v.length >= 12 || /[^a-z0-9]/i.test(v)); f.dataset.n = n; f.querySelector('span').textContent = n >= 4 ? 'Contraseña fuerte' : n === 3 ? 'Bien. Más largo es más seguro' : '8 caracteres o más, con letras y números'; }; }
     { const d = $('#adni'); if (d) d.oninput = () => { d.value = d.value.replace(/\D/g, '').slice(0, 8); }; }
     if (mode === 'up') montarCaptcha();
-    $('#gg').onclick = run(async () => { await entrarConGoogle(); });
+    $('#gg').onclick = run(async () => { if (mode === 'up' && !$('#acep').checked) return faltaAceptar(); await entrarConGoogle(); });
+    { const ac = $('#acep'); if (ac) ac.onchange = () => { if (ac.checked) { $('#acepmsg').textContent = ''; $('#acepbox').classList.remove('falta'); } }; }
     if (C.GOOGLE_CLIENT_ID) prepararGoogle();
     $$('[data-q]').forEach(b => b.onclick = run(async () => { await API.quickLogin(b.dataset.q); await loggedIn(); }));
     $('#af').onsubmit = run(async e => { e.preventDefault();
       if (mode === 'in') { const r = await API.signIn({ email: $('#ae').value, password: $('#ap').value }); if (r && r.necesitaCodigo) return pantallaEquipo(r.email); return loggedIn(); }
+      if (!$('#acep').checked && $('#an').value.trim().split(/\s+/).length > 1 && /^\d{8}$/.test($('#adni').value.trim()) && $('#ap').value.length >= 8 && /[a-z]/i.test($('#ap').value) && /\d/.test($('#ap').value) && /@/.test($('#ae').value)) return faltaAceptar();
       const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim());
       const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), acepta: $('#acep').checked, captcha: S.captcha || null,
         tipo, ruc: tipo === 'empresa' ? ($('#aruc') || {}).value : null, razon: tipo === 'empresa' ? ($('#arazon') || {}).value : null });
@@ -4240,9 +4248,11 @@ async function abrirChat(id, borrador){
 function burbuja(m, c){
   const mine = m.mine;
   if (m.kind === 'quote') { const q = m.data; const viejo = q.status === 'reemplazada';
+    // Si este precio sale de una propuesta ya aceptada, no se vuelve a negociar: solo queda agendar
+    const acordado = q.acordado || (c.msgs || []).some(x => x.kind === 'counter' && x.data && x.data.status === 'aceptada' && +x.data.amount === +q.amount && (x.ts || 0) <= (m.ts || Infinity));
     const est = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Aceptada'], rechazada: ['bad', 'No aceptada'], reemplazada: ['', 'Precio anterior'] }[q.status] || ['', q.status];
-    return `<div class="bub ${mine?'mio':''} card-q ${viejo?'viejo':''}"><span class="lbl">${I('quote')} ${q.prev ? 'Nuevo precio' : 'Cotización'}</span><b class="amt">${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b><p>${esc(q.detail||'')}</p>
-      ${q.status === 'pendiente' && !c.iAmProvider ? `<div class="row wrap"><button class="btn sm aji" data-accept="${m.id}" data-amount="${q.amount}">${I('cal')} Aceptar y agendar</button><button class="btn sm line" data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button class="btn sm ghost" data-reject="${m.id}">No, gracias</button></div>`
+    return `<div class="bub ${mine?'mio':''} card-q ${viejo?'viejo':''}"><span class="lbl">${I('quote')} ${acordado ? 'Precio acordado' : q.prev ? 'Nuevo precio' : 'Cotización'}</span><b class="amt">${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b><p>${esc(q.detail||'')}</p>
+      ${q.status === 'pendiente' && !c.iAmProvider ? `<div class="row wrap"><button class="btn sm aji" data-accept="${m.id}" data-amount="${q.amount}">${I('cal')} ${acordado ? 'Agendar' : 'Aceptar y agendar'}</button>${acordado ? '' : `<button class="btn sm line" data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button class="btn sm ghost" data-reject="${m.id}">No, gracias</button>`}</div>`
         : q.status === 'pendiente' && c.iAmProvider ? `<div class="row wrap"><span class="pill">Esperando respuesta</span><button class="btn sm line" data-cprice="${m.id}" data-amount="${q.amount}">Cambiar precio</button></div>`
         : `<span class="pill ${est[0]}">${est[1]}</span>`}</div>`; }
   if (m.kind === 'counter') { const q = m.data;
@@ -5590,6 +5600,33 @@ function quitarDeGuardados(id){
   if (card) { card.style.transition = 'opacity .2s, transform .2s'; card.style.opacity = '0'; card.style.transform = 'scale(.97)'; setTimeout(() => { card.remove(); if (!document.querySelector('#app [data-fav]')) VIEWS.guardados(); }, 200); }
   else VIEWS.guardados();
 }
+
+// Aceptar términos al registrarse
+function faltaAceptar(){
+  const m = $('#acepmsg'), b = $('#acepbox'); const t = 'Marca la opción "He leído y acepto los términos y condiciones de uso": lee y acepta los términos para crear tu cuenta.';
+  if (m) m.textContent = t; if (b) { b.classList.add('falta'); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } toast(t);
+}
+const LEGAL = {
+  terminos: ['Términos y condiciones de uso', `<p class="note">Borrador para revisión legal · versión ${new Date().getFullYear()}</p>
+    <h3>1. Qué es SaveDay</h3><p>SaveDay es una plataforma que conecta a personas que necesitan un servicio a domicilio con personas y empresas que lo ofrecen. SaveDay no es empleador de quienes ofrecen servicios: trabajan de forma independiente y fijan su precio.</p>
+    <h3>2. Tu cuenta</h3><p>Una cuenta por persona, con tu nombre real y tu DNI. Eres responsable de tu contraseña. Podemos suspender cuentas con datos falsos, duplicadas o que incumplan estas reglas.</p>
+    <h3>3. Verificación</h3><p>Quien ofrece servicios pasa una verificación de identidad (DNI, selfie con prueba de vida) y de antecedentes (Certificado Único Laboral). La verificación reduce riesgos, pero no garantiza el resultado del trabajo.</p>
+    <h3>4. Cotizaciones, citas y pagos</h3><p>El precio lo acuerdan las partes en el chat. Quien ofrece el servicio paga a SaveDay una comisión del ${Math.round((C.COMISION || .07) * 100)} % del monto acordado cuando el trabajo termina.</p>
+    <h3>5. Cancelaciones</h3><p>Cancelar es gratis hasta 24 horas antes de una cita confirmada. Las cancelaciones tardías y las ausencias tienen las consecuencias descritas en la política de cancelación.</p>
+    <h3>6. Conducta</h3><p>Todo se coordina por el chat de SaveDay. Está prohibido compartir datos de contacto para cerrar fuera de la app, el acoso, la discriminación y los servicios ilegales.</p>
+    <h3>7. Reclamos</h3><p>Puedes reportar un problema desde la cita hasta 72 horas después de terminada, y usar el Libro de Reclamaciones. Respondemos en máximo 15 días hábiles.</p>
+    <h3>8. Cambios</h3><p>Si cambiamos estos términos te avisaremos por correo y en la app antes de que entren en vigor.</p>`],
+  privacidad: ['Política de datos personales', `<p class="note">Ley N.º 29733 y su reglamento · borrador para revisión legal</p>
+    <h3>Qué datos usamos</h3><p>Nombre, correo, DNI (guardado cifrado), distrito, mensajes, citas y, si ofreces servicios, foto del DNI, selfie y Certificado Único Laboral.</p>
+    <h3>Para qué</h3><p>Verificar que eres una sola persona, prevenir fraudes, hacer funcionar cotizaciones, chat y citas, y atender reclamos.</p>
+    <h3>Datos sensibles</h3><p>Los datos biométricos (selfie) se usan solo para verificar tu identidad, con tu consentimiento expreso.</p>
+    <h3>Ubicación</h3><p>Solo si la compartes, y solo durante el trayecto de una cita. El registro de salida y llegada se borra a los 90 días si no hay reclamos.</p>
+    <h3>Tus derechos</h3><p>Puedes descargar tus datos o eliminar tu cuenta desde Perfil › Seguridad y cuenta (derechos ARCO).</p>`]
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-legal]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const [t, h] = LEGAL[b.dataset.legal] || [];
+  if (!t) return; const prev = $('#modal').innerHTML;
+  const caja = document.createElement('div'); caja.className = 'legalbox'; caja.innerHTML = `<div class="sheet legal-doc" role="dialog" aria-modal="true" aria-label="${esc(t)}"><button class="x" aria-label="Cerrar">${I('x')}</button><div class="pad"><h2>${esc(t)}</h2>${h}<button class="btn aji" id="lgok" style="margin-top:12px">Entendido</button></div></div>`;
+  document.body.appendChild(caja); const cerrar = () => caja.remove(); caja.querySelector('.x').onclick = cerrar; caja.querySelector('#lgok').onclick = cerrar; caja.onclick = ev => { if (ev.target === caja) cerrar(); }; void prev; }, true);
 })();
 
 </script>
