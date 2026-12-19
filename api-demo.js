@@ -813,7 +813,7 @@
         const s = DB.services.find(x => x.id === c.serviceId) || { name: 'Proveedor' };
         if (+ct.data.amount >= qq.data.amount * 0.85) { ct.data.status = 'aceptada'; qq.data.status = 'reemplazada';
           pushMsg(c, c.providerId, 'text', `Está bien, lo dejamos en S/ ${ct.data.amount}. 👍`);
-          pushMsg(c, c.providerId, 'quote', null, { amount: +ct.data.amount, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount }); }
+          pushMsg(c, c.providerId, 'quote', null, { amount: +ct.data.amount, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount, acordado: true }); }
         else { const medio = Math.round((+ct.data.amount + qq.data.amount) / 2); ct.data.status = 'respondida'; qq.data.status = 'reemplazada';
           pushMsg(c, c.providerId, 'text', `Con S/ ${ct.data.amount} no me alcanza para los materiales. Te lo puedo dejar en S/ ${medio}.`);
           pushMsg(c, c.providerId, 'quote', null, { amount: medio, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount }); }
@@ -863,7 +863,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) throw new Error('Escribe un correo válido');
       if (!claveFuerte(password)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
       if (!dniValido(dni)) throw new Error('El DNI debe tener 8 dígitos');
-      if (!acepta) throw new Error('Acepta los términos y la política de datos personales');
+      if (!acepta) throw new Error('Marca la opción "He leído y acepto los términos y condiciones de uso": lee y acepta los términos.');
       if (Object.values(DB.users).some(x => x.email === email)) throw new Error('Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.');
       const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.'); }
       const u = { id: uid(), email, password, name, role: role === 'proveedor' ? 'proveedor' : 'cliente', g: 'x', age: 30, seed: Math.floor(Math.random() * 1e5), emailOk: false, nuevo: true, dniHash: h, dniUlt: dni.trim().slice(-3), creado: Date.now(),

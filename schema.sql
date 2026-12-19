@@ -1814,7 +1814,7 @@ begin
   if m.data->>'status' <> 'pendiente' then raise exception 'Esta propuesta ya fue respondida'; end if;
   if p_ok then
     select * into q from messages where conversation_id = c.id and kind = 'quote' order by created_at desc limit 1;
-    insert into messages (conversation_id, kind, data) values (c.id, 'quote', jsonb_build_object('amount', (m.data->>'amount')::numeric, 'detail', coalesce(q.data->>'detail', 'Precio acordado')));
+    insert into messages (conversation_id, kind, data) values (c.id, 'quote', jsonb_build_object('amount', (m.data->>'amount')::numeric, 'detail', coalesce(q.data->>'detail', 'Precio acordado'), 'acordado', true));
   else
     update messages set data = jsonb_set(data, '{status}', '"rechazada"') where id = p_msg;
     insert into messages (conversation_id, kind, body) values (c.id, 'system', 'No aceptaron la propuesta de S/ ' || (m.data->>'amount') || '. La cotización anterior sigue en pie.');
