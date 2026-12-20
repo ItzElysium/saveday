@@ -1664,7 +1664,7 @@ async function drawPedi(){
     const svc = id => S.services.find(x => x.id === id) || {};
     const min = qs.length ? Math.min(...qs.map(q => q.amount)) : 0;
     API.markQuotesSeen && API.markQuotesSeen();
-    $('#app').innerHTML = `<div class="page">${cabCot()}<div class="section-h"><h2>Lo que pedí</h2><button class="link" id="nuevasol">${I('plus')} Nueva solicitud</button></div>
+    $('#app').innerHTML = `<div class="page">${cabCot()}<button class="link" id="nuevasol" hidden></button>
       ${needs.length > 1 ? `<div class="sol-tabs" role="tablist">${[['abiertas', 'Activas', needs.filter(n => n.status === 'abierta').length], ['cerradas', 'Cerradas', needs.filter(n => n.status !== 'abierta').length]].map(([k, t, n]) => `<button role="tab" data-soltab="${k}" aria-selected="${(S.solTab || 'abiertas') === k}">${t} <span>${n}</span></button>`).join('')}</div>
         <div class="sol-list">${needs.filter(n => (S.solTab || 'abiertas') === 'abiertas' ? n.status === 'abierta' : n.status !== 'abierta').map(n => { const k = catOf(n.cat) || {}; return `<button class="sol-item ${sel && n.id === sel.id ? 'on' : ''}" data-sol="${n.id}" data-c="${n.cat}">
           <span class="ic">${I(k.icon || 'send')}</span><span class="si-tx"><b>${esc(n.sub)}</b><small>${esc(n.when || '')}${n.dist ? ' · ' + esc(n.dist) : ''}</small></span>
@@ -1909,7 +1909,9 @@ function cabCot(){
     ...(S.soyProv ? [['mepiden', 'bolt2', 'Por cotizar', p.mepiden, u.cotMePiden ? `${u.cotMePiden} nuevas` : 'solicitudes de tu rubro'], ['enviadas', 'send', 'Mis cotizaciones', p.enviadas, 'esperando respuesta']] : []),
     ['pedi', 'quote', 'Lo que pedí', p.pedi, u.cotPedi ? `${u.cotPedi} cotizaciones nuevas` : 'solicitudes abiertas']];
   return `<div class="topbar"><h1>Panel</h1><div class="row" style="gap:8px">${S.soyProv ? `<button class="btn sm line" id="irsaldo">${I('key')} Saldo ${soles((S.wallet||{}).saldo||0)}</button>` : ''}<button class="btn sm aji" id="pnueva">${I('plus')} Pedir cotizaciones</button></div></div>
-    <div class="ptiles">${T.map(([k, ic, l, n, sub]) => `<button class="ptile" data-cseg="${k}" aria-pressed="${S.cotSeg===k}"><span class="pt-ic">${I(ic)}</span><b>${n ?? '–'}</b><span class="pt-l">${l}</span><small>${sub}</small></button>`).join('')}</div>`;
+    <div class="pfil" role="tablist" aria-label="Filtrar el panel">${T.map(([k, ic, l, n, sub]) => { const nuevo = (k === 'pedi' && u.cotPedi) || (k === 'mepiden' && u.cotMePiden) || (k === 'citas' && p.accion);
+      const num = k === 'pedi' && u.cotPedi ? u.cotPedi : k === 'mepiden' && u.cotMePiden ? u.cotMePiden : k === 'citas' && p.accion ? p.accion : n;
+      return `<button role="tab" class="pf" data-cseg="${k}" aria-selected="${S.cotSeg===k}" title="${esc(sub)}">${l}${num ? ` <span class="${nuevo ? 'nuevo' : ''}">${num}</span>` : ''}</button>`; }).join('')}</div>`;
 }
 function bindCabCot(){
   $$('[data-cseg]').forEach(b => b.onclick = () => { S.cotSeg = b.dataset.cseg; S.mpSub = b.dataset.cseg === 'enviadas' ? 'enviadas' : 'nuevas'; clearInterval(solPoll); clearInterval(provPoll); clearInterval(citaPoll); render(); });
