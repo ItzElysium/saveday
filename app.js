@@ -2935,7 +2935,7 @@ VIEWS.urgente = async function(){
 };
 VIEWS.urgencias = VIEWS.urgente;
 
-let urgPoll, urgReloj;
+let urgPoll, urgReloj, mapaUrg;
 VIEWS.urgbusca = async function(){
   const id = S.urgId; if (!id) return go('urgente');
   clearInterval(urgPoll); clearInterval(urgReloj);
@@ -2944,9 +2944,21 @@ VIEWS.urgbusca = async function(){
   const svc = sid => (S.services || []).find(s => s.id === sid) || { name: 'Proveedor', sub: '', rating: 0, n: 0 };
   const ini = s => esc((s.name || '?').replace(/^(Ps\.|Lic\.|Don)\s/, '').split(' ').slice(0, 2).map(x => x[0]).join(''));
   const fin = () => { clearInterval(urgPoll); clearInterval(urgReloj); };
-  const radar = st => { const L = (st.cerca || []).map(svc); const pos = [[16, 22], [72, 30], [26, 74], [66, 78], [44, 12], [86, 56]];
-    return `<div class="urg-radar" aria-hidden="true"><span class="onda"></span><span class="onda o2"></span><span class="aro a1"></span><span class="aro a2"></span><span class="yo">${I('pin')}</span>
-      ${L.map((s, k) => `<span class="pt" style="left:${pos[k][0]}%;top:${pos[k][1]}%">${ini(s)}</span>`).join('')}</div>`; };
+  // Mapa real debajo de las ondas: tú al centro, el radio de búsqueda y quienes están en línea cerca
+  const radar = () => `<div class="urg-radar"><div class="urg-map" id="umap"></div><span class="onda" aria-hidden="true"></span><span class="onda o2" aria-hidden="true"></span><span class="yo" aria-hidden="true">${I('pin')}</span></div>`;
+  const pintarMapaUrg = async st => { const box = $('#umap'); if (!box) return; const n = st.need;
+    const c = n.lat != null ? [n.lat, n.lng] : (GEO[n.dist] || miLugar()); const km = n.radio || UCF().RADIO_KM || 8;
+    try { const L = await cargarLeaflet(); if (!$('#umap') || box !== $('#umap')) return;
+      if (mapaUrg) { try { mapaUrg.remove(); } catch (e) {} }
+      const m = mapaUrg = L.map(box, { zoomControl: false, attributionControl: true, dragging: true, scrollWheelZoom: false, zoomSnap: 0.1 }); m.setView(c, 12);
+      const KEY = (window.SAVEDAY_CONFIG || {}).MAPTILER_KEY; box.classList.add('osm-dark');
+      if (KEY) { box.classList.remove('osm-dark'); L.tileLayer(`https://api.maptiler.com/maps/streets-v2-dark/256/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(KEY)}`, { maxZoom: 19, attribution: '&copy; MapTiler &copy; OpenStreetMap' }).addTo(m); }
+      else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
+      const zona = L.circle(c, { radius: km * 1000, color: '#FFD952', weight: 1.5, dashArray: '6 6', fillColor: '#FFD952', fillOpacity: .06 }).addTo(m);
+      m.fitBounds(zona.getBounds(), { padding: [8, 8] });
+      (st.cerca || []).map(svc).forEach(s => { const g = geoOf(s); if (!g) return;
+        L.marker(g, { icon: L.divIcon({ className: 'urg-pt', html: `<span>${ini(s)}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] }), keyboard: false }).addTo(m).bindTooltip(`${esc(s.name)} · en línea`); });
+    } catch (e) { console.warn('mapa urgencia', e); box.classList.add('sin'); } };
   const tarjeta = (q, k) => { const s = svc(q.serviceId); const km = geoOf(s) ? kmEntre(miLugar(), geoOf(s)) : null;
     const nota = String(q.detail || '').replace(/^Urgencia: llego en \d+ min\.\s*/i, '');
     return `<article class="urg-card${k === 0 ? ' primero' : ''}"><header>${av(s)}<div style="flex:1;min-width:0"><b>${esc(s.name)} ${s.verified !== false ? I('verified') : ''}</b><small>${esc(s.sub)}${s.n ? ` · ★ ${s.rating} (${s.n})` : ''}${s.jobs ? ` · ${s.jobs} trabajos` : ''}</small></div>${k === 0 ? '<span class="pill ok">Primero</span>' : ''}</header>
@@ -2958,7 +2970,7 @@ VIEWS.urgbusca = async function(){
     if (n.status !== 'abierta' || !esUrgAhora(n)) { fin(); toast(n.status !== 'abierta' ? 'Esta urgencia ya está cerrada' : 'La pasamos a solicitud normal'); S.cotSeg = 'pedi'; S.solAbierta = n.id; return go('cotizaciones'); }
     if (!qs.length) {
       $('#app').innerHTML = `<div class="urg-oscuro"><div class="urg-top"><span class="urg-tag rojo">${I('bolt')} Urgente</span><span style="flex:1"></span><b id="ureloj">${mmss(Date.now() - t0)}</b></div>
-        ${radar(st)}
+        ${radar()}
         <h1>Buscando ${esc((n.sub || '').toLowerCase() === 'gasfitería' ? 'gasfiteros' : (n.sub || '').toLowerCase() === 'electricista' ? 'electricistas' : 'cerrajeros')} cerca de ti</h1>
         <p class="urg-sub">Avisamos solo a personas verificadas que están en línea y a menos de ${n.radio || C.RADIO_KM} km de ${esc(n.dist)}</p>
         <div class="urg-cnt"><div><b>${st.avisados}</b><span>avisados</span></div>${st.vieron != null ? `<div><b>${st.vieron}</b><span>lo vieron</span></div>` : ''}<div><b class="v">0</b><span>respuestas</span></div></div>
@@ -2966,6 +2978,7 @@ VIEWS.urgbusca = async function(){
           ${(n.radio || C.RADIO_KM) < C.RADIO_MAX_KM ? `<button class="btn aji" id="uamp">Ampliar a ${C.RADIO_MAX_KM} km</button>` : ''}<button class="btn line claro" id="unor">Convertir en solicitud normal</button></div>`
           : `<p class="urg-sub peq">Si en ${C.ESPERA_MIN} minutos nadie responde, te damos opciones.</p>`}
         <button class="link claro" id="ucan">Cancelar búsqueda</button></div>`;
+      pintarMapaUrg(st);
     } else {
       $('#app').innerHTML = `<div class="page urgp"><div class="urg-top"><span class="urg-tag">${I('bolt')} Urgente</span><span class="note" style="flex:1">${esc(n.sub)} · buscando hace <b id="ureloj">${mmss(Date.now() - t0)}</b> · ${st.avisados} avisados</span></div>
         <h1 class="urg-h">${qs.length === 1 ? '1 puede ir ahora' : `${qs.length} pueden ir ahora`}</h1>

@@ -1327,14 +1327,17 @@ button.wz-add{font:inherit;color:inherit;cursor:pointer}
 .urg-oscuro h1{font-size:26px;line-height:1.15;margin:6px 0}
 .urg-sub{color:#C9C3B8;font-size:14.5px;margin:0 0 14px}
 .urg-sub.peq{font-size:12.5px;margin-top:14px}
-.urg-radar{position:relative;width:min(290px,78vw);aspect-ratio:1;margin:6px auto 12px}
-.urg-radar>span{position:absolute;border-radius:50%}
-.urg-radar .onda{inset:0;border:2px solid #FFD952;animation:urgOnda 2.4s infinite}
+.urg-radar{position:relative;width:100%;max-width:420px;aspect-ratio:1;margin:6px auto 14px;border-radius:24px;overflow:hidden;background:#1F2024;isolation:isolate}
+.urg-map{position:absolute;inset:0;z-index:0}
+.urg-map.osm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.5)}
+.urg-map.sin{background:radial-gradient(circle,#26272c 0,#1F2024 70%)}
+.urg-map .leaflet-control-attribution{font-size:9px;background:rgba(19,20,22,.6);color:#bbb}
+.urg-map .leaflet-control-attribution a{color:#ddd}
+.urg-radar>span{position:absolute;border-radius:50%;pointer-events:none;z-index:500}
+.urg-radar .onda{left:50%;top:50%;width:92%;height:92%;margin:-46% 0 0 -46%;border:2px solid #FFD952;animation:urgOnda 2.4s infinite}
 .urg-radar .onda.o2{animation-delay:1.2s}
-.urg-radar .aro{border:1px dashed #4A4B50}
-.urg-radar .a1{inset:17%}.urg-radar .a2{inset:0;border-color:#36373C}
-.urg-radar .yo{left:50%;top:50%;width:62px;height:62px;margin:-31px;background:#FFD952;color:#131416;display:grid;place-items:center}
-.urg-radar .pt{width:38px;height:38px;margin:-19px;background:#2B6E4F;border:3px solid #131416;display:grid;place-items:center;font-weight:800;font-size:12.5px;color:#fff}
+.urg-radar .yo{left:50%;top:50%;width:54px;height:54px;margin:-27px;background:#FFD952;color:#131416;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(255,217,82,.25)}
+.urg-pt span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#2B6E4F;border:3px solid #131416;font:800 12px/1 inherit;color:#fff;font-family:inherit}
 .urg-cnt{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .urg-cnt div{padding:12px 6px;border-radius:16px;background:#1F2024;display:flex;flex-direction:column;gap:2px}
 .urg-cnt b{font-size:24px;color:#FFD952}.urg-cnt b.v{color:#7BE0A8}
@@ -3141,7 +3144,7 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
       async urgStatus(id) { const u = need(); const n = mia(id); const radio = n.radio || U().RADIO_KM || 8;
         const cerca = DB.services.filter(s => s.active && s.verified !== false && s.online && s.cat === n.cat && s.providerId !== u.id && (km2(s.dist, n.dist) == null || km2(s.dist, n.dist) <= radio));
         const quotes = await API.needQuotes(id); const seg = (Date.now() - n.ts) / 1000; const avisados = Math.max(cerca.length, quotes.length);
-        return { need: { id, status: n.status, urgent: n.urgent, when: n.when, radio, ts: n.ts, cat: n.cat, sub: n.sub, dist: n.dist, desc: n.desc, chosenChat: n.chosenChat },
+        return { need: { id, status: n.status, urgent: n.urgent, when: n.when, radio, ts: n.ts, lat: n.lat ?? null, lng: n.lng ?? null, cat: n.cat, sub: n.sub, dist: n.dist, desc: n.desc, chosenChat: n.chosenChat },
           avisados, vieron: Math.min(avisados, Math.max(quotes.length, Math.floor(seg / 2.5))), cerca: cerca.slice(0, 6).map(s => s.id), quotes }; },
       async urgAmpliar(id) { const n = mia(id); n.radio = U().RADIO_MAX_KM || 15; save(); },
       async urgANormal(id) { const n = mia(id); n.urgent = false; n.when = 'Esta semana'; n.whenKey = 'semana'; save(); },
@@ -6115,7 +6118,7 @@ VIEWS.urgente = async function(){
 };
 VIEWS.urgencias = VIEWS.urgente;
 
-let urgPoll, urgReloj;
+let urgPoll, urgReloj, mapaUrg;
 VIEWS.urgbusca = async function(){
   const id = S.urgId; if (!id) return go('urgente');
   clearInterval(urgPoll); clearInterval(urgReloj);
@@ -6124,9 +6127,21 @@ VIEWS.urgbusca = async function(){
   const svc = sid => (S.services || []).find(s => s.id === sid) || { name: 'Proveedor', sub: '', rating: 0, n: 0 };
   const ini = s => esc((s.name || '?').replace(/^(Ps\.|Lic\.|Don)\s/, '').split(' ').slice(0, 2).map(x => x[0]).join(''));
   const fin = () => { clearInterval(urgPoll); clearInterval(urgReloj); };
-  const radar = st => { const L = (st.cerca || []).map(svc); const pos = [[16, 22], [72, 30], [26, 74], [66, 78], [44, 12], [86, 56]];
-    return `<div class="urg-radar" aria-hidden="true"><span class="onda"></span><span class="onda o2"></span><span class="aro a1"></span><span class="aro a2"></span><span class="yo">${I('pin')}</span>
-      ${L.map((s, k) => `<span class="pt" style="left:${pos[k][0]}%;top:${pos[k][1]}%">${ini(s)}</span>`).join('')}</div>`; };
+  // Mapa real debajo de las ondas: tú al centro, el radio de búsqueda y quienes están en línea cerca
+  const radar = () => `<div class="urg-radar"><div class="urg-map" id="umap"></div><span class="onda" aria-hidden="true"></span><span class="onda o2" aria-hidden="true"></span><span class="yo" aria-hidden="true">${I('pin')}</span></div>`;
+  const pintarMapaUrg = async st => { const box = $('#umap'); if (!box) return; const n = st.need;
+    const c = n.lat != null ? [n.lat, n.lng] : (GEO[n.dist] || miLugar()); const km = n.radio || UCF().RADIO_KM || 8;
+    try { const L = await cargarLeaflet(); if (!$('#umap') || box !== $('#umap')) return;
+      if (mapaUrg) { try { mapaUrg.remove(); } catch (e) {} }
+      const m = mapaUrg = L.map(box, { zoomControl: false, attributionControl: true, dragging: true, scrollWheelZoom: false, zoomSnap: 0.1 }); m.setView(c, 12);
+      const KEY = (window.SAVEDAY_CONFIG || {}).MAPTILER_KEY; box.classList.add('osm-dark');
+      if (KEY) { box.classList.remove('osm-dark'); L.tileLayer(`https://api.maptiler.com/maps/streets-v2-dark/256/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(KEY)}`, { maxZoom: 19, attribution: '&copy; MapTiler &copy; OpenStreetMap' }).addTo(m); }
+      else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
+      const zona = L.circle(c, { radius: km * 1000, color: '#FFD952', weight: 1.5, dashArray: '6 6', fillColor: '#FFD952', fillOpacity: .06 }).addTo(m);
+      m.fitBounds(zona.getBounds(), { padding: [8, 8] });
+      (st.cerca || []).map(svc).forEach(s => { const g = geoOf(s); if (!g) return;
+        L.marker(g, { icon: L.divIcon({ className: 'urg-pt', html: `<span>${ini(s)}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] }), keyboard: false }).addTo(m).bindTooltip(`${esc(s.name)} · en línea`); });
+    } catch (e) { console.warn('mapa urgencia', e); box.classList.add('sin'); } };
   const tarjeta = (q, k) => { const s = svc(q.serviceId); const km = geoOf(s) ? kmEntre(miLugar(), geoOf(s)) : null;
     const nota = String(q.detail || '').replace(/^Urgencia: llego en \d+ min\.\s*/i, '');
     return `<article class="urg-card${k === 0 ? ' primero' : ''}"><header>${av(s)}<div style="flex:1;min-width:0"><b>${esc(s.name)} ${s.verified !== false ? I('verified') : ''}</b><small>${esc(s.sub)}${s.n ? ` · ★ ${s.rating} (${s.n})` : ''}${s.jobs ? ` · ${s.jobs} trabajos` : ''}</small></div>${k === 0 ? '<span class="pill ok">Primero</span>' : ''}</header>
@@ -6138,7 +6153,7 @@ VIEWS.urgbusca = async function(){
     if (n.status !== 'abierta' || !esUrgAhora(n)) { fin(); toast(n.status !== 'abierta' ? 'Esta urgencia ya está cerrada' : 'La pasamos a solicitud normal'); S.cotSeg = 'pedi'; S.solAbierta = n.id; return go('cotizaciones'); }
     if (!qs.length) {
       $('#app').innerHTML = `<div class="urg-oscuro"><div class="urg-top"><span class="urg-tag rojo">${I('bolt')} Urgente</span><span style="flex:1"></span><b id="ureloj">${mmss(Date.now() - t0)}</b></div>
-        ${radar(st)}
+        ${radar()}
         <h1>Buscando ${esc((n.sub || '').toLowerCase() === 'gasfitería' ? 'gasfiteros' : (n.sub || '').toLowerCase() === 'electricista' ? 'electricistas' : 'cerrajeros')} cerca de ti</h1>
         <p class="urg-sub">Avisamos solo a personas verificadas que están en línea y a menos de ${n.radio || C.RADIO_KM} km de ${esc(n.dist)}</p>
         <div class="urg-cnt"><div><b>${st.avisados}</b><span>avisados</span></div>${st.vieron != null ? `<div><b>${st.vieron}</b><span>lo vieron</span></div>` : ''}<div><b class="v">0</b><span>respuestas</span></div></div>
@@ -6146,6 +6161,7 @@ VIEWS.urgbusca = async function(){
           ${(n.radio || C.RADIO_KM) < C.RADIO_MAX_KM ? `<button class="btn aji" id="uamp">Ampliar a ${C.RADIO_MAX_KM} km</button>` : ''}<button class="btn line claro" id="unor">Convertir en solicitud normal</button></div>`
           : `<p class="urg-sub peq">Si en ${C.ESPERA_MIN} minutos nadie responde, te damos opciones.</p>`}
         <button class="link claro" id="ucan">Cancelar búsqueda</button></div>`;
+      pintarMapaUrg(st);
     } else {
       $('#app').innerHTML = `<div class="page urgp"><div class="urg-top"><span class="urg-tag">${I('bolt')} Urgente</span><span class="note" style="flex:1">${esc(n.sub)} · buscando hace <b id="ureloj">${mmss(Date.now() - t0)}</b> · ${st.avisados} avisados</span></div>
         <h1 class="urg-h">${qs.length === 1 ? '1 puede ir ahora' : `${qs.length} pueden ir ahora`}</h1>

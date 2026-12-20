@@ -1261,7 +1261,7 @@
       async urgStatus(id) { const u = need(); const n = mia(id); const radio = n.radio || U().RADIO_KM || 8;
         const cerca = DB.services.filter(s => s.active && s.verified !== false && s.online && s.cat === n.cat && s.providerId !== u.id && (km2(s.dist, n.dist) == null || km2(s.dist, n.dist) <= radio));
         const quotes = await API.needQuotes(id); const seg = (Date.now() - n.ts) / 1000; const avisados = Math.max(cerca.length, quotes.length);
-        return { need: { id, status: n.status, urgent: n.urgent, when: n.when, radio, ts: n.ts, cat: n.cat, sub: n.sub, dist: n.dist, desc: n.desc, chosenChat: n.chosenChat },
+        return { need: { id, status: n.status, urgent: n.urgent, when: n.when, radio, ts: n.ts, lat: n.lat ?? null, lng: n.lng ?? null, cat: n.cat, sub: n.sub, dist: n.dist, desc: n.desc, chosenChat: n.chosenChat },
           avisados, vieron: Math.min(avisados, Math.max(quotes.length, Math.floor(seg / 2.5))), cerca: cerca.slice(0, 6).map(s => s.id), quotes }; },
       async urgAmpliar(id) { const n = mia(id); n.radio = U().RADIO_MAX_KM || 15; save(); },
       async urgANormal(id) { const n = mia(id); n.urgent = false; n.when = 'Esta semana'; n.whenKey = 'semana'; save(); },

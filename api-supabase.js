@@ -603,9 +603,9 @@
     Object.assign(API, {
       async needQuotes(id) { const L = await _nq29.call(API, id); return L.map(q => { const m = /llego en (\d+)/i.exec(q.detail || ''); return m ? { ...q, eta: +m[1] } : q; }); },
       async urgStatus(id) {
-        const [n, st, quotes] = await Promise.all([sb.from('needs').select('id,status,urgent,when_txt,radio_km,created_at,category,subcategory,district,description,chosen_conversation').eq('id', id).single().then(ok),
+        const [n, st, quotes] = await Promise.all([sb.from('needs').select('id,status,urgent,when_txt,radio_km,created_at,category,subcategory,district,description,chosen_conversation,lat,lng').eq('id', id).single().then(ok),
           sb.rpc('urgencia_estado', { p_need: id }).then(ok), API.needQuotes(id)]);
-        return { need: { id, status: n.status, urgent: n.urgent, when: n.when_txt, radio: n.radio_km, ts: Date.parse(n.created_at), cat: n.category, sub: n.subcategory, dist: n.district, desc: n.description, chosenChat: n.chosen_conversation },
+        return { need: { id, status: n.status, urgent: n.urgent, when: n.when_txt, radio: n.radio_km, ts: Date.parse(n.created_at), lat: n.lat, lng: n.lng, cat: n.category, sub: n.subcategory, dist: n.district, desc: n.description, chosenChat: n.chosen_conversation },
           avisados: Math.max(+st.avisados || 0, quotes.length), vieron: null, cerca: [], quotes }; },
       async urgAmpliar(id) { const R = ((window.SAVEDAY_CONFIG || {}).URGENTE || {}).RADIO_MAX_KM || 15; ok(await sb.from('needs').update({ radio_km: R }).eq('id', id)); },
       async urgANormal(id) { ok(await sb.from('needs').update({ urgent: false, when_txt: 'Esta semana', when_key: 'semana' }).eq('id', id)); },

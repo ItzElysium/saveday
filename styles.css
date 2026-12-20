@@ -1322,14 +1322,17 @@ button.wz-add{font:inherit;color:inherit;cursor:pointer}
 .urg-oscuro h1{font-size:26px;line-height:1.15;margin:6px 0}
 .urg-sub{color:#C9C3B8;font-size:14.5px;margin:0 0 14px}
 .urg-sub.peq{font-size:12.5px;margin-top:14px}
-.urg-radar{position:relative;width:min(290px,78vw);aspect-ratio:1;margin:6px auto 12px}
-.urg-radar>span{position:absolute;border-radius:50%}
-.urg-radar .onda{inset:0;border:2px solid #FFD952;animation:urgOnda 2.4s infinite}
+.urg-radar{position:relative;width:100%;max-width:420px;aspect-ratio:1;margin:6px auto 14px;border-radius:24px;overflow:hidden;background:#1F2024;isolation:isolate}
+.urg-map{position:absolute;inset:0;z-index:0}
+.urg-map.osm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.5)}
+.urg-map.sin{background:radial-gradient(circle,#26272c 0,#1F2024 70%)}
+.urg-map .leaflet-control-attribution{font-size:9px;background:rgba(19,20,22,.6);color:#bbb}
+.urg-map .leaflet-control-attribution a{color:#ddd}
+.urg-radar>span{position:absolute;border-radius:50%;pointer-events:none;z-index:500}
+.urg-radar .onda{left:50%;top:50%;width:92%;height:92%;margin:-46% 0 0 -46%;border:2px solid #FFD952;animation:urgOnda 2.4s infinite}
 .urg-radar .onda.o2{animation-delay:1.2s}
-.urg-radar .aro{border:1px dashed #4A4B50}
-.urg-radar .a1{inset:17%}.urg-radar .a2{inset:0;border-color:#36373C}
-.urg-radar .yo{left:50%;top:50%;width:62px;height:62px;margin:-31px;background:#FFD952;color:#131416;display:grid;place-items:center}
-.urg-radar .pt{width:38px;height:38px;margin:-19px;background:#2B6E4F;border:3px solid #131416;display:grid;place-items:center;font-weight:800;font-size:12.5px;color:#fff}
+.urg-radar .yo{left:50%;top:50%;width:54px;height:54px;margin:-27px;background:#FFD952;color:#131416;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(255,217,82,.25)}
+.urg-pt span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#2B6E4F;border:3px solid #131416;font:800 12px/1 inherit;color:#fff;font-family:inherit}
 .urg-cnt{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .urg-cnt div{padding:12px 6px;border-radius:16px;background:#1F2024;display:flex;flex-direction:column;gap:2px}
 .urg-cnt b{font-size:24px;color:#FFD952}.urg-cnt b.v{color:#7BE0A8}
