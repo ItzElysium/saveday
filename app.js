@@ -1669,17 +1669,17 @@ async function drawPedi(){
         <div class="sol-list">${needs.filter(n => (S.solTab || 'abiertas') === 'abiertas' ? n.status === 'abierta' : n.status !== 'abierta').map(n => { const k = catOf(n.cat) || {}; return `<button class="sol-item ${sel && n.id === sel.id ? 'on' : ''}" data-sol="${n.id}" data-c="${n.cat}">
           <span class="ic">${I(k.icon || 'send')}</span><span class="si-tx"><b>${esc(n.sub)}</b><small>${esc(n.when || '')}${n.dist ? ' · ' + esc(n.dist) : ''}</small></span>
           <span class="si-n">${n.status === 'abierta' ? (n.quotes ? `<em>${n.quotes}</em> ${n.quotes === 1 ? 'cotización' : 'cotizaciones'}` : 'Esperando') : n.chosenChat ? 'Elegida' : 'Cerrada'}</span></button>`; }).join('') || '<p class="note">Nada por aquí.</p>'}</div>` : ''}
-      ${sel ? `${sel.status === 'abierta' || sel.chosenChat ? `<div class="stepper">${[['Solicitud publicada', 'Activa'], ['Cotizaciones recibidas', qs.length ? `${qs.length} ${qs.length === 1 ? 'cotización' : 'cotizaciones'}` : 'Esperando'], ['Elige y agenda', sel.chosenChat ? 'Elegida' : '']].map(([t, sub], i) => { const st = i === 0 || (i === 1 && qs.length && sel.chosenChat) || (i === 2 && sel.chosenChat) ? 'ok' : (i === 1 && sel.status === 'abierta') || (i === 2 && !sel.chosenChat && qs.length) ? 'on' : '';
-          return `${i ? `<span class="st-line ${st}"></span>` : ''}<div class="st ${st}"><span class="st-n">${st === 'ok' ? I('check') : i + 1}</span><div><b>${i + 1}. ${t}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}
-      <div class="solcard" data-cat="${sel.cat}">
-        <span class="solcat">${I((catOf(sel.cat)||{}).icon||'send')} ${esc((catOf(sel.cat)||{}).name||'')}</span>
-        <div class="soltit"><h3>${esc(sel.sub)}</h3><span class="pill ${est(sel)[0]}">${est(sel)[1]}</span></div>
-        <div class="solmeta"><span>${I('pin')} ${esc(sel.dist)}${sel.addr ? ' · ' + esc(sel.addr) : ''}</span><span>${I('cal')} ${esc(sel.when)}${sel.slot && sel.slot!=='Cualquier hora' ? ' · ' + esc(sel.slot) : ''}</span><span>${I('key')} Presupuesto: ${esc(sel.budget||'A convenir')}</span></div>
-        <div class="solbody">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="Foto de la solicitud">` : ''}<p>${esc(sel.desc||'')}</p></div>
-        <div class="solact"><span class="pill ok">${I('quote')} ${qs.length} ${qs.length === 1 ? 'cotización recibida' : 'cotizaciones recibidas'}</span>${sel.status === 'abierta' ? `<button class="btn sm line" id="cerrarsol">${I('x')} Cancelar solicitud</button>` : ''}</div>
+      ${sel ? `      <div class="solmini" data-cat="${sel.cat}">
+        <div class="sm-top"><span class="ic">${I((catOf(sel.cat)||{}).icon||'send')}</span>
+          <div class="sm-tx"><b>${esc(sel.sub)}</b><small>${esc(sel.when)}${sel.slot && sel.slot!=='Cualquier hora' ? ' · ' + esc(sel.slot) : ''} · ${esc(sel.dist)}</small></div>
+          <span class="pill ${est(sel)[0]}">${est(sel)[1]}</span></div>
+        <details class="sm-det"><summary>Ver detalle de la solicitud</summary>
+          <div class="solbody">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="Foto de la solicitud">` : ''}<p>${esc(sel.desc||'')}</p></div>
+          <p class="note">${I('pin')} ${esc(sel.dist)}${sel.addr ? ' · ' + esc(sel.addr) : ''} · Presupuesto: ${esc(sel.budget||'A convenir')}</p>
+          ${sel.status === 'abierta' ? `<button class="btn sm line" id="cerrarsol">${I('x')} Cancelar solicitud</button>` : ''}</details>
       </div>
-      <div class="section-h"><div><h2>Cotizaciones recibidas</h2>${qs.length ? `<span class="note">${qs.length} ${qs.length === 1 ? 'persona verificada' : 'personas verificadas'}</span>` : ''}</div>${qs.length > 1 ? `<select id="qord" class="qord" aria-label="Ordenar cotizaciones"><option value="rec" ${orden==='rec'?'selected':''}>Recomendadas (pueden a esa hora, en línea)</option><option value="precio" ${orden==='precio'?'selected':''}>Menor precio</option><option value="nota" ${orden==='nota'?'selected':''}>Mejor calificación</option></select>` : ''}</div>
-      ${qs.length > 1 && orden === 'rec' ? `<p class="note" style="margin:-4px 0 10px">Primero quienes pueden ${sel.hora != null ? 'a las ' + esc(horaTxt(sel.hora)) : 'cuando pediste'} y están en línea.</p>` : ''}
+      <div class="section-h qhead"><h2>${qs.length ? `${qs.length} ${qs.length === 1 ? 'cotización' : 'cotizaciones'}` : 'Cotizaciones'}</h2>${qs.length > 1 ? `<select id="qord" class="qord" aria-label="Ordenar cotizaciones"><option value="rec" ${orden==='rec'?'selected':''}>Recomendadas (pueden a esa hora, en línea)</option><option value="precio" ${orden==='precio'?'selected':''}>Menor precio</option><option value="nota" ${orden==='nota'?'selected':''}>Mejor calificación</option></select>` : ''}</div>
+      ${qs.length > 1 && orden === 'rec' ? `<p class="note qnota" style="margin:-4px 0 10px">Primero quienes pueden ${sel.hora != null ? 'a las ' + esc(horaTxt(sel.hora)) : 'cuando pediste'} y están en línea.</p>` : ''}
       ${qs.length ? `<div class="qlist">${qs.map(q => { const s = svc(q.serviceId); const elegida = sel.chosenChat === q.chatId;
         return `<article class="qrow ${elegida?'elegida':''}" data-cat="${s.cat||sel.cat}">
           <div class="q-izq"><button class="lhead" data-open="${s.id||''}"><span class="avw f-${formOf(s)}">${avatar(s)}</span><span class="lmeta"><b>${esc(s.name||'')} ${s.verified?I('verified'):''}</b>
