@@ -263,7 +263,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-act]
 // ---------------- Modal ----------------
 function openModal(html, cat){ $('#modal').innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" ${cat?`data-cat="${cat}"`:''}><button class="x" aria-label="Cerrar">${I('x')}</button>${html}</div></div>`;
   const sc = $('.scrim'); sc.onclick = e => { if (e.target === sc) close(); }; $$('.x').forEach(x => x.onclick = close); }
-function close(){ if (typeof stopCam === 'function') stopCam(); try { clearInterval(chatPoll); } catch (e) {} if (typeof payPoll !== 'undefined') clearInterval(payPoll); $('#modal').innerHTML = ''; }
+function close(){ setTimeout(() => { if (S.user) { S.unread = null; renderNav(); if (S.view === 'mensajes' && !$('#modal .sheet')) VIEWS.mensajes(); } }, 0); if (typeof stopCam === 'function') stopCam(); try { clearInterval(chatPoll); } catch (e) {} if (typeof payPoll !== 'undefined') clearInterval(payPoll); $('#modal').innerHTML = ''; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
 // ---------------- Perfil ----------------
@@ -1232,7 +1232,7 @@ function drawBuscar(){
     <div class="topbar"><h1>${c ? esc(c.name) : 'Buscar'}</h1>
       <div class="seg" role="group" aria-label="Vista"><button data-modo="lista" aria-pressed="${S.modo!=='mapa'}">${I('list')} Lista</button><button data-modo="mapa" aria-pressed="${S.modo==='mapa'}">${I('map')} Mapa</button></div></div>
     <div class="search solid" role="search"><label class="q">${I('search')}<input id="q2" placeholder="Buscar servicios o personas (gasfitería, limpieza, pintura…)" value="${esc(S.q)}" aria-label="Buscar"></label>
-      <button class="btn line sm ubtn" id="miub" aria-pressed="${!!S.locReal}">${I('pin')} <span>${S.locReal?'Cerca de ti':'Mi ubicación'}</span></button>
+      <button type="button" class="ubtn" id="miub" aria-pressed="${!!S.locReal}" title="${S.locReal ? 'Dejar de usar mi ubicación' : 'Usar mi ubicación'}">${I('pin')} <span>${S.locReal ? 'Cerca de ti' : 'Mi ubicación'}</span>${S.locReal ? I('x') : ''}</button>
       <select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></div>
     <div class="frow">${filtrosMenu()}</div>
     <div class="chips">${FORM_K.map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i></i>${FORM_PL[f]}</button>`).join('')}
@@ -1252,7 +1252,7 @@ function drawBuscar(){
   $$('.tile').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; drawBuscar(); });
   $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawBuscar(); });
   const qc = $('#quitacat'); if (qc) qc.onclick = () => { S.cat = S.sub = null; drawBuscar(); };
-  $('#miub').onclick = () => pedirUbicacion(drawBuscar);
+  $('#miub').onclick = () => { if (S.locReal) { S.locReal = false; S.loc = null; S.locDist = null; toast('Ya no usamos tu ubicación'); drawBuscar(); } else pedirUbicacion(drawBuscar); };
   const ds = $('#desliza'); if (ds) ds.onclick = () => go('descubrir');
   const mr = $('#masres'); if (mr) mr.onclick = () => { S.lim = (S.lim || 30) + 30; const y = scrollY; drawBuscar(); scrollTo(0, y); };
   bindCards(); bindChatBtns();
@@ -1353,7 +1353,7 @@ async function abrirChatCon(s, texto){
 }
 let chatPoll;
 async function abrirChat(id, borrador){
-  const c = await API.getChat(id); if (!c) return;
+  const c = await API.getChat(id); if (!c) return; S.unread = null; renderNav();   // al abrir el chat se marcan como leídos: actualiza el contador
   const soyProv = c.iAmProvider; const s = S.services.find(x => x.id === c.serviceId);
   openModal(`<div class="chat">
     <header class="chathd"><button class="iconbtn" id="cback" aria-label="Volver">${I('back')}</button>${av(c.other)}<div style="flex:1;min-width:0"><b>${esc(c.other.name)}</b><br><span class="note">${esc(c.other.sub||'')}${c.urgent?' · <b style="color:var(--bad)">Urgente</b>':''}</span></div>

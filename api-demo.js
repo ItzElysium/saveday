@@ -468,7 +468,8 @@
       msgs: c.msgs.map(m => ({ id: m.id, mine: m.from === u.id, kind: m.kind, text: m.text, data: m.kind === 'booking' ? (DB.bookings.find(b => b.id === m.data.id) || m.data) : m.kind === 'image' ? { url: fotoLeer(m.data) } : m.data, time: hhmm(m.ts) })) };
   }
   const misChats = u => DB.chats.filter(c => c.clientId === u.id || c.providerId === u.id);
-  const noLeidos = (c, u) => c.msgs.filter(m => m.from !== u.id && m.ts > ((c.read || {})[u.id] || 0)).length;
+  // Solo mensajes de la otra persona que aún no leíste (los avisos automáticos del sistema no cuentan)
+  const noLeidos = (c, u) => c.msgs.filter(m => m.from !== u.id && m.from !== 'sistema' && m.kind !== 'system' && m.ts > ((c.read || {})[u.id] || 0)).length;
   function autoRespuesta(c){
     if (!esSeed(c.providerId)) return;
     const s = DB.services.find(x => x.id === c.serviceId); if (!s) return;

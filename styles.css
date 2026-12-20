@@ -1217,3 +1217,8 @@ button.wz-add{font:inherit;color:inherit;cursor:pointer}
 .frow{display:flex;gap:8px;margin:10px 0 4px;position:relative;z-index:5}
 .sp-a{font-size:clamp(64px,19vw,120px)}.sp-b{font-size:clamp(52px,15vw,100px)}
 .sp-a{white-space:nowrap;font-size:clamp(52px,15vw,110px)}
+/* botón de ubicación en la barra de Buscar: visible apagado y encendido */
+.search .ubtn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1.5px solid #CFC8BC;background:#F4F1EC;color:#2A2B2F;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.search .ubtn .i{width:16px;height:16px}.search .ubtn:hover{border-color:#2A2B2F}
+.search .ubtn[aria-pressed="true"]{background:#E6F6EE;border-color:#2E9E6B;color:#1E7A50}
+.search .ubtn[aria-pressed="true"] .i:last-child{width:14px;height:14px;opacity:.75}

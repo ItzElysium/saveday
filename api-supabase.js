@@ -248,7 +248,7 @@
       const convs = ok(await sb.from('conversations').select('id,client_id,client_read_at,provider_read_at'));
       let msgs = 0;
       await Promise.all(convs.map(async c => { const desde = c.client_id === u.id ? c.client_read_at : c.provider_read_at;
-        const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).gt('created_at', desde).or(`sender_id.is.null,sender_id.neq.${u.id}`); msgs += count || 0; }));
+        const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).gt('created_at', desde || '1970-01-01').not('sender_id', 'is', null).neq('sender_id', u.id).neq('kind', 'system'); msgs += count || 0; }));
       const { count: notis } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('read', false);
       let cotMePiden = 0, cotPedi = 0;
       try { cotMePiden = (await this.providerNeeds()).filter(n => n.nueva && n.status === 'abierta').length; } catch (e) {}
