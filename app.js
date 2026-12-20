@@ -2862,8 +2862,8 @@ const UCF = () => window.SAVEDAY_CONFIG.URGENTE || { TIPOS: [], DISTRITOS: [] };
 const sinTilde = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function detectarUrgencia(txt){ const t = sinTilde(txt); let mejor = null, max = 0;
   for (const u of UCF().TIPOS) { const n = (t.match(new RegExp(u.claves, 'g')) || []).length; if (n > max) { max = n; mejor = u; } } return mejor; }
-const zonaUrg = () => { const L = UCF().DISTRITOS || []; return L.length ? L.filter(x => x !== 'Surco' && x !== 'Magdalena') : [...Object.keys(LIMA_D), ...Object.keys(CALLAO_D)].sort((a, b) => a.localeCompare(b, 'es')); };
-const enZonaUrg = dist => { const L = UCF().DISTRITOS || []; return L.length ? L.includes(dist) : (dist in LIMA_D || dist in CALLAO_D || dist === 'Surco' || dist === 'Magdalena'); };
+const zonaUrg = () => { const L = UCF().DISTRITOS || []; return L.length ? L.filter(x => x !== 'Surco' && x !== 'Magdalena') : [...Object.keys(LIMA_D), ...Object.keys(CALLAO_D), ...Object.keys(REGION_D)].sort((a, b) => a.localeCompare(b, 'es')); };
+const enZonaUrg = dist => { const L = UCF().DISTRITOS || []; return L.length ? L.includes(dist) : true; };
 const esUrgAhora = n => !!n && n.urgent && /^Ahora/.test(n.when || '');
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function enLineaUrg(){ const cats = new Set(UCF().TIPOS.map(t => t.cat)); return (S.services || []).filter(s => s.active && s.online && cats.has(s.cat) && (!S.user || s.providerId !== S.user.id)).length; }
