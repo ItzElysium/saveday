@@ -106,7 +106,7 @@ window.SAVEDAY_CONFIG = {
   // Búsqueda urgente (v29): solo estos tipos, en distritos piloto y con personas verificadas en línea
   URGENTE: {
     TIPOS: [
-      { id: 'agua',    t: 'Fuga de agua',    cat: 'construccion', sub: 'Gasfitería',   ic: 'drop', claves: 'agua|fuga|cano|tubo|tuberi|lavader|ducha|terma|gote|inund|grifo|llave de paso|water|inodoro|tanque' },
+      { id: 'agua',    t: 'Fuga de agua',    cat: 'construccion', sub: 'Gasfitería',   ic: 'drop', claves: 'agua|fuga|cano|tubo|tuberi|tuveri|tubari|filtr|humed|gotera|lavader|ducha|terma|gote|inund|grifo|llave de paso|water|inodoro|tanque' },
       { id: 'desague', t: 'Desagüe atorado', cat: 'construccion', sub: 'Gasfitería',   ic: 'tool', claves: 'desag|atora|atasc|olor|rebalsa|bano|lavatorio' },
       { id: 'luz',     t: 'Sin luz o corto', cat: 'construccion', sub: 'Electricista', ic: 'bolt', claves: 'luz|corto|electr|enchuf|tablero|cable|chispa|apagon|foco|breaker|salta la llave|termomagnet|quema' },
       { id: 'llave',   t: 'Me quedé afuera', cat: 'cerrajeria',   sub: 'Apertura de cerraduras con autorización', ic: 'key', claves: 'afuera|encerr|chapa|cerradur|candado|puerta|perdi la llave|llaves adentro|no abre' }

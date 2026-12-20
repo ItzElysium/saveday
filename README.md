@@ -6,7 +6,7 @@
 
 - **Demo:** https://itzelysium.github.io/saveday/ (modo demo: los datos se guardan en tu navegador y los correos se ven en Perfil → Mis correos)
 - **Android:** [Releases](https://github.com/ItzElysium/saveday/releases/tag/apk)
-- **Versión:** 42 · diciembre de 2026 (búsqueda urgente)
+- **Versión:** 43 · diciembre de 2026 (búsqueda urgente)
 
 ## Qué hace
 

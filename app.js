@@ -2906,7 +2906,12 @@ VIEWS.urgente = async function(){
         if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { timeout: 8000 }); };
     const listo = () => { if ((d.txt || '').trim().length < 6 && !d.audio) { toast('Cuéntanos en una frase qué pasó'); $('#utx').focus(); return false; }
       if (!d.tipo) { toast('Elige qué tipo de urgencia es'); return false; } return true; };
-    const un = $('#unorm'); if (un) un.onclick = () => { if (!listo()) return; publicarNecesidad({ cat: d.tipo.cat, sub: d.tipo.sub, desc: d.txt, urgente: true }); };
+    const un = $('#unorm'); if (un) un.onclick = run(async () => { if (!listo()) return; un.disabled = true;
+      // Fuera de la zona piloto: se publica directo como solicitud urgente con lo que ya contó (sin repetir el asistente)
+      try { const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
+        const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc: protegerTexto((d.txt || '').trim() || 'Nota de voz').texto, budget: 'A convenir', budgetAmt: null, when: 'Hoy, es urgente', whenKey: 'hoy', date: hoyIso, slot: 'Cualquier hora', hora: null,
+          urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
+        S.urg = null; toast('¡Publicada! Te avisamos cuando lleguen cotizaciones.'); S.cotSeg = 'pedi'; S.solAbierta = id; go('cotizaciones'); } catch (e) { un.disabled = false; throw e; } });
     const bg = $('#ugo'); if (bg) bg.onclick = run(async () => { if (!listo()) return; bg.disabled = true;
       try { const desc = protegerTexto((d.txt || '').trim() || 'Nota de voz').texto; const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
         const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc, budget: 'Urgente · a convenir', budgetAmt: null, when: 'Ahora (urgente)', whenKey: 'ahora', date: hoyIso, slot: 'Ahora', hora: null,
