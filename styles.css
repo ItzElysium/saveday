@@ -1230,3 +1230,5 @@ button.wz-add{font:inherit;color:inherit;cursor:pointer}
   text-shadow:0 0 6px #FFD952,0 0 3px #FFD952,0 0 1px #FFD952;white-space:nowrap}
 .sp-b{font-size:clamp(66px,19vw,130px);margin-top:-.5em}
 .sp-b{font-size:clamp(60px,17vw,120px)}
+.sp-a{font-weight:700;font-optical-sizing:none;font-variation-settings:'opsz' 11;-webkit-text-stroke:1.2px #131416}
+.sp-a{font-variation-settings:'opsz' 20;-webkit-text-stroke:.6px #131416}
