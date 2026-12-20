@@ -614,4 +614,16 @@
         return API.createBooking({ serviceId: q.serviceId, chatId: q.chatId, date: hoy(), slot: `Ahora · llega en ~${q.eta || 20} min`, hours: 1, desc: n.description, total: q.amount, dist: n.district }); }
     }); }
   // ==== /v29 ====
+  // ==== v31: direcciones guardadas ====
+  Object.assign(API, {
+    async misDirecciones() { const u = await me(); if (!u) return [];
+      const rows = ok(await sb.from('direcciones').select('*').order('predeterminada', { ascending: false }).order('usos', { ascending: false }).order('usada_at', { ascending: false, nullsFirst: false }));
+      return rows.map(r => ({ id: r.id, etiqueta: r.etiqueta, ref: r.referencia || '', dist: r.distrito, lat: r.lat, lng: r.lng, pred: r.predeterminada, usos: r.usos })); },
+    async guardarDireccion(x) { const fila = { etiqueta: x.etiqueta, referencia: x.ref || null, distrito: x.dist || null, lat: x.lat ?? null, lng: x.lng ?? null, predeterminada: !!x.pred };
+      if (x.id) { ok(await sb.from('direcciones').update(fila).eq('id', x.id)); return x.id; }
+      return ok(await sb.from('direcciones').insert(fila).select('id').single()).id; },
+    async borrarDireccion(id) { ok(await sb.from('direcciones').delete().eq('id', id)); },
+    async usarDireccion(id) { ok(await sb.rpc('usar_direccion', { p_id: id })); }
+  });
+  // ==== /v31 ====
 })();

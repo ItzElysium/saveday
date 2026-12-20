@@ -2959,3 +2959,57 @@ begin
 end $$;
 drop trigger if exists t_urgencia_verificados on public.messages;
 create trigger t_urgencia_verificados before insert on public.messages for each row execute function public.urgencia_solo_verificados();
+
+-- ==== v31: direcciones guardadas (Casa, Trabajo…) ====
+-- Dato personal (Ley 29733): solo las ve su dueño. A la persona elegida le llega la ubicación de la solicitud, no esta tabla.
+create table if not exists public.direcciones (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  etiqueta text not null check (char_length(trim(etiqueta)) between 1 and 30),
+  referencia text check (char_length(referencia) <= 140),
+  distrito text,
+  lat double precision check (lat between -90 and 90),
+  lng double precision check (lng between -180 and 180),
+  predeterminada boolean not null default false,
+  usos integer not null default 0,
+  usada_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (lat is not null or distrito is not null)
+);
+create index if not exists direcciones_user on public.direcciones(user_id);
+create unique index if not exists direcciones_una_pred on public.direcciones(user_id) where predeterminada;
+alter table public.direcciones enable row level security;
+drop policy if exists "direcciones: solo dueño" on public.direcciones;
+create policy "direcciones: solo dueño" on public.direcciones for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create or replace function public.direccion_antes() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    new.user_id := auth.uid(); new.usos := 0; new.usada_at := null;
+    if (select count(*) from direcciones where user_id = new.user_id) >= 5 then raise exception 'Puedes guardar hasta 5 direcciones'; end if;
+    if not exists (select 1 from direcciones where user_id = new.user_id) then new.predeterminada := true; end if;
+  else
+    new.user_id := old.user_id;
+  end if;
+  new.etiqueta := trim(new.etiqueta);
+  new.referencia := nullif(trim(ocultar_en_direccion(coalesce(new.referencia, ''))), '');
+  if new.predeterminada then update direcciones set predeterminada = false where user_id = new.user_id and id <> new.id and predeterminada; end if;
+  return new;
+end $$;
+drop trigger if exists t_direccion_antes on public.direcciones;
+create trigger t_direccion_antes before insert or update on public.direcciones for each row execute function public.direccion_antes();
+
+-- Si se borra la predeterminada, pasa a la más usada
+create or replace function public.direccion_borrada() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if old.predeterminada then
+    update direcciones set predeterminada = true where id = (select id from direcciones where user_id = old.user_id order by usos desc, usada_at desc nulls last limit 1);
+  end if; return old;
+end $$;
+drop trigger if exists t_direccion_borrada on public.direcciones;
+create trigger t_direccion_borrada after delete on public.direcciones for each row execute function public.direccion_borrada();
+
+create or replace function public.usar_direccion(p_id uuid) returns void language sql security invoker set search_path = public as $$
+  update direcciones set usos = usos + 1, usada_at = now() where id = p_id and user_id = auth.uid();
+$$;
+grant execute on function public.usar_direccion(uuid) to authenticated;

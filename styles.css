@@ -1376,3 +1376,13 @@ button.wz-add{font:inherit;color:inherit;cursor:pointer}
 .btn.ua-no{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);min-height:48px}
 @media (prefers-reduced-motion: reduce){.urg-cta,.urg-radar .onda,.urg-mas i{animation:none}}
 /* ==== /v29 ==== */
+
+/* ==== v31: direcciones guardadas ==== */
+.dir-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.urg-fila.dirs{align-items:flex-start}
+.dir-acc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px}
+.segitem.dir{flex-wrap:wrap}
+.segitem.dir .dir-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.segitem.dir .pill{white-space:nowrap}
+.segitem.dir .dir-acc{width:100%;justify-content:flex-start;padding-left:34px}

@@ -111,7 +111,7 @@ window.SAVEDAY_CONFIG = {
       { id: 'luz',     t: 'Sin luz o corto', cat: 'construccion', sub: 'Electricista', ic: 'bolt', claves: 'luz|corto|electr|enchuf|tablero|cable|chispa|apagon|foco|breaker|salta la llave|termomagnet|quema' },
       { id: 'llave',   t: 'Me quedé afuera', cat: 'cerrajeria',   sub: 'Apertura de cerraduras con autorización', ic: 'key', claves: 'afuera|encerr|chapa|cerradur|candado|puerta|perdi la llave|llaves adentro|no abre' }
     ],
-    DISTRITOS: ['Miraflores', 'San Isidro', 'Santiago de Surco', 'Surco', 'San Borja', 'Barranco', 'Surquillo', 'Lince', 'Jesús María', 'Magdalena del Mar', 'Magdalena', 'Pueblo Libre', 'San Miguel', 'La Molina'],
+    DISTRITOS: [],   // vacío = toda Lima y el Callao; pon una lista para limitarlo a distritos piloto
     RADIO_KM: 8, RADIO_MAX_KM: 15,   // a quién avisamos primero, y hasta dónde ampliamos
     RECARGO: 0.20,                   // recargo sugerido por urgencia
     ESPERA_MIN: 5,                   // si nadie responde en este tiempo, ofrecemos ampliar o convertir

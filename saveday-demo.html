@@ -1382,6 +1382,16 @@ button.wz-add{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.urg-cta,.urg-radar .onda,.urg-mas i{animation:none}}
 /* ==== /v29 ==== */
 
+/* ==== v31: direcciones guardadas ==== */
+.dir-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.urg-fila.dirs{align-items:flex-start}
+.dir-acc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px}
+.segitem.dir{flex-wrap:wrap}
+.segitem.dir .dir-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.segitem.dir .pill{white-space:nowrap}
+.segitem.dir .dir-acc{width:100%;justify-content:flex-start;padding-left:34px}
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -1511,7 +1521,7 @@ window.SAVEDAY_CONFIG = {
       { id: 'luz',     t: 'Sin luz o corto', cat: 'construccion', sub: 'Electricista', ic: 'bolt', claves: 'luz|corto|electr|enchuf|tablero|cable|chispa|apagon|foco|breaker|salta la llave|termomagnet|quema' },
       { id: 'llave',   t: 'Me quedé afuera', cat: 'cerrajeria',   sub: 'Apertura de cerraduras con autorización', ic: 'key', claves: 'afuera|encerr|chapa|cerradur|candado|puerta|perdi la llave|llaves adentro|no abre' }
     ],
-    DISTRITOS: ['Miraflores', 'San Isidro', 'Santiago de Surco', 'Surco', 'San Borja', 'Barranco', 'Surquillo', 'Lince', 'Jesús María', 'Magdalena del Mar', 'Magdalena', 'Pueblo Libre', 'San Miguel', 'La Molina'],
+    DISTRITOS: [],   // vacío = toda Lima y el Callao; pon una lista para limitarlo a distritos piloto
     RADIO_KM: 8, RADIO_MAX_KM: 15,   // a quién avisamos primero, y hasta dónde ampliamos
     RECARGO: 0.20,                   // recargo sugerido por urgencia
     ESPERA_MIN: 5,                   // si nadie responde en este tiempo, ofrecemos ampliar o convertir
@@ -2500,7 +2510,7 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
         pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: (ahora ? `Urgencia: llego en ${[15, 25, 35][k]} min. ` : '') + [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
         nd.quotes = (nd.quotes || 0) + 1;
         notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id, needId: nd.id });
-        save(); }, /^Ahora/.test(n.when || '') ? 6000 + k * 3500 : 2500 + k * 2200));
+        save(); }, /^Ahora/.test(n.when || '') ? 12000 + k * 5000 : 2500 + k * 2200));
       return nd.id; },
     async myNeeds() { const u = need();
       return DB.needs.filter(n => n.clientId === u.id).map(n => ({ ...n, quotes: DB.chats.filter(c => c.needId === n.id && c.msgs.some(m => m.kind === 'quote')).length,
@@ -3150,6 +3160,22 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
         DB.needs.unshift(nd); save(); return nd.id; }
     }); }
   // ==== /v29 demo ====
+  // ==== v31 demo: direcciones guardadas ====
+  { const mias = () => { const u = need(); return ((DB.direcciones ||= {})[u.id] ||= []); };
+    const orden = L => [...L].sort((a, b) => (b.pred - a.pred) || (b.usos - a.usos) || ((b.usadaTs || 0) - (a.usadaTs || 0)));
+    Object.assign(window.API, {
+      async misDirecciones() { if (!me()) return []; return orden(mias()).map(x => ({ ...x })); },
+      async guardarDireccion(x) { const L = mias(); const et = String(x.etiqueta || '').trim().slice(0, 30);
+        if (!et) throw new Error('Ponle un nombre, por ejemplo Casa'); if (x.lat == null && !x.dist) throw new Error('Marca la ubicación o elige el distrito');
+        let r = x.id && L.find(y => y.id === x.id);
+        if (!r) { if (L.length >= 5) throw new Error('Puedes guardar hasta 5 direcciones'); r = { id: uid(), usos: 0, usadaTs: 0 }; L.push(r); }
+        Object.assign(r, { etiqueta: et, ref: String(x.ref || '').trim().slice(0, 140), dist: x.dist || null, lat: x.lat ?? null, lng: x.lng ?? null, pred: !!x.pred || L.length === 1 });
+        if (r.pred) L.forEach(y => { if (y !== r) y.pred = false; }); else if (!L.some(y => y.pred)) orden(L)[0].pred = true;
+        save(); return r.id; },
+      async borrarDireccion(id) { const L = mias(); const i = L.findIndex(y => y.id === id); if (i < 0) return; const era = L[i].pred; L.splice(i, 1); if (era && L.length) orden(L)[0].pred = true; save(); },
+      async usarDireccion(id) { const r = mias().find(y => y.id === id); if (r) { r.usos++; r.usadaTs = Date.now(); save(); } }
+    }); }
+  // ==== /v31 demo ====
 })();
 
 // SaveDay · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.SAVEDAY_CONFIG.
@@ -3297,7 +3323,7 @@ const bdg = ([i, t]) => `<span class="bdg">${I(i)}${esc(t)}</span>`;
 const score = s => (s.penalizado ? -400 : 0) + (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10;
 
 // ---------------- Navegación ----------------
-async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); renderNav(); }
+async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); S.dirs = S.user && API.misDirecciones ? await API.misDirecciones().catch(() => []) : []; renderNav(); }
 function renderNav(){
   const u = S.user;
   $('#tabs').innerHTML = [
@@ -3804,12 +3830,12 @@ function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') 
 const TEMAS = [['oscuro','Oscuro'],['claro','Claro'],['sistema','Como mi celular']];
 function temaPicker(){ const cur = temaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Modo de pantalla</span><div class="palpick">${TEMAS.map(([id,n])=>`<button type="button" data-tema="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')}</div></div>`; }
 function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
-function accountFoot(){ return '<div id="seguridad"></div><div id="cuentaExtra"></div>' + palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
+function accountFoot(){ return '<div id="misdirs"></div><div id="seguridad"></div><div id="cuentaExtra"></div>' + palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
 function bindFoot(){
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-pal]').forEach(b => b.onclick = () => { aplicarPaleta(b.dataset.pal); $$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Paleta ' + b.textContent.trim()); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
-  pintarCuentaExtra(); pintarSeguridad().then(pintarSeguridadExtra);
+  pintarCuentaExtra(); pintarDirecciones(); pintarSeguridad().then(pintarSeguridadExtra);
   const r = $('#rst'); if (r) r.onclick = run(async () => { await API.reset(); S.seen.clear(); await refreshUser(); go('inicio'); toast('Datos demo reiniciados'); });
 }
 
@@ -4612,6 +4638,7 @@ function publicarNecesidad(pre = {}){
   const d = { cat: pre.cat || null, sub: pre.sub || null, desc: pre.desc || '', fotos: [], audio: null, when: pre.urgente ? 'hoy' : 'semana', date: '', slot: 'Cualquier hora', hora: null, addr: '', budgetAmt: '',
     dist: S.locDist || distGuardado() || (S.user && S.user.dist) || (S.dist && !S.dist.startsWith('@') ? S.dist : 'Miraflores'), budget: 'A convenir',
     lat: S.loc && S.locReal ? S.loc[0] : null, lng: S.loc && S.locReal ? S.loc[1] : null, origen: S.locDist ? 'gps' : distGuardado() ? 'guardado' : 'perfil' };
+  { const p0 = (S.dirs || [])[0]; if (p0 && !pre.dist) { usarDir(d, p0); d.origen = 'pin'; } }
   let paso = d.cat && d.sub ? 2 : 1;
   const WHEN = [['hoy','Hoy, es urgente'],['manana','Mañana'],['semana','Esta semana'],['fecha','Elegir fecha'],['flexible','Cuando puedan']];
   const GRUPOS = [['Madrugada',[0,1,2,3,4,5]],['Mañana',[6,7,8,9,10,11]],['Tarde',[12,13,14,15,16,17]],['Noche',[18,19,20,21,22,23]]];
@@ -4642,11 +4669,12 @@ function publicarNecesidad(pre = {}){
         <button class="chip" data-wh="" aria-pressed="${d.hora==null && !d.horaExacta}">Cualquier hora</button></div>
       <div class="dispo" id="ndispo"></div>
       <span class="lbl">¿Dónde? <span class="note">(tu ubicación exacta)</span></span>
+      ${(S.dirs || []).length ? `<div class="chips wrap dir-chips" role="group" aria-label="Tus direcciones">${S.dirs.map(x => `<button class="chip" data-wdir="${x.id}" aria-pressed="${dirActiva(d) === x}">${I(icoDir(x))}${esc(x.etiqueta)}</button>`).join('')}</div>` : ''}
       <div class="ubi ${['gps','pin','busqueda'].includes(d.origen)?'ok':''}" id="nubi">${I('pin')}${ubiTxt(d)}<button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
       ${d.errUbi && !['gps','pin'].includes(d.origen) ? `<p class="note">${esc(d.errUbi)}</p>` : ''}
       <form class="mbusca" id="nbus" role="search"><input id="nbq" autocomplete="off" placeholder="¿Es en otro lugar? Busca calle, número o lugar" aria-label="Buscar otra dirección"><button class="btn sm line" aria-label="Buscar">${I('search')}</button></form><div class="mres" id="nbres"></div>
       <div class="wz-mapa" id="nmapa"></div><p class="note" id="nmapan">Toca el mapa o arrastra el pin hasta tu puerta.</p>
-      <div class="field"><label for="nad">Dirección o referencia <span class="note">(opcional)</span></label><input id="nad" maxlength="140" autocomplete="street-address" placeholder="Ej.: Jr. Las Flores 245, dpto. 302, puerta verde" value="${esc(d.addr)}"></div>
+      <div class="field"><label for="nad">Dirección o referencia <span class="note">(opcional)</span></label><input id="nad" maxlength="140" autocomplete="street-address" placeholder="Ej.: Jr. Las Flores 245, dpto. 302, puerta verde" value="${esc(d.addr)}">${!dirActiva(d) && d.lat != null && (S.dirs || []).length < 5 ? `<button type="button" class="link" id="nguarda" style="margin-top:6px">${I('plus')} Guardar esta dirección</button>` : ''}</div>
       <span class="lbl">Presupuesto <span class="note">(opcional)</span></span>
       <div class="presu"><span>S/</span><input id="nbu" type="number" min="1" step="1" inputmode="numeric" placeholder="Escribe un monto" value="${esc(d.budgetAmt)}" aria-label="Presupuesto en soles"></div>
       <div class="chips wrap">${[50,100,200,500].map(v=>`<button class="chip" data-wbv="${v}" aria-pressed="${+d.budgetAmt===v}">S/ ${v}</button>`).join('')}<button class="chip" data-wbv="" aria-pressed="${!d.budgetAmt}">A convenir</button></div>
@@ -4668,6 +4696,8 @@ function publicarNecesidad(pre = {}){
     $$('[data-wbv]').forEach(b => b.onclick = () => { d.budgetAmt = b.dataset.wbv; const i = $('#nbu'); if (i) i.value = d.budgetAmt; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     { const i = $('#nbu'); if (i) i.oninput = () => { d.budgetAmt = i.value; $$('[data-wbv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.wbv === i.value || (!i.value && x.dataset.wbv === ''))); }; }
     if (paso === 3) { pintarDispo(d); mapaPedido(d);
+      $$('[data-wdir]').forEach(b => b.onclick = () => { guardar(); const x = S.dirs.find(y => y.id === b.dataset.wdir); if (x) { usarDir(d, x); d.origen = 'pin'; dibujar(); } });
+      { const g = $('#nguarda'); if (g) g.onclick = () => { guardar(); editarDireccion({ dist: d.dist, lat: d.lat, lng: d.lng, ref: d.addr }, async id => { S.dirs = await API.misDirecciones(); const x = S.dirs.find(y => y.id === id); if (x) { usarDir(d, x); d.origen = 'pin'; } dibujar(); }); }; }
       $('#nbus').onsubmit = run(async e => { e.preventDefault(); const q = $('#nbq').value.trim(); if (q.length < 3) return toast('Escribe una dirección o un lugar'); const box = $('#nbres'); box.innerHTML = '<span class="note">Buscando…</span>';
         let L = []; try { L = await buscarDireccion(q + (/lima|callao|per[uú]/i.test(q) ? '' : ', Perú')); } catch (err) { box.innerHTML = `<span class="note">${esc(err.message)}</span>`; return; }
         box.innerHTML = L.length ? L.map((r, i) => `<button type="button" class="mopt" data-mr="${i}">${I('pin')}<span>${esc(r.nombre)}</span></button>`).join('') : '<span class="note">No encontramos esa dirección. Prueba con la calle y el distrito, o mueve el pin.</span>';
@@ -4687,13 +4717,13 @@ function publicarNecesidad(pre = {}){
       const fechaN = d.when === 'hoy' ? diaISO(0) : d.when === 'manana' ? diaISO(1) : d.date || null;
       const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: amt ? 'S/ ' + amt : 'A convenir', budgetAmt: amt || null, when: cuando, date: fechaN, slot: d.slot, hora: d.hora, horaExacta: d.horaExacta || null,
         urgent: d.when === 'hoy', whenKey: d.when, dist: (distGuardado(d.dist), d.dist), lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
-      close(); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
+      close(); trasPublicar(d); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
     });
   };
   const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di && di.value !== d.dist) { d.dist = di.value; d.origen = 'manual'; d.lat = d.lng = null; } const fe = $('#nfe'); if (fe) d.date = fe.dataset.iso || '';
     const ad = $('#nad'); if (ad) d.addr = ad.value; const bu = $('#nbu'); if (bu) d.budgetAmt = bu.value; };
   // Ubicación automática: se pide al abrir y llena el distrito más cercano
-  const ubicar = (forzar) => { if (!navigator.geolocation || (d.origen === 'manual' && !forzar)) return; const antes = d.origen; d.origen = 'buscando'; if (paso === 3) { guardar(); d.origen = 'buscando'; dibujar(); }
+  const ubicar = (forzar) => { if (!navigator.geolocation || ((d.origen === 'manual' || dirActiva(d)) && !forzar)) return; const antes = d.origen; d.origen = 'buscando'; if (paso === 3) { guardar(); d.origen = 'buscando'; dibujar(); }
     navigator.geolocation.getCurrentPosition(p => { const k = distritoCercano(p.coords.latitude, p.coords.longitude);
       S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true;
       if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; d.origen = 'gps'; S.locDist = k; distGuardado(k); } else d.origen = antes === 'buscando' ? 'perfil' : antes;
@@ -4718,7 +4748,7 @@ function puedeA(s, h, iso){
   const enHora = a == null || b == null || b <= a ? true : h >= a && h + 1 <= b + 0.01;
   const dia = !iso || !Array.isArray(s.days) || !s.days.length || s.days.includes(new Date(iso + 'T12:00').getDay());
   return enHora && dia; }
-function ubiTxt(d){ const t = d.origen === 'gps' ? 'Ubicación exacta con tu GPS' : d.origen === 'pin' ? 'Marcaste el punto en el mapa' : d.origen === 'busqueda' ? 'Dirección buscada · ajusta el pin si hace falta' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito · marca tu punto en el mapa' : d.origen === 'manual' ? 'Elegido por ti · marca tu punto en el mapa' : 'Usa tu ubicación o marca el punto en el mapa';
+function ubiTxt(d){ const dv = dirActiva(d); const t = dv ? `Tu dirección guardada: ${esc(dv.etiqueta)}` : d.origen === 'gps' ? 'Ubicación exacta con tu GPS' : d.origen === 'pin' ? 'Marcaste el punto en el mapa' : d.origen === 'busqueda' ? 'Dirección buscada · ajusta el pin si hace falta' : d.origen === 'buscando' ? 'Buscando tu ubicación…' : d.origen === 'guardado' ? 'Tu último distrito · marca tu punto en el mapa' : d.origen === 'manual' ? 'Elegido por ti · marca tu punto en el mapa' : 'Usa tu ubicación o marca el punto en el mapa';
   return `<div class="ubi-tx"><b>${esc(d.dist)}</b><span>${t}</span></div>`; }
 async function pintarDispo(d){
   const box = $('#ndispo'); if (!box || !d.cat) return;
@@ -6012,6 +6042,8 @@ const UCF = () => window.SAVEDAY_CONFIG.URGENTE || { TIPOS: [], DISTRITOS: [] };
 const sinTilde = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function detectarUrgencia(txt){ const t = sinTilde(txt); let mejor = null, max = 0;
   for (const u of UCF().TIPOS) { const n = (t.match(new RegExp(u.claves, 'g')) || []).length; if (n > max) { max = n; mejor = u; } } return mejor; }
+const zonaUrg = () => { const L = UCF().DISTRITOS || []; return L.length ? L.filter(x => x !== 'Surco' && x !== 'Magdalena') : [...Object.keys(LIMA_D), ...Object.keys(CALLAO_D)].sort((a, b) => a.localeCompare(b, 'es')); };
+const enZonaUrg = dist => { const L = UCF().DISTRITOS || []; return L.length ? L.includes(dist) : (dist in LIMA_D || dist in CALLAO_D || dist === 'Surco' || dist === 'Magdalena'); };
 const esUrgAhora = n => !!n && n.urgent && /^Ahora/.test(n.when || '');
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function enLineaUrg(){ const cats = new Set(UCF().TIPOS.map(t => t.cat)); return (S.services || []).filter(s => s.active && s.online && cats.has(s.cat) && (!S.user || s.providerId !== S.user.id)).length; }
@@ -6024,9 +6056,11 @@ VIEWS.urgente = async function(){
   if (!S.user) { toast('Inicia sesión para pedir ayuda urgente'); S.after = () => go('urgente'); return go('cuenta'); }
   if (!(S.services || []).length) S.services = await API.listServices();
   const C = UCF(); const d = S.urg ||= { txt: '', tipo: null, manual: false, fotos: [], audio: null, dist: null, lat: null, lng: null };
-  if (!d.dist) { const g = S.locDist || distGuardado(); d.dist = C.DISTRITOS.includes(g) ? g : (g || 'Miraflores'); }
-  const piloto = C.DISTRITOS.includes(d.dist);
+  S.dirs = await API.misDirecciones().catch(() => []);
+  if (!d.dist && !d.otra) { const p0 = S.dirs[0]; if (p0) usarDir(d, p0); else d.dist = S.locDist || distGuardado() || 'Miraflores'; }
+  if (!d.dist) d.dist = S.locDist || distGuardado() || 'Miraflores';
   const dibujar = () => {
+    const piloto = enZonaUrg(d.dist === 'Surco' ? 'Santiago de Surco' : d.dist);
     const t = d.tipo; const cnt = t ? (S.services || []).filter(s => s.active && s.online && s.cat === t.cat && s.providerId !== S.user.id).length : 0;
     $('#app').innerHTML = `<div class="page urgp">
       <div class="urg-top"><button class="iconbtn" id="ubk" aria-label="Volver">${I('back')}</button><span class="urg-tag">${I('bolt')} Urgente</span></div>
@@ -6041,7 +6075,10 @@ VIEWS.urgente = async function(){
       </div>
       <div class="urg-tipos" role="group" aria-label="Tipo de urgencia">${C.TIPOS.map(x => `<button class="urg-tipo" data-ut="${x.id}" aria-pressed="${t && t.id === x.id}">${I(x.ic)}<b>${esc(x.t)}</b></button>`).join('')}</div>
       <div class="urg-lista">
-        <div class="urg-fila">${I('pin')}<span class="urg-ft"><label for="udi"><b>¿Dónde?</b></label><select id="udi">${[...new Set([...(piloto ? [] : [d.dist]), ...C.DISTRITOS.filter(x => x !== 'Surco' && x !== 'Magdalena')])].map(x => `<option ${x === d.dist ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></span><button class="link" id="ugps">Usar mi ubicación</button></div>
+        ${S.dirs.length ? `<div class="urg-fila dirs">${I('pin')}<div class="dir-chips" role="group" aria-label="¿Dónde?">${S.dirs.map(x => `<button class="chip" data-udir="${x.id}" aria-pressed="${d.dirId === x.id}">${I(icoDir(x))}${esc(x.etiqueta)}</button>`).join('')}<button class="chip" data-udir="" aria-pressed="${!d.dirId}">Otra</button></div></div>` : ''}
+        ${d.dirId ? `<div class="urg-fila"><span style="width:22px"></span><span class="urg-ft"><b>${esc(d.dist)}</b><span class="note">${esc(d.addr || 'Dirección guardada')}</span></span></div>`
+          : `<div class="urg-fila">${S.dirs.length ? '<span style="width:22px"></span>' : I('pin')}<span class="urg-ft"><label for="udi"><b>¿Dónde?</b></label><select id="udi">${[...new Set([...(piloto ? [] : [d.dist]), ...zonaUrg()])].map(x => `<option ${x === d.dist ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></span><button class="link" id="ugps">Usar mi ubicación</button></div>
+             ${S.dirs.length < 5 ? `<div class="urg-fila"><span style="width:22px"></span><button class="link" id="uguarda">${I('plus')} Guardar esta dirección</button></div>` : ''}`}
         <div class="urg-fila">${I('clock')}<span class="urg-ft"><b>Ahora mismo</b><span class="note">Llegada estimada en 15 a 40 min</span></span></div>
       </div>
       ${piloto ? '' : `<div class="urg-aviso warn">${I('pin')}<span>Las urgencias aún no llegan a <b>${esc(d.dist)}</b>. Estamos empezando por algunos distritos de Lima. Puedes publicar una solicitud normal marcada como urgente.</span></div>`}
@@ -6054,23 +6091,25 @@ VIEWS.urgente = async function(){
     $$('[data-ut]').forEach(b => b.onclick = () => { d.tipo = C.TIPOS.find(x => x.id === b.dataset.ut); d.manual = true; dibujar(); });
     $('#umic').onclick = () => grabarNota(a => { d.audio = a; dibujar(); });
     $('#ufo').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 4e6) return toast('La foto pesa más de 4 MB'); if (d.fotos.length >= 3) return toast('Máximo 3 fotos'); d.fotos.push(await readFile(f)); dibujar(); };
-    $('#udi').onchange = e => { d.dist = e.target.value; d.lat = d.lng = null; dibujar(); };
-    $('#ugps').onclick = () => { if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
+    $$('[data-udir]').forEach(b => b.onclick = () => { const x = S.dirs.find(y => y.id === b.dataset.udir); if (x) { d.otra = false; usarDir(d, x); } else { d.otra = true; d.dirId = null; d.addr = ''; } dibujar(); });
+    { const ug = $('#uguarda'); if (ug) ug.onclick = () => editarDireccion({ dist: d.dist, lat: d.lat, lng: d.lng, ref: '' }, async id => { S.dirs = await API.misDirecciones(); const x = S.dirs.find(y => y.id === id); if (x) usarDir(d, x); dibujar(); }); }
+    { const ud = $('#udi'); if (ud) ud.onchange = e => { d.dist = e.target.value; d.lat = d.lng = null; dibujar(); }; }
+    if ($('#ugps')) $('#ugps').onclick = () => { if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
       navigator.geolocation.getCurrentPosition(p => { const k = distritoCercano(p.coords.latitude, p.coords.longitude); S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true;
-        if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { timeout: 8000 }); };
+        if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); const cerca = dirCercana(d.lat, d.lng); if (cerca) { usarDir(d, cerca); toast(`Estás en ${cerca.etiqueta}`); } else toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { timeout: 8000 }); };
     const listo = () => { if ((d.txt || '').trim().length < 6 && !d.audio) { toast('Cuéntanos en una frase qué pasó'); $('#utx').focus(); return false; }
       if (!d.tipo) { toast('Elige qué tipo de urgencia es'); return false; } return true; };
     const un = $('#unorm'); if (un) un.onclick = run(async () => { if (!listo()) return; un.disabled = true;
       // Fuera de la zona piloto: se publica directo como solicitud urgente con lo que ya contó (sin repetir el asistente)
       try { const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
         const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc: protegerTexto((d.txt || '').trim() || 'Nota de voz').texto, budget: 'A convenir', budgetAmt: null, when: 'Hoy, es urgente', whenKey: 'hoy', date: hoyIso, slot: 'Cualquier hora', hora: null,
-          urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
-        S.urg = null; toast('¡Publicada! Te avisamos cuando lleguen cotizaciones.'); S.cotSeg = 'pedi'; S.solAbierta = id; go('cotizaciones'); } catch (e) { un.disabled = false; throw e; } });
+          urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
+        trasPublicar(d); S.urg = null; toast('¡Publicada! Te avisamos cuando lleguen cotizaciones.'); S.cotSeg = 'pedi'; S.solAbierta = id; go('cotizaciones'); } catch (e) { un.disabled = false; throw e; } });
     const bg = $('#ugo'); if (bg) bg.onclick = run(async () => { if (!listo()) return; bg.disabled = true;
       try { const desc = protegerTexto((d.txt || '').trim() || 'Nota de voz').texto; const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
         const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc, budget: 'Urgente · a convenir', budgetAmt: null, when: 'Ahora (urgente)', whenKey: 'ahora', date: hoyIso, slot: 'Ahora', hora: null,
-          urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
-        S.urg = null; S.urgId = id; go('urgbusca'); } catch (e) { bg.disabled = false; throw e; } });
+          urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
+        trasPublicar(d); S.urg = null; S.urgId = id; go('urgbusca'); } catch (e) { bg.disabled = false; throw e; } });
   };
   dibujar();
 };
@@ -6175,6 +6214,60 @@ function alertaUrgente(n, s){
 }
 setInterval(revisarUrgencias, 8000); setTimeout(revisarUrgencias, 2500);
 // ==== /v29 ====
+
+// ==== v31: Direcciones guardadas ====
+const icoDir = x => /casa|hogar|depa/i.test(x.etiqueta) ? 'home' : /trabajo|oficina/i.test(x.etiqueta) ? 'bag' : /pap|mam|famil/i.test(x.etiqueta) ? 'heart' : 'pin';
+function usarDir(d, x){ d.dirId = x.id; d.dist = x.dist || d.dist; d.lat = x.lat ?? null; d.lng = x.lng ?? null; d.addr = x.ref || ''; }
+// La dirección guardada sigue activa mientras no se mueva el punto
+function dirActiva(d){ const x = d.dirId && (S.dirs || []).find(y => y.id === d.dirId); if (!x) return null;
+  return (x.lat == null ? d.lat == null : d.lat != null && Math.abs(d.lat - x.lat) < 2e-4 && Math.abs(d.lng - x.lng) < 2e-4) ? x : null; }
+function dirCercana(lat, lng){ return (S.dirs || []).find(x => x.lat != null && kmEntre([lat, lng], [x.lat, x.lng]) < 0.2) || null; }
+// Después de publicar: suma un uso, o si la misma ubicación sin guardar ya se usó 2 veces, ofrece guardarla
+function trasPublicar(d){
+  const x = dirActiva(d); if (x) { API.usarDireccion(x.id).then(() => API.misDirecciones()).then(L => { S.dirs = L; }).catch(() => {}); return; }
+  if (d.lat == null || (S.dirs || []).length >= 5) return;
+  let M = {}; try { M = JSON.parse(localStorage.getItem('saveday.ubis') || '{}'); } catch (e) {}
+  const k = d.lat.toFixed(3) + ',' + d.lng.toFixed(3); M[k] = (M[k] || 0) + 1; try { localStorage.setItem('saveday.ubis', JSON.stringify(M)); } catch (e) {}
+  if (M[k] === 2) setTimeout(() => editarDireccion({ dist: d.dist, lat: d.lat, lng: d.lng, ref: d.addr, sugerida: true }, async () => { S.dirs = await API.misDirecciones(); }), 1200);
+}
+function editarDireccion(x = {}, despues){
+  const nuevo = !x.id; const yaCasa = (S.dirs || []).some(y => /casa/i.test(y.etiqueta) && y.id !== x.id);
+  const v = { etiqueta: x.etiqueta || (nuevo ? (yaCasa ? 'Trabajo' : 'Casa') : ''), ref: x.ref || '', dist: x.dist || S.locDist || distGuardado() || 'Miraflores', lat: x.lat ?? null, lng: x.lng ?? null, pred: !!x.pred };
+  const pinta = () => { openModal(`<div class="pad"><h2>${x.sugerida ? '¿Guardamos esta dirección?' : nuevo ? 'Nueva dirección' : 'Editar dirección'}</h2>
+    ${x.sugerida ? '<p class="note">La usaste 2 veces. Guárdala y la próxima vez queda lista con un toque.</p>' : ''}
+    <span class="lbl">Nombre</span><div class="chips wrap">${['Casa', 'Trabajo', 'Casa de mis papás'].map(e => `<button class="chip" data-det="${e}" aria-pressed="${v.etiqueta === e}">${I(icoDir({ etiqueta: e }))}${e}</button>`).join('')}</div>
+    <div class="field"><label for="deti">O escribe uno</label><input id="deti" maxlength="30" value="${esc(v.etiqueta)}"></div>
+    <div class="field"><label for="dref">Dirección y referencia</label><input id="dref" maxlength="140" autocomplete="street-address" placeholder="Ej.: Jr. Las Flores 245, dpto. 302, puerta verde" value="${esc(v.ref)}"></div>
+    <div class="field"><label for="ddis">Distrito</label><select id="ddis">${distOptions(v.dist, false)}</select></div>
+    <div class="ubi ${v.lat != null ? 'ok' : ''}">${I('pin')}<div class="ubi-tx"><b>${v.lat != null ? 'Punto exacto guardado' : 'Sin punto exacto'}</b><span>${v.lat != null ? 'Se usará para calcular distancias y llegar a tu puerta' : 'Si estás ahí ahora, usa tu ubicación'}</span></div><button class="btn sm line" id="dgps">${I('pin')} Usar mi ubicación</button></div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="dpred" ${v.pred ? 'checked' : ''}> Usarla por defecto</label>
+    <p class="note">${I('shield')} Solo tú ves tus direcciones. La persona que elijas recibe la ubicación de ese pedido, nada más.</p>
+    <div class="wz-foot"><button class="btn line" id="dno">${x.sugerida ? 'Ahora no' : 'Cancelar'}</button><button class="btn aji" id="dsi">Guardar</button></div></div>`);
+    const lee = () => { v.etiqueta = $('#deti').value; v.ref = $('#dref').value; v.dist = $('#ddis').value; v.pred = $('#dpred').checked; };
+    $$('[data-det]').forEach(b => b.onclick = () => { lee(); v.etiqueta = b.dataset.det; pinta(); });
+    $('#ddis').onchange = () => { lee(); v.lat = v.lng = null; pinta(); };
+    $('#dgps').onclick = () => { lee(); if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
+      navigator.geolocation.getCurrentPosition(p => { v.lat = +p.coords.latitude.toFixed(6); v.lng = +p.coords.longitude.toFixed(6); const k = distritoCercano(v.lat, v.lng); if (k) v.dist = k; pinta(); }, () => toast('No pudimos obtener tu ubicación'), { timeout: 8000 }); };
+    $('#dno').onclick = () => close();
+    $('#dsi').onclick = run(async () => { lee(); const id = await API.guardarDireccion({ id: x.id, etiqueta: v.etiqueta, ref: protegerDireccion(v.ref), dist: v.dist, lat: v.lat, lng: v.lng, pred: v.pred });
+      close(); toast(`Guardada como ${v.etiqueta.trim()}`); despues && despues(id); }); };
+  pinta();
+}
+async function pintarDirecciones(){
+  const box = $('#misdirs'); if (!box || !S.user) return;
+  S.dirs = await API.misDirecciones().catch(() => []);
+  box.innerHTML = `<div class="section-h"><h2>${I('pin')} Mis direcciones</h2><small>${S.dirs.length} de 5</small></div>
+    ${S.dirs.length ? `<div class="seglist">${S.dirs.map(x => `<div class="segitem dir">${I(icoDir(x))}<div class="dir-tx"><b>${esc(x.etiqueta)} ${x.pred ? '<span class="pill ok">Por defecto</span>' : ''}</b><span>${esc([x.ref, x.dist].filter(Boolean).join(' · '))}${x.usos ? ` · usada ${x.usos} ${x.usos === 1 ? 'vez' : 'veces'}` : ''}</span></div>
+      <div class="dir-acc">${x.pred ? '' : `<button class="btn sm line" data-dpred="${x.id}">Por defecto</button>`}<button class="btn sm line" data-dedit="${x.id}">Editar</button><button class="iconbtn" data-dborra="${x.id}" aria-label="Borrar ${esc(x.etiqueta)}">${I('trash')}</button></div></div>`).join('')}</div>`
+      : '<p class="note">Guarda Casa, Trabajo u otras para pedir con un toque.</p>'}
+    ${S.dirs.length < 5 ? `<button class="btn line sm" id="dnueva" style="margin-top:10px">${I('plus')} Agregar dirección</button>` : ''}`;
+  const otra = () => pintarDirecciones();
+  { const n = $('#dnueva'); if (n) n.onclick = () => editarDireccion({}, otra); }
+  $$('[data-dedit]').forEach(b => b.onclick = () => editarDireccion(S.dirs.find(x => x.id === b.dataset.dedit), otra));
+  $$('[data-dpred]').forEach(b => b.onclick = run(async () => { const x = S.dirs.find(y => y.id === b.dataset.dpred); await API.guardarDireccion({ ...x, pred: true }); toast(`${x.etiqueta} queda por defecto`); otra(); }));
+  $$('[data-dborra]').forEach(b => b.onclick = run(async () => { const x = S.dirs.find(y => y.id === b.dataset.dborra); if (!(await confirmar(`Se borrará "${x.etiqueta}" de tus direcciones.`, 'Sí, borrar'))) return; await API.borrarDireccion(x.id); toast('Dirección borrada'); otra(); }));
+}
+// ==== /v31 ====
 })();
 
 </script>

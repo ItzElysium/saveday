@@ -630,7 +630,7 @@
         pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: (ahora ? `Urgencia: llego en ${[15, 25, 35][k]} min. ` : '') + [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
         nd.quotes = (nd.quotes || 0) + 1;
         notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id, needId: nd.id });
-        save(); }, /^Ahora/.test(n.when || '') ? 6000 + k * 3500 : 2500 + k * 2200));
+        save(); }, /^Ahora/.test(n.when || '') ? 12000 + k * 5000 : 2500 + k * 2200));
       return nd.id; },
     async myNeeds() { const u = need();
       return DB.needs.filter(n => n.clientId === u.id).map(n => ({ ...n, quotes: DB.chats.filter(c => c.needId === n.id && c.msgs.some(m => m.kind === 'quote')).length,
@@ -1280,4 +1280,20 @@
         DB.needs.unshift(nd); save(); return nd.id; }
     }); }
   // ==== /v29 demo ====
+  // ==== v31 demo: direcciones guardadas ====
+  { const mias = () => { const u = need(); return ((DB.direcciones ||= {})[u.id] ||= []); };
+    const orden = L => [...L].sort((a, b) => (b.pred - a.pred) || (b.usos - a.usos) || ((b.usadaTs || 0) - (a.usadaTs || 0)));
+    Object.assign(window.API, {
+      async misDirecciones() { if (!me()) return []; return orden(mias()).map(x => ({ ...x })); },
+      async guardarDireccion(x) { const L = mias(); const et = String(x.etiqueta || '').trim().slice(0, 30);
+        if (!et) throw new Error('Ponle un nombre, por ejemplo Casa'); if (x.lat == null && !x.dist) throw new Error('Marca la ubicación o elige el distrito');
+        let r = x.id && L.find(y => y.id === x.id);
+        if (!r) { if (L.length >= 5) throw new Error('Puedes guardar hasta 5 direcciones'); r = { id: uid(), usos: 0, usadaTs: 0 }; L.push(r); }
+        Object.assign(r, { etiqueta: et, ref: String(x.ref || '').trim().slice(0, 140), dist: x.dist || null, lat: x.lat ?? null, lng: x.lng ?? null, pred: !!x.pred || L.length === 1 });
+        if (r.pred) L.forEach(y => { if (y !== r) y.pred = false; }); else if (!L.some(y => y.pred)) orden(L)[0].pred = true;
+        save(); return r.id; },
+      async borrarDireccion(id) { const L = mias(); const i = L.findIndex(y => y.id === id); if (i < 0) return; const era = L[i].pred; L.splice(i, 1); if (era && L.length) orden(L)[0].pred = true; save(); },
+      async usarDireccion(id) { const r = mias().find(y => y.id === id); if (r) { r.usos++; r.usadaTs = Date.now(); save(); } }
+    }); }
+  // ==== /v31 demo ====
 })();
