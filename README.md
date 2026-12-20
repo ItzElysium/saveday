@@ -6,7 +6,7 @@
 
 - **Demo:** https://itzelysium.github.io/saveday/ (modo demo: los datos se guardan en tu navegador y los correos se ven en Perfil → Mis correos)
 - **Android:** [Releases](https://github.com/ItzElysium/saveday/releases/tag/apk)
-- **Versión:** 41 · diciembre de 2026
+- **Versión:** 42 · diciembre de 2026 (búsqueda urgente)
 
 ## Qué hace
 
@@ -55,7 +55,7 @@
 
 ## Pruebas
 
-- Prueba de punta a punta (Playwright): 101 de 101 casos correctos en la versión 41.
+- Prueba de punta a punta (Playwright): 101 casos en la versión 41; en la 42, 18 de 18 casos de la búsqueda urgente. Ejecuta `schema.sql` de nuevo en Supabase para crear `urgencia_estado` y `needs.radio_km`.
 - Reglas de la base de datos probadas en PostgreSQL 16.
 
 ## Pendiente

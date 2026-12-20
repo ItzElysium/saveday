@@ -626,11 +626,11 @@
         fotos.forEach((key, x) => pushMsg(c, u.id, 'image', x ? '' : (n.desc || ''), { key }));
         if (!fotos.length) pushMsg(c, u.id, 'text', n.desc || '');
         pushMsg(c, s.providerId, 'text', `Hola, vi tu solicitud. ${nd.urgent ? 'Puedo ir hoy mismo.' : 'Tengo disponibilidad esta semana.'}`);
-        const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * [1, 1.12, 0.92][k]);
-        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
+        const ahora = /^Ahora/.test(n.when || ''); const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * [1, 1.12, 0.92][k] * (ahora ? 1 + ((((window.SAVEDAY_CONFIG || {}).URGENTE) || {}).RECARGO || 0) : 1));
+        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: (ahora ? `Urgencia: llego en ${[15, 25, 35][k]} min. ` : '') + [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
         nd.quotes = (nd.quotes || 0) + 1;
         notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id, needId: nd.id });
-        save(); }, 2500 + k * 2200));
+        save(); }, /^Ahora/.test(n.when || '') ? 6000 + k * 3500 : 2500 + k * 2200));
       return nd.id; },
     async myNeeds() { const u = need();
       return DB.needs.filter(n => n.clientId === u.id).map(n => ({ ...n, quotes: DB.chats.filter(c => c.needId === n.id && c.msgs.some(m => m.kind === 'quote')).length,
@@ -1247,4 +1247,37 @@
   Object.assign(API, { async listServices() { return (await _ls22()).filter(x => !QUITADAS.includes(x.sub)).map(x => A_CONSTR.includes(x.sub) ? { ...x, cat: 'construccion' } : x); } });
   try { (DB.services || []).forEach(x => { if (A_CONSTR.includes(x.sub)) x.cat = 'construccion'; }); (DB.needs || []).forEach(x => { if (A_CONSTR.includes(x.sub)) x.cat = 'construccion'; }); } catch (e) {}
   // ==== /v22 demo ====
+  // ==== v29 demo: búsqueda urgente ====
+  { const U = () => (window.SAVEDAY_CONFIG || {}).URGENTE || {};
+    const km2 = (d1, d2) => { const a = GEO_DEMO[d1], b = GEO_DEMO[d2]; return a && b ? Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 108) : null; };
+    const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+    const etaDe = (q, c, n) => { const m = /llego en (\d+)/i.exec(q.detail || ''); if (m) return +m[1]; const s = DB.services.find(x => x.id === c.serviceId) || {}; const k = km2(s.dist, n.dist); return Math.max(10, Math.round(8 + (k == null ? 5 : k) * 3)); };
+    const _cn29 = API.createNeed, _nq29 = API.needQuotes, _qn29 = API.quoteNeed;
+    const mia = id => { const u = need(); const n = DB.needs.find(x => x.id === id && x.clientId === u.id); if (!n) throw new Error('No encontramos tu urgencia'); return n; };
+    Object.assign(window.API, {
+      async createNeed(n) { const id = await _cn29(n); const nd = DB.needs.find(x => x.id === id); if (nd && /^Ahora/.test(n.when || '')) { nd.radio = U().RADIO_KM || 8; save(); } return id; },
+      async needQuotes(id) { const L = await _nq29(id); const n = DB.needs.find(x => x.id === id); if (!n || !/^Ahora/.test(n.when || '')) return L;
+        return L.map(q => ({ ...q, eta: etaDe(q, DB.chats.find(c => c.id === q.chatId) || {}, n) })); },
+      async urgStatus(id) { const u = need(); const n = mia(id); const radio = n.radio || U().RADIO_KM || 8;
+        const cerca = DB.services.filter(s => s.active && s.verified !== false && s.online && s.cat === n.cat && s.providerId !== u.id && (km2(s.dist, n.dist) == null || km2(s.dist, n.dist) <= radio));
+        const quotes = await API.needQuotes(id); const seg = (Date.now() - n.ts) / 1000; const avisados = Math.max(cerca.length, quotes.length);
+        return { need: { id, status: n.status, urgent: n.urgent, when: n.when, radio, ts: n.ts, cat: n.cat, sub: n.sub, dist: n.dist, desc: n.desc, chosenChat: n.chosenChat },
+          avisados, vieron: Math.min(avisados, Math.max(quotes.length, Math.floor(seg / 2.5))), cerca: cerca.slice(0, 6).map(s => s.id), quotes }; },
+      async urgAmpliar(id) { const n = mia(id); n.radio = U().RADIO_MAX_KM || 15; save(); },
+      async urgANormal(id) { const n = mia(id); n.urgent = false; n.when = 'Esta semana'; n.whenKey = 'semana'; save(); },
+      async urgAceptar(id, q) { const n = mia(id); await API.chooseQuote(id, q.chatId, q.msgId);
+        return API.createBooking({ serviceId: q.serviceId, chatId: q.chatId, date: hoy(), slot: `Ahora · llega en ~${q.eta || 20} min`, hours: 1, desc: n.desc, total: q.amount, dist: n.dist }); },
+      async quoteNeed(id, q) { const r = await _qn29(id, q); const n = DB.needs.find(x => x.id === id); const u = me();
+        if (n && /^Ahora/.test(n.when || '') && esSeed(n.clientId)) setTimeout(() => { const bk = DB.bookings.find(b => b.providerId === u.id && b.clientId === n.clientId && b.status === 'pendiente');
+          if (bk) { bk.date = hoy(); bk.slot = `Ahora · llega en ~${q.eta || 15} min`; save(); } }, 8300);
+        return r; },
+      // Solo en el demo: simula que un cliente cercano pide una urgencia de tu rubro, para ver la alerta del técnico
+      async urgDemo() { const u = need(); const s = DB.services.find(x => x.providerId === u.id && x.active); if (!s) throw new Error('Primero publica un servicio');
+        const t = (U().TIPOS || []).find(x => x.cat === s.cat && x.sub === s.sub) || (U().TIPOS || []).find(x => x.cat === s.cat);
+        const desc = { agua: 'Se rompió el caño debajo del lavadero y sale mucha agua', desague: 'El desagüe de la cocina está atorado y rebalsa', luz: 'Se fue la luz en toda la casa y salta la llave del tablero', llave: 'Me quedé afuera de mi departamento, las llaves están adentro' }[(t || {}).id] || `Necesito ayuda urgente con ${s.sub.toLowerCase()}`;
+        const nd = { id: uid(), clientId: 'c-urg', clientInfo: { name: 'Lucía Ramos', seed: 3606, g: 'f', age: 31 }, cat: s.cat, sub: t ? t.sub : s.sub, desc, budget: 'Urgente · a convenir', when: 'Ahora (urgente)', whenKey: 'ahora', urgent: true, radio: U().RADIO_KM || 8,
+          dist: GEO_DEMO[s.dist] ? s.dist : 'Miraflores', ts: Date.now(), status: 'abierta', quotes: 0, fotoKeys: [] };
+        DB.needs.unshift(nd); save(); return nd.id; }
+    }); }
+  // ==== /v29 demo ====
 })();

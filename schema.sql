@@ -2920,3 +2920,42 @@ create trigger t_nombre_fijo before update on public.profiles for each row execu
 update public.categorias set nombre = 'Cargas' where id = 'transporte';
 update public.subcategorias set categoria_id = 'construccion' where nombre in ('Gasfitería', 'Reparaciones y mantenimiento del hogar');
 update public.subcategorias set activa = false where categoria_id = 'transporte' and nombre in ('Traslado de objetos', 'Reparto de encargos');
+
+-- ==== v29: búsqueda urgente ====
+-- Radio de búsqueda (8 km al inicio; el cliente puede ampliarlo a 15 km)
+alter table public.needs add column if not exists radio_km smallint not null default 8;
+alter table public.needs drop constraint if exists needs_radio_km_check;
+alter table public.needs add constraint needs_radio_km_check check (radio_km between 1 and 30);
+
+-- Estado de la búsqueda, solo para quien la pidió: cuántas personas verificadas y en línea del rubro fueron avisadas
+create or replace function public.urgencia_estado(p_need uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare n public.needs;
+begin
+  select * into n from public.needs where id = p_need and client_id = auth.uid();
+  if not found then raise exception 'No encontramos tu urgencia'; end if;
+  return json_build_object(
+    'avisados', (select count(distinct s.provider_id) from public.services s join public.profiles p on p.id = s.provider_id
+                 where s.category = n.category and s.is_active and p.is_verified
+                   and p.last_seen > now() - interval '10 minutes' and s.provider_id <> n.client_id),
+    'respuestas', (select count(*) from public.conversations c where c.need_id = n.id
+                   and exists (select 1 from public.messages m where m.conversation_id = c.id and m.kind = 'quote')),
+    'radio', n.radio_km);
+end $$;
+revoke all on function public.urgencia_estado(uuid) from public;
+grant execute on function public.urgencia_estado(uuid) to authenticated;
+
+-- Solo personas verificadas pueden responder una urgencia "Ahora"
+create or replace function public.urgencia_solo_verificados() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.kind = 'quote' and auth.uid() is not null
+     and exists (select 1 from public.conversations c join public.needs n on n.id = c.need_id
+                 where c.id = new.conversation_id and n.urgent and n.when_txt like 'Ahora%')
+     and not coalesce((select is_verified from public.profiles where id = auth.uid()), false) then
+    raise exception 'Solo personas verificadas pueden responder urgencias';
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_urgencia_verificados on public.messages;
+create trigger t_urgencia_verificados before insert on public.messages for each row execute function public.urgencia_solo_verificados();

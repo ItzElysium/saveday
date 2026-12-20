@@ -597,4 +597,21 @@
       return L.map(c => ({ ...c, needId: N[c.id] || null, cita: B[c.id] || null })); }
   });
   // ==== /v19 ====
+  // ==== v29: búsqueda urgente ====
+  { const _nq29 = API.needQuotes;
+    const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+    Object.assign(API, {
+      async needQuotes(id) { const L = await _nq29.call(API, id); return L.map(q => { const m = /llego en (\d+)/i.exec(q.detail || ''); return m ? { ...q, eta: +m[1] } : q; }); },
+      async urgStatus(id) {
+        const [n, st, quotes] = await Promise.all([sb.from('needs').select('id,status,urgent,when_txt,radio_km,created_at,category,subcategory,district,description,chosen_conversation').eq('id', id).single().then(ok),
+          sb.rpc('urgencia_estado', { p_need: id }).then(ok), API.needQuotes(id)]);
+        return { need: { id, status: n.status, urgent: n.urgent, when: n.when_txt, radio: n.radio_km, ts: Date.parse(n.created_at), cat: n.category, sub: n.subcategory, dist: n.district, desc: n.description, chosenChat: n.chosen_conversation },
+          avisados: Math.max(+st.avisados || 0, quotes.length), vieron: null, cerca: [], quotes }; },
+      async urgAmpliar(id) { const R = ((window.SAVEDAY_CONFIG || {}).URGENTE || {}).RADIO_MAX_KM || 15; ok(await sb.from('needs').update({ radio_km: R }).eq('id', id)); },
+      async urgANormal(id) { ok(await sb.from('needs').update({ urgent: false, when_txt: 'Esta semana', when_key: 'semana' }).eq('id', id)); },
+      async urgAceptar(id, q) { await API.chooseQuote(id, q.chatId, q.msgId);
+        const n = ok(await sb.from('needs').select('description,district').eq('id', id).single());
+        return API.createBooking({ serviceId: q.serviceId, chatId: q.chatId, date: hoy(), slot: `Ahora · llega en ~${q.eta || 20} min`, hours: 1, desc: n.description, total: q.amount, dist: n.district }); }
+    }); }
+  // ==== /v29 ====
 })();

@@ -102,5 +102,20 @@ window.SAVEDAY_CONFIG = {
     { id: 'oro',       nombre: 'SaveDay Oro',        n: 40, nota: 4.85, rapido: 0.8, req: '40 reseñas, nota 4.85+, 0 reportes, CUL vigente y revisión del equipo' }
   ],
   // Reputación del cliente: se muestra a quien ofrece el servicio
-  CLIENTE_NOTA_MIN: 3.5
+  CLIENTE_NOTA_MIN: 3.5,
+  // Búsqueda urgente (v29): solo estos tipos, en distritos piloto y con personas verificadas en línea
+  URGENTE: {
+    TIPOS: [
+      { id: 'agua',    t: 'Fuga de agua',    cat: 'construccion', sub: 'Gasfitería',   ic: 'drop', claves: 'agua|fuga|cano|tubo|tuberi|lavader|ducha|terma|gote|inund|grifo|llave de paso|water|inodoro|tanque' },
+      { id: 'desague', t: 'Desagüe atorado', cat: 'construccion', sub: 'Gasfitería',   ic: 'tool', claves: 'desag|atora|atasc|olor|rebalsa|bano|lavatorio' },
+      { id: 'luz',     t: 'Sin luz o corto', cat: 'construccion', sub: 'Electricista', ic: 'bolt', claves: 'luz|corto|electr|enchuf|tablero|cable|chispa|apagon|foco|breaker|salta la llave|termomagnet|quema' },
+      { id: 'llave',   t: 'Me quedé afuera', cat: 'cerrajeria',   sub: 'Apertura de cerraduras con autorización', ic: 'key', claves: 'afuera|encerr|chapa|cerradur|candado|puerta|perdi la llave|llaves adentro|no abre' }
+    ],
+    DISTRITOS: ['Miraflores', 'San Isidro', 'Santiago de Surco', 'Surco', 'San Borja', 'Barranco', 'Surquillo', 'Lince', 'Jesús María', 'Magdalena del Mar', 'Magdalena', 'Pueblo Libre', 'San Miguel', 'La Molina'],
+    RADIO_KM: 8, RADIO_MAX_KM: 15,   // a quién avisamos primero, y hasta dónde ampliamos
+    RECARGO: 0.20,                   // recargo sugerido por urgencia
+    ESPERA_MIN: 5,                   // si nadie responde en este tiempo, ofrecemos ampliar o convertir
+    SEG_RESPUESTA: 60,               // segundos que tiene el técnico para responder la alerta
+    VIGENCIA_MIN: 20                 // después de esto la urgencia ya no suena como alerta
+  }
 };

@@ -1279,6 +1279,109 @@ button.wz-add{font:inherit;color:inherit;cursor:pointer}
 .pf[aria-selected="true"]{background:color-mix(in srgb,var(--ok) 18%,var(--surface));border-color:color-mix(in srgb,var(--ok) 45%,transparent);color:var(--fg)}
 .pf[aria-selected="true"] span:not(.nuevo){color:var(--fg)}
 
+/* ==== v29: Búsqueda urgente ==== */
+:root{--urg:#C8261B;--urg-2:#8F1A12;--urg-soft:#FBE3E0;--urg-ink:#A3180F}
+:root[data-theme="dark"]{--urg:#E0453A;--urg-soft:#3A1A18;--urg-ink:#FF9A90}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes urgLatido{0%{box-shadow:0 0 0 0 rgba(200,38,27,.45)}70%{box-shadow:0 0 0 14px rgba(200,38,27,0)}100%{box-shadow:0 0 0 0 rgba(200,38,27,0)}}
+@keyframes urgOnda{from{transform:scale(.35);opacity:.6}to{transform:scale(1);opacity:0}}
+.urg-cta{display:flex;align-items:center;gap:14px;width:100%;margin:6px 0 4px;padding:16px 18px;border:0;border-radius:22px;background:var(--urg);color:#fff;text-align:left;cursor:pointer;animation:urgLatido 2.2s infinite;font:inherit}
+.urg-cta-ic{flex:none;width:50px;height:50px;border-radius:16px;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.urg-cta-ic .i{width:26px;height:26px;fill:#fff;stroke:#fff}
+.urg-cta-tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.urg-cta-tx b{font-family:var(--display,inherit);font-size:20px;line-height:1.1}
+.urg-cta-tx span{font-size:14px;line-height:1.35;opacity:.95}
+.urg-flecha{transform:rotate(180deg);flex:none}
+.urg-online{display:flex;align-items:center;gap:8px;margin:2px 4px 12px;font-size:13px;color:var(--muted)}
+.urg-online i{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
+.urg-online b{color:var(--fg)}
+.urgp{max-width:560px;margin:0 auto}
+.urg-top{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.urg-tag{display:inline-flex;align-items:center;gap:6px;background:var(--urg-soft);color:var(--urg-ink);font-weight:800;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+.urg-tag .i{width:14px;height:14px;fill:currentColor}
+.urg-tag.rojo{background:var(--urg);color:#fff}
+.urg-tag.blanco{background:#fff;color:#A3180F}
+.urg-h{font-size:30px;line-height:1.1;margin:0 0 6px}
+.urg-box{margin:14px 0;padding:14px;border-radius:18px;background:var(--surface);border:2px solid var(--fg)}
+.urg-box textarea{width:100%;border:0;resize:none;font:inherit;font-size:17px;line-height:1.4;background:transparent;color:var(--fg);outline:none}
+.urg-tools{display:flex;align-items:center;gap:8px}
+.urg-ok{display:inline-flex;align-items:center;gap:6px;background:var(--ok-soft);color:var(--ok);font-weight:700;font-size:13px;padding:6px 10px;border-radius:999px}
+.urg-ok .i{width:14px;height:14px}
+.urg-r{width:44px;height:44px;border-radius:50%;border:0;background:var(--sunk);color:var(--fg);display:grid;place-items:center;cursor:pointer}
+.urg-r.on{background:var(--ok-soft);color:var(--ok)}
+.urg-tipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.urg-tipo{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:14px;text-align:left;cursor:pointer;min-height:48px}
+.urg-tipo[aria-pressed="true"]{border-color:var(--fg);background:var(--aji-soft)}
+.urg-lista{border-radius:18px;background:var(--surface);border:1px solid var(--line);margin-bottom:12px}
+.urg-fila{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.urg-fila+.urg-fila{border-top:1px solid var(--line)}
+.urg-ft{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.urg-ft select{font:inherit;font-weight:700;border:0;background:transparent;color:var(--fg);padding:2px 0;max-width:100%}
+.urg-aviso{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--aji-soft);font-size:13.5px;line-height:1.45;margin-bottom:12px}
+.urg-aviso.warn{background:var(--urg-soft)}
+.urg-aviso .i{flex:none;margin-top:1px}
+.btn.urg-go{width:100%;background:var(--urg);color:#fff;min-height:56px;font-size:17px}
+.btn.urg-go .i{fill:#fff}
+.urgp .btn.big{width:100%}
+.urg-oscuro{min-height:calc(100vh - 140px);margin:-12px -16px 0;padding:14px 18px 24px;background:#131416;color:#F9F5EF;display:flex;flex-direction:column;align-items:stretch;text-align:center}
+.urg-oscuro h1{font-size:26px;line-height:1.15;margin:6px 0}
+.urg-sub{color:#C9C3B8;font-size:14.5px;margin:0 0 14px}
+.urg-sub.peq{font-size:12.5px;margin-top:14px}
+.urg-radar{position:relative;width:min(290px,78vw);aspect-ratio:1;margin:6px auto 12px}
+.urg-radar>span{position:absolute;border-radius:50%}
+.urg-radar .onda{inset:0;border:2px solid #FFD952;animation:urgOnda 2.4s infinite}
+.urg-radar .onda.o2{animation-delay:1.2s}
+.urg-radar .aro{border:1px dashed #4A4B50}
+.urg-radar .a1{inset:17%}.urg-radar .a2{inset:0;border-color:#36373C}
+.urg-radar .yo{left:50%;top:50%;width:62px;height:62px;margin:-31px;background:#FFD952;color:#131416;display:grid;place-items:center}
+.urg-radar .pt{width:38px;height:38px;margin:-19px;background:#2B6E4F;border:3px solid #131416;display:grid;place-items:center;font-weight:800;font-size:12.5px;color:#fff}
+.urg-cnt{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.urg-cnt div{padding:12px 6px;border-radius:16px;background:#1F2024;display:flex;flex-direction:column;gap:2px}
+.urg-cnt b{font-size:24px;color:#FFD952}.urg-cnt b.v{color:#7BE0A8}
+.urg-cnt span{font-size:12px;color:#C9C3B8}
+.urg-nadie{margin-top:16px;padding:16px;border-radius:18px;background:#1F2024;display:flex;flex-direction:column;gap:10px;text-align:left}
+.urg-nadie span{color:#C9C3B8;font-size:14px}
+.btn.claro{color:#F9F5EF;border-color:rgba(255,255,255,.45)}
+.urg-oscuro .link.claro{color:#F9F5EF;margin-top:16px;align-self:center}
+.urg-card{border-radius:20px;background:var(--surface);border:1px solid var(--line);padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:12px}
+.urg-card.primero{border:2px solid var(--ok)}
+.urg-card header{display:flex;align-items:center;gap:12px}
+.urg-card header small{display:block;color:var(--muted);font-size:12.5px}
+.urg-datos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.urg-datos div{padding:10px 4px;border-radius:12px;background:var(--sunk);display:flex;flex-direction:column}
+.urg-datos div.pr{background:var(--aji-soft)}
+.urg-datos b{font-size:19px}.urg-datos span{font-size:11.5px;color:var(--muted)}
+.urg-nota{margin:0;font-size:14px;line-height:1.45}
+.urg-acc{display:flex;gap:8px}.urg-acc .btn{flex:1;min-height:46px}.urg-acc .btn:last-child{flex:2}
+.btn.line.fuerte{border-color:var(--fg);font-weight:800}
+.urg-mas{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);font-size:13.5px;color:var(--muted)}
+.urg-mas i{width:9px;height:9px;border-radius:50%;background:var(--aji);flex:none;animation:urgLatido 1.6s infinite}
+.urg-alerta{position:fixed;inset:0;z-index:9999;background:var(--urg-2);color:#fff;overflow:auto}
+.ua-in{max-width:520px;margin:0 auto;min-height:100%;padding:16px 18px 22px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.ua-sub{font-size:13.5px;color:#FFD9D4}
+.ua-cab{display:flex;align-items:center;gap:16px}
+.ua-cab h1{margin:0 0 4px;font-size:26px;line-height:1.1;color:#fff}
+.ua-reloj{position:relative;width:84px;height:84px;flex:none}
+.ua-reloj svg{width:84px;height:84px}
+.ua-reloj circle{fill:none;stroke-width:8}.ua-reloj .f{stroke:rgba(255,255,255,.2)}.ua-reloj .r{stroke:#FFD952;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ua-reloj b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-variant-numeric:tabular-nums}
+.ua-desc{padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.1);font-size:15.5px;line-height:1.45}
+.ua-chips{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;font-weight:700}
+.ua-chips span{padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16)}
+.ua-precio{border-radius:18px;background:#fff;color:#131416;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ua-precio .note{color:#5F5A52}
+.ua-step{display:flex;align-items:center;gap:10px}.ua-step b{flex:1;text-align:center;font-size:32px}
+.ua-step .btn{width:46px;height:46px;padding:0;font-size:22px;color:#131416;border-color:#CFC8BC;background:#fff}
+.ua-calc{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#5F5A52;border-top:1px solid #EFE8DC;padding-top:10px}
+.ua-calc b{color:#14653D}
+.ua-eta{display:flex;gap:8px}
+.ua-eta button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid transparent;background:#F6F1E8;color:#131416;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.ua-eta button[aria-pressed="true"]{background:#FFF1C4;border-color:#131416;font-weight:800}
+.btn.ua-si{background:#FFD952;color:#131416;min-height:58px;font-size:18px;font-weight:800;margin-top:auto}
+.btn.ua-no{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);min-height:48px}
+@media (prefers-reduced-motion: reduce){.urg-cta,.urg-radar .onda,.urg-mas i{animation:none}}
+/* ==== /v29 ==== */
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -1399,7 +1502,22 @@ window.SAVEDAY_CONFIG = {
     { id: 'oro',       nombre: 'SaveDay Oro',        n: 40, nota: 4.85, rapido: 0.8, req: '40 reseñas, nota 4.85+, 0 reportes, CUL vigente y revisión del equipo' }
   ],
   // Reputación del cliente: se muestra a quien ofrece el servicio
-  CLIENTE_NOTA_MIN: 3.5
+  CLIENTE_NOTA_MIN: 3.5,
+  // Búsqueda urgente (v29): solo estos tipos, en distritos piloto y con personas verificadas en línea
+  URGENTE: {
+    TIPOS: [
+      { id: 'agua',    t: 'Fuga de agua',    cat: 'construccion', sub: 'Gasfitería',   ic: 'drop', claves: 'agua|fuga|cano|tubo|tuberi|lavader|ducha|terma|gote|inund|grifo|llave de paso|water|inodoro|tanque' },
+      { id: 'desague', t: 'Desagüe atorado', cat: 'construccion', sub: 'Gasfitería',   ic: 'tool', claves: 'desag|atora|atasc|olor|rebalsa|bano|lavatorio' },
+      { id: 'luz',     t: 'Sin luz o corto', cat: 'construccion', sub: 'Electricista', ic: 'bolt', claves: 'luz|corto|electr|enchuf|tablero|cable|chispa|apagon|foco|breaker|salta la llave|termomagnet|quema' },
+      { id: 'llave',   t: 'Me quedé afuera', cat: 'cerrajeria',   sub: 'Apertura de cerraduras con autorización', ic: 'key', claves: 'afuera|encerr|chapa|cerradur|candado|puerta|perdi la llave|llaves adentro|no abre' }
+    ],
+    DISTRITOS: ['Miraflores', 'San Isidro', 'Santiago de Surco', 'Surco', 'San Borja', 'Barranco', 'Surquillo', 'Lince', 'Jesús María', 'Magdalena del Mar', 'Magdalena', 'Pueblo Libre', 'San Miguel', 'La Molina'],
+    RADIO_KM: 8, RADIO_MAX_KM: 15,   // a quién avisamos primero, y hasta dónde ampliamos
+    RECARGO: 0.20,                   // recargo sugerido por urgencia
+    ESPERA_MIN: 5,                   // si nadie responde en este tiempo, ofrecemos ampliar o convertir
+    SEG_RESPUESTA: 60,               // segundos que tiene el técnico para responder la alerta
+    VIGENCIA_MIN: 20                 // después de esto la urgencia ya no suena como alerta
+  }
 };
 
 // Avatares dibujados (SVG) generados a partir de una semilla. Sin fotos reales.
@@ -2378,11 +2496,11 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
         fotos.forEach((key, x) => pushMsg(c, u.id, 'image', x ? '' : (n.desc || ''), { key }));
         if (!fotos.length) pushMsg(c, u.id, 'text', n.desc || '');
         pushMsg(c, s.providerId, 'text', `Hola, vi tu solicitud. ${nd.urgent ? 'Puedo ir hoy mismo.' : 'Tengo disponibilidad esta semana.'}`);
-        const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * [1, 1.12, 0.92][k]);
-        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
+        const ahora = /^Ahora/.test(n.when || ''); const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * [1, 1.12, 0.92][k] * (ahora ? 1 + ((((window.SAVEDAY_CONFIG || {}).URGENTE) || {}).RECARGO || 0) : 1));
+        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: (ahora ? `Urgencia: llego en ${[15, 25, 35][k]} min. ` : '') + [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
         nd.quotes = (nd.quotes || 0) + 1;
         notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id, needId: nd.id });
-        save(); }, 2500 + k * 2200));
+        save(); }, /^Ahora/.test(n.when || '') ? 6000 + k * 3500 : 2500 + k * 2200));
       return nd.id; },
     async myNeeds() { const u = need();
       return DB.needs.filter(n => n.clientId === u.id).map(n => ({ ...n, quotes: DB.chats.filter(c => c.needId === n.id && c.msgs.some(m => m.kind === 'quote')).length,
@@ -2999,6 +3117,39 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
   Object.assign(API, { async listServices() { return (await _ls22()).filter(x => !QUITADAS.includes(x.sub)).map(x => A_CONSTR.includes(x.sub) ? { ...x, cat: 'construccion' } : x); } });
   try { (DB.services || []).forEach(x => { if (A_CONSTR.includes(x.sub)) x.cat = 'construccion'; }); (DB.needs || []).forEach(x => { if (A_CONSTR.includes(x.sub)) x.cat = 'construccion'; }); } catch (e) {}
   // ==== /v22 demo ====
+  // ==== v29 demo: búsqueda urgente ====
+  { const U = () => (window.SAVEDAY_CONFIG || {}).URGENTE || {};
+    const km2 = (d1, d2) => { const a = GEO_DEMO[d1], b = GEO_DEMO[d2]; return a && b ? Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 108) : null; };
+    const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+    const etaDe = (q, c, n) => { const m = /llego en (\d+)/i.exec(q.detail || ''); if (m) return +m[1]; const s = DB.services.find(x => x.id === c.serviceId) || {}; const k = km2(s.dist, n.dist); return Math.max(10, Math.round(8 + (k == null ? 5 : k) * 3)); };
+    const _cn29 = API.createNeed, _nq29 = API.needQuotes, _qn29 = API.quoteNeed;
+    const mia = id => { const u = need(); const n = DB.needs.find(x => x.id === id && x.clientId === u.id); if (!n) throw new Error('No encontramos tu urgencia'); return n; };
+    Object.assign(window.API, {
+      async createNeed(n) { const id = await _cn29(n); const nd = DB.needs.find(x => x.id === id); if (nd && /^Ahora/.test(n.when || '')) { nd.radio = U().RADIO_KM || 8; save(); } return id; },
+      async needQuotes(id) { const L = await _nq29(id); const n = DB.needs.find(x => x.id === id); if (!n || !/^Ahora/.test(n.when || '')) return L;
+        return L.map(q => ({ ...q, eta: etaDe(q, DB.chats.find(c => c.id === q.chatId) || {}, n) })); },
+      async urgStatus(id) { const u = need(); const n = mia(id); const radio = n.radio || U().RADIO_KM || 8;
+        const cerca = DB.services.filter(s => s.active && s.verified !== false && s.online && s.cat === n.cat && s.providerId !== u.id && (km2(s.dist, n.dist) == null || km2(s.dist, n.dist) <= radio));
+        const quotes = await API.needQuotes(id); const seg = (Date.now() - n.ts) / 1000; const avisados = Math.max(cerca.length, quotes.length);
+        return { need: { id, status: n.status, urgent: n.urgent, when: n.when, radio, ts: n.ts, cat: n.cat, sub: n.sub, dist: n.dist, desc: n.desc, chosenChat: n.chosenChat },
+          avisados, vieron: Math.min(avisados, Math.max(quotes.length, Math.floor(seg / 2.5))), cerca: cerca.slice(0, 6).map(s => s.id), quotes }; },
+      async urgAmpliar(id) { const n = mia(id); n.radio = U().RADIO_MAX_KM || 15; save(); },
+      async urgANormal(id) { const n = mia(id); n.urgent = false; n.when = 'Esta semana'; n.whenKey = 'semana'; save(); },
+      async urgAceptar(id, q) { const n = mia(id); await API.chooseQuote(id, q.chatId, q.msgId);
+        return API.createBooking({ serviceId: q.serviceId, chatId: q.chatId, date: hoy(), slot: `Ahora · llega en ~${q.eta || 20} min`, hours: 1, desc: n.desc, total: q.amount, dist: n.dist }); },
+      async quoteNeed(id, q) { const r = await _qn29(id, q); const n = DB.needs.find(x => x.id === id); const u = me();
+        if (n && /^Ahora/.test(n.when || '') && esSeed(n.clientId)) setTimeout(() => { const bk = DB.bookings.find(b => b.providerId === u.id && b.clientId === n.clientId && b.status === 'pendiente');
+          if (bk) { bk.date = hoy(); bk.slot = `Ahora · llega en ~${q.eta || 15} min`; save(); } }, 8300);
+        return r; },
+      // Solo en el demo: simula que un cliente cercano pide una urgencia de tu rubro, para ver la alerta del técnico
+      async urgDemo() { const u = need(); const s = DB.services.find(x => x.providerId === u.id && x.active); if (!s) throw new Error('Primero publica un servicio');
+        const t = (U().TIPOS || []).find(x => x.cat === s.cat && x.sub === s.sub) || (U().TIPOS || []).find(x => x.cat === s.cat);
+        const desc = { agua: 'Se rompió el caño debajo del lavadero y sale mucha agua', desague: 'El desagüe de la cocina está atorado y rebalsa', luz: 'Se fue la luz en toda la casa y salta la llave del tablero', llave: 'Me quedé afuera de mi departamento, las llaves están adentro' }[(t || {}).id] || `Necesito ayuda urgente con ${s.sub.toLowerCase()}`;
+        const nd = { id: uid(), clientId: 'c-urg', clientInfo: { name: 'Lucía Ramos', seed: 3606, g: 'f', age: 31 }, cat: s.cat, sub: t ? t.sub : s.sub, desc, budget: 'Urgente · a convenir', when: 'Ahora (urgente)', whenKey: 'ahora', urgent: true, radio: U().RADIO_KM || 8,
+          dist: GEO_DEMO[s.dist] ? s.dist : 'Miraflores', ts: Date.now(), status: 'abierta', quotes: 0, fotoKeys: [] };
+        DB.needs.unshift(nd); save(); return nd.id; }
+    }); }
+  // ==== /v29 demo ====
 })();
 
 // SaveDay · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.SAVEDAY_CONFIG.
@@ -3215,6 +3366,7 @@ function drawInicio(){
   const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 8);
   const c = S.cat && catOf(S.cat);
   $('#app').innerHTML = `
+  ${botonUrgente()}
   <div id="pidebox" class="arriba">${cajaPedir()}</div>
   <section class="hero">
     <h1>Personas verificadas para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
@@ -3240,7 +3392,7 @@ function drawInicio(){
   ${list.length ? `<div class="grid">${list.slice(0, 24).map(card).join('')}</div>${list.length > 24 ? `<button class="btn line" id="vermas" style="margin:14px auto 0;display:flex">Ver las ${list.length} personas en Buscar</button>` : ''}` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}
   <button class="fab" id="fab" aria-label="Publicar necesidad">${I('plus')}<span>Publicar</span></button>`;
-  pintarCajaPedir(); $('#gourg').onclick = () => go('urgencias');
+  pintarCajaPedir(); $('#gourg').onclick = () => go('urgente'); { const u2 = $('#gourg2'); if (u2) u2.onclick = () => go('urgente'); } { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
   $('#fab').onclick = () => publicarNecesidad();
   { const vm = $('#vermas'); if (vm) vm.onclick = () => go('buscar'); }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
@@ -5854,6 +6006,170 @@ async function grabarNota(listo){
   el.innerHTML = `<div class="sp-frase"><span class="sp-a">Cada día,</span><span class="sp-b">una oportunidad</span></div><div class="sp-logo">SaveDay</div>`;
   document.body.appendChild(el); setTimeout(() => el.classList.add('fuera'), 1900); setTimeout(() => el.remove(), 2500);
 })();
+// ==== v29: Búsqueda urgente ====
+P.drop = '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>';
+const UCF = () => window.SAVEDAY_CONFIG.URGENTE || { TIPOS: [], DISTRITOS: [] };
+const sinTilde = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function detectarUrgencia(txt){ const t = sinTilde(txt); let mejor = null, max = 0;
+  for (const u of UCF().TIPOS) { const n = (t.match(new RegExp(u.claves, 'g')) || []).length; if (n > max) { max = n; mejor = u; } } return mejor; }
+const esUrgAhora = n => !!n && n.urgent && /^Ahora/.test(n.when || '');
+const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function enLineaUrg(){ const cats = new Set(UCF().TIPOS.map(t => t.cat)); return (S.services || []).filter(s => s.active && s.online && cats.has(s.cat) && (!S.user || s.providerId !== S.user.id)).length; }
+function botonUrgente(){ if (!UCF().TIPOS.length) return ''; const n = enLineaUrg();
+  return `<button class="urg-cta" id="gourg2"><span class="urg-cta-ic">${I('bolt')}</span><span class="urg-cta-tx"><b>¿Es urgente?</b><span>Te conectamos ahora con alguien verificado y en línea cerca de ti</span></span>${I('back', 'i urg-flecha')}</button>
+  ${S.user && API.urgDemo && (S.services || []).some(s => s.providerId === S.user.id && UCF().TIPOS.some(t => t.cat === s.cat)) ? `<button class="link" id="urgdemo" style="margin:0 4px 8px">Probar cómo le llega una urgencia al técnico (demo)</button>` : ''}
+  ${n ? `<p class="urg-online"><i></i><span><b>${n} ${n === 1 ? 'técnico en línea' : 'técnicos en línea'}</b> para gasfitería, electricidad y cerrajería</span></p>` : ''}`; }
+
+VIEWS.urgente = async function(){
+  if (!S.user) { toast('Inicia sesión para pedir ayuda urgente'); S.after = () => go('urgente'); return go('cuenta'); }
+  if (!(S.services || []).length) S.services = await API.listServices();
+  const C = UCF(); const d = S.urg ||= { txt: '', tipo: null, manual: false, fotos: [], audio: null, dist: null, lat: null, lng: null };
+  if (!d.dist) { const g = S.locDist || distGuardado(); d.dist = C.DISTRITOS.includes(g) ? g : (g || 'Miraflores'); }
+  const piloto = C.DISTRITOS.includes(d.dist);
+  const dibujar = () => {
+    const t = d.tipo; const cnt = t ? (S.services || []).filter(s => s.active && s.online && s.cat === t.cat && s.providerId !== S.user.id).length : 0;
+    $('#app').innerHTML = `<div class="page urgp">
+      <div class="urg-top"><button class="iconbtn" id="ubk" aria-label="Volver">${I('back')}</button><span class="urg-tag">${I('bolt')} Urgente</span></div>
+      <h1 class="urg-h">¿Qué pasó?</h1>
+      <p class="lead">Cuéntalo en una frase o con tu voz. Nosotros buscamos al especialista.</p>
+      <div class="urg-box"><label class="sr" for="utx">Describe tu urgencia</label>
+        <textarea id="utx" rows="3" maxlength="300" placeholder="Ej.: Se rompió el caño debajo del lavadero y sale mucha agua">${esc(d.txt)}</textarea>
+        <div class="urg-tools"><span id="utipo">${t ? `<span class="urg-ok">${I('check')} ${esc(t.sub === 'Apertura de cerraduras con autorización' ? 'Cerrajería' : t.sub)} · ${esc(t.t.toLowerCase())}</span>` : '<span class="note">Elige abajo qué pasó</span>'}</span><span style="flex:1"></span>
+          <button class="urg-r${d.audio ? ' on' : ''}" id="umic" aria-label="${d.audio ? 'Nota de voz lista. Grabar otra' : 'Grabar nota de voz'}">${I('mic')}</button>
+          <label class="urg-r${d.fotos.length ? ' on' : ''}" aria-label="Agregar foto">${I('img')}<input type="file" accept="image/*" id="ufo" hidden></label></div>
+        ${d.fotos.length || d.audio ? `<p class="note" style="margin:6px 0 0">${d.fotos.length ? `${d.fotos.length} foto${d.fotos.length > 1 ? 's' : ''}` : ''}${d.fotos.length && d.audio ? ' · ' : ''}${d.audio ? 'Nota de voz lista' : ''}</p>` : ''}
+      </div>
+      <div class="urg-tipos" role="group" aria-label="Tipo de urgencia">${C.TIPOS.map(x => `<button class="urg-tipo" data-ut="${x.id}" aria-pressed="${t && t.id === x.id}">${I(x.ic)}<b>${esc(x.t)}</b></button>`).join('')}</div>
+      <div class="urg-lista">
+        <div class="urg-fila">${I('pin')}<span class="urg-ft"><label for="udi"><b>¿Dónde?</b></label><select id="udi">${[...new Set([...(piloto ? [] : [d.dist]), ...C.DISTRITOS.filter(x => x !== 'Surco' && x !== 'Magdalena')])].map(x => `<option ${x === d.dist ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></span><button class="link" id="ugps">Usar mi ubicación</button></div>
+        <div class="urg-fila">${I('clock')}<span class="urg-ft"><b>Ahora mismo</b><span class="note">Llegada estimada en 15 a 40 min</span></span></div>
+      </div>
+      ${piloto ? '' : `<div class="urg-aviso warn">${I('pin')}<span>Las urgencias aún no llegan a <b>${esc(d.dist)}</b>. Estamos empezando por algunos distritos de Lima. Puedes publicar una solicitud normal marcada como urgente.</span></div>`}
+      <div class="urg-aviso">${I('sparkle')}<span>Las urgencias pueden tener un <b>recargo de hasta ${Math.round((C.RECARGO || .2) * 100)} %</b>. Verás el precio antes de aceptar.${t && cnt ? ` Ahora hay <b>${cnt} en línea</b> para esto.` : ''}</span></div>
+      ${piloto ? `<button class="btn urg-go big" id="ugo">${I('bolt')} Buscar ayuda ahora</button>` : `<button class="btn aji big" id="unorm">${I('send')} Publicar solicitud urgente</button>`}
+      <p class="note center">Solo personas con DNI, rostro y antecedentes verificados</p></div>`;
+    const tx = $('#utx');
+    tx.oninput = () => { d.txt = tx.value; if (d.manual) return; const k = detectarUrgencia(d.txt); if ((k && k.id) !== (d.tipo && d.tipo.id)) { d.tipo = k; const pos = tx.selectionStart; dibujar(); const t2 = $('#utx'); t2.focus(); t2.setSelectionRange(pos, pos); } };
+    $('#ubk').onclick = () => go('inicio');
+    $$('[data-ut]').forEach(b => b.onclick = () => { d.tipo = C.TIPOS.find(x => x.id === b.dataset.ut); d.manual = true; dibujar(); });
+    $('#umic').onclick = () => grabarNota(a => { d.audio = a; dibujar(); });
+    $('#ufo').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 4e6) return toast('La foto pesa más de 4 MB'); if (d.fotos.length >= 3) return toast('Máximo 3 fotos'); d.fotos.push(await readFile(f)); dibujar(); };
+    $('#udi').onchange = e => { d.dist = e.target.value; d.lat = d.lng = null; dibujar(); };
+    $('#ugps').onclick = () => { if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
+      navigator.geolocation.getCurrentPosition(p => { const k = distritoCercano(p.coords.latitude, p.coords.longitude); S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true;
+        if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { timeout: 8000 }); };
+    const listo = () => { if ((d.txt || '').trim().length < 6 && !d.audio) { toast('Cuéntanos en una frase qué pasó'); $('#utx').focus(); return false; }
+      if (!d.tipo) { toast('Elige qué tipo de urgencia es'); return false; } return true; };
+    const un = $('#unorm'); if (un) un.onclick = () => { if (!listo()) return; publicarNecesidad({ cat: d.tipo.cat, sub: d.tipo.sub, desc: d.txt, urgente: true }); };
+    const bg = $('#ugo'); if (bg) bg.onclick = run(async () => { if (!listo()) return; bg.disabled = true;
+      try { const desc = protegerTexto((d.txt || '').trim() || 'Nota de voz').texto; const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
+        const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc, budget: 'Urgente · a convenir', budgetAmt: null, when: 'Ahora (urgente)', whenKey: 'ahora', date: hoyIso, slot: 'Ahora', hora: null,
+          urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
+        S.urg = null; S.urgId = id; go('urgbusca'); } catch (e) { bg.disabled = false; throw e; } });
+  };
+  dibujar();
+};
+VIEWS.urgencias = VIEWS.urgente;
+
+let urgPoll, urgReloj;
+VIEWS.urgbusca = async function(){
+  const id = S.urgId; if (!id) return go('urgente');
+  clearInterval(urgPoll); clearInterval(urgReloj);
+  if (!(S.services || []).length) S.services = await API.listServices();
+  const C = UCF(); let firma = '', st = null, aceptando = false;
+  const svc = sid => (S.services || []).find(s => s.id === sid) || { name: 'Proveedor', sub: '', rating: 0, n: 0 };
+  const ini = s => esc((s.name || '?').replace(/^(Ps\.|Lic\.|Don)\s/, '').split(' ').slice(0, 2).map(x => x[0]).join(''));
+  const fin = () => { clearInterval(urgPoll); clearInterval(urgReloj); };
+  const radar = st => { const L = (st.cerca || []).map(svc); const pos = [[16, 22], [72, 30], [26, 74], [66, 78], [44, 12], [86, 56]];
+    return `<div class="urg-radar" aria-hidden="true"><span class="onda"></span><span class="onda o2"></span><span class="aro a1"></span><span class="aro a2"></span><span class="yo">${I('pin')}</span>
+      ${L.map((s, k) => `<span class="pt" style="left:${pos[k][0]}%;top:${pos[k][1]}%">${ini(s)}</span>`).join('')}</div>`; };
+  const tarjeta = (q, k) => { const s = svc(q.serviceId); const km = geoOf(s) ? kmEntre(miLugar(), geoOf(s)) : null;
+    const nota = String(q.detail || '').replace(/^Urgencia: llego en \d+ min\.\s*/i, '');
+    return `<article class="urg-card${k === 0 ? ' primero' : ''}"><header>${av(s)}<div style="flex:1;min-width:0"><b>${esc(s.name)} ${s.verified !== false ? I('verified') : ''}</b><small>${esc(s.sub)}${s.n ? ` · ★ ${s.rating} (${s.n})` : ''}${s.jobs ? ` · ${s.jobs} trabajos` : ''}</small></div>${k === 0 ? '<span class="pill ok">Primero</span>' : ''}</header>
+      <div class="urg-datos"><div><b>${q.eta ? q.eta + ' min' : '—'}</b><span>llega en</span></div><div><b>${km == null ? '—' : km < 10 ? km.toFixed(1) + ' km' : Math.round(km) + ' km'}</b><span>de ti</span></div><div class="pr"><b>S/ ${q.amount}</b><span>con recargo</span></div></div>
+      ${nota ? `<p class="urg-nota">“${esc(nota)}”</p>` : ''}
+      <div class="urg-acc"><button class="btn line" data-upreg="${q.chatId}">Preguntar</button><button class="btn ${k === 0 ? 'aji' : 'line fuerte'}" data-uacep="${k}">${k === 0 ? 'Aceptar y que venga' : 'Aceptar'}</button></div></article>`; };
+  const pintar = () => { if (!st) return; const n = st.need; const t0 = n.ts; const espera = Date.now() - t0 > (C.ESPERA_MIN || 5) * 60e3;
+    const qs = (st.quotes || []).filter(q => q.status === 'pendiente' || q.status == null).sort((a, b) => (a.eta || 99) - (b.eta || 99) || a.amount - b.amount);
+    if (n.status !== 'abierta' || !esUrgAhora(n)) { fin(); toast(n.status !== 'abierta' ? 'Esta urgencia ya está cerrada' : 'La pasamos a solicitud normal'); S.cotSeg = 'pedi'; S.solAbierta = n.id; return go('cotizaciones'); }
+    if (!qs.length) {
+      $('#app').innerHTML = `<div class="urg-oscuro"><div class="urg-top"><span class="urg-tag rojo">${I('bolt')} Urgente</span><span style="flex:1"></span><b id="ureloj">${mmss(Date.now() - t0)}</b></div>
+        ${radar(st)}
+        <h1>Buscando ${esc((n.sub || '').toLowerCase() === 'gasfitería' ? 'gasfiteros' : (n.sub || '').toLowerCase() === 'electricista' ? 'electricistas' : 'cerrajeros')} cerca de ti</h1>
+        <p class="urg-sub">Avisamos solo a personas verificadas que están en línea y a menos de ${n.radio || C.RADIO_KM} km de ${esc(n.dist)}</p>
+        <div class="urg-cnt"><div><b>${st.avisados}</b><span>avisados</span></div>${st.vieron != null ? `<div><b>${st.vieron}</b><span>lo vieron</span></div>` : ''}<div><b class="v">0</b><span>respuestas</span></div></div>
+        ${espera ? `<div class="urg-nadie"><b>Aún nadie pudo ir.</b><span>Puedes ampliar la zona o dejarla como solicitud normal para recibir cotizaciones.</span>
+          ${(n.radio || C.RADIO_KM) < C.RADIO_MAX_KM ? `<button class="btn aji" id="uamp">Ampliar a ${C.RADIO_MAX_KM} km</button>` : ''}<button class="btn line claro" id="unor">Convertir en solicitud normal</button></div>`
+          : `<p class="urg-sub peq">Si en ${C.ESPERA_MIN} minutos nadie responde, te damos opciones.</p>`}
+        <button class="link claro" id="ucan">Cancelar búsqueda</button></div>`;
+    } else {
+      $('#app').innerHTML = `<div class="page urgp"><div class="urg-top"><span class="urg-tag">${I('bolt')} Urgente</span><span class="note" style="flex:1">${esc(n.sub)} · buscando hace <b id="ureloj">${mmss(Date.now() - t0)}</b> · ${st.avisados} avisados</span></div>
+        <h1 class="urg-h">${qs.length === 1 ? '1 puede ir ahora' : `${qs.length} pueden ir ahora`}</h1>
+        ${qs.map(tarjeta).join('')}
+        <div class="urg-mas"><i></i><span>Siguen llegando respuestas. Elige cuando quieras: el precio ya incluye el recargo por urgencia.</span></div>
+        <button class="link" id="ucan" style="display:block;margin:14px auto">Cancelar búsqueda</button></div>`;
+      $$('[data-upreg]').forEach(b => b.onclick = () => { fin(); abrirChat(b.dataset.upreg); });
+      $$('[data-uacep]').forEach(b => b.onclick = run(async () => { const q = qs[+b.dataset.uacep]; const s = svc(q.serviceId);
+        if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar; puedes seguir su llegada en la cita.`, 'Sí, que venga'))) return;
+        aceptando = true; fin(); try { await API.urgAceptar(id, q); } catch (e) { aceptando = false; throw e; } S.urgId = null; toast('¡Listo! Ya le avisamos. Sigue su llegada en el chat.'); abrirChat(q.chatId); }));
+    }
+    const ca = $('#ucan'); if (ca) ca.onclick = run(async () => { if (!(await confirmar('Dejaremos de buscar y avisaremos a quienes respondieron.', 'Sí, cancelar'))) return; fin(); await API.closeNeed(id); S.urgId = null; toast('Búsqueda cancelada'); go('inicio'); });
+    const am = $('#uamp'); if (am) am.onclick = run(async () => { await API.urgAmpliar(id); toast(`Ampliamos la búsqueda a ${C.RADIO_MAX_KM} km`); firma = ''; await tick(); });
+    const no = $('#unor'); if (no) no.onclick = run(async () => { await API.urgANormal(id); fin(); S.urgId = null; toast('Ahora es una solicitud normal: te llegarán cotizaciones'); S.cotSeg = 'pedi'; S.solAbierta = id; go('cotizaciones'); });
+  };
+  const tick = async () => { if (S.view !== 'urgbusca') return fin(); try { st = await API.urgStatus(id); } catch (e) { return; }
+    const espera = Date.now() - st.need.ts > (C.ESPERA_MIN || 5) * 60e3;
+    const f = JSON.stringify([st.need.status, st.need.when, st.need.radio, st.avisados, st.vieron, espera, (st.quotes || []).map(q => [q.msgId, q.status, q.amount])]);
+    if (f !== firma) { firma = f; pintar(); } };
+  await tick(); urgPoll = setInterval(tick, 2500);
+  urgReloj = setInterval(() => { if (S.view !== 'urgbusca' || !st) return fin(); const r = $('#ureloj'); if (r) r.textContent = mmss(Date.now() - st.need.ts); }, 1000);
+};
+
+// ---- Lado del técnico: alerta de urgencia en pantalla completa ----
+const urgVistos = () => { try { return JSON.parse(localStorage.getItem('saveday.urgvistos') || '[]'); } catch (e) { return []; } };
+const urgVisto = id => { try { localStorage.setItem('saveday.urgvistos', JSON.stringify([id, ...urgVistos()].slice(0, 60))); } catch (e) {} };
+async function revisarUrgencias(){
+  if (!S.user || document.hidden || $('.urg-alerta') || S.view === 'urgbusca') return;
+  const C = UCF(); const mis = (S.services || []).filter(s => s.providerId === S.user.id && s.active && s.verified !== false && C.TIPOS.some(t => t.cat === s.cat));
+  if (!mis.length) return;
+  let L; try { L = await API.providerNeeds(); } catch (e) { return; }
+  const vistos = urgVistos();
+  const n = L.find(n => esUrgAhora(n) && n.status === 'abierta' && !n.myQuote && !vistos.includes(n.id) && Date.now() - n.ts < (C.VIGENCIA_MIN || 20) * 60e3 && (n.km == null || n.km <= (n.radio || C.RADIO_MAX_KM || 15)) && mis.some(s => s.cat === n.cat));
+  if (n) alertaUrgente(n, mis.find(s => s.cat === n.cat && s.sub === n.sub) || mis.find(s => s.cat === n.cat));
+}
+function alertaUrgente(n, s){
+  const C = UCF(); const seg = C.SEG_RESPUESTA || 60; const base = Math.round((/hora/.test(s.unit || '') ? s.price * 2 : s.price) || 60);
+  let monto = Math.round(base * (1 + (C.RECARGO || .2))), eta = n.km != null ? Math.min(45, Math.max(15, Math.round((8 + n.km * 3) / 5) * 5)) : 15; const t0 = Date.now();
+  const com = (window.SAVEDAY_CONFIG.COMISION || .07);
+  const el = document.createElement('div'); el.className = 'urg-alerta'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ualt');
+  const ci = n.clientInfo || {}; const nom = (ci.name || 'Cliente').split(' ')[0];
+  const pinta = () => { el.innerHTML = `<div class="ua-in"><div class="urg-top"><span class="urg-tag blanco">${I('bolt')} Pedido urgente</span><span style="flex:1"></span><span class="ua-sub">Ahora</span></div>
+    <div class="ua-cab"><div class="ua-reloj"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36" class="f"/><circle cx="42" cy="42" r="36" class="r" id="uarc" stroke-dasharray="226" stroke-dashoffset="0" transform="rotate(-90 42 42)"/></svg><b id="uas">${seg} s</b></div>
+      <div><h1 id="ualt">${esc(n.sub)}</h1><span class="ua-sub">${esc(n.dist)}${n.km != null ? (n.km < 1 ? " · a menos de 1 km" : ` · a ${n.km} km de ti`) : ''}</span></div></div>
+    <div class="ua-desc">“${esc(n.desc || '')}”<div class="ua-chips">${(n.fotos || []).length ? `<span>${n.fotos.length} foto${n.fotos.length > 1 ? 's' : ''}</span>` : ''}<span>${esc(nom)}${ci.rating ? ` · ★ ${ci.rating}` : ''}</span></div></div>
+    <div class="ua-precio"><span class="note">Tu precio</span>
+      <div class="ua-step"><button class="btn line" id="uamen" aria-label="Bajar precio">−</button><b>S/ ${monto}</b><button class="btn line" id="uamas" aria-label="Subir precio">+</button></div>
+      <div class="ua-calc"><span>Tu tarifa S/ ${base} + urgencia ${Math.round((C.RECARGO || .2) * 100)} %</span><b>Recibes S/ ${Math.round(monto * (1 - com))}</b></div>
+      <div class="ua-eta" role="group" aria-label="¿En cuánto llegas?">${[15, 30, 45].map(m => `<button data-ueta="${m}" aria-pressed="${eta === m}">Llego en ${m}</button>`).join('')}</div></div>
+    <button class="btn big ua-si" id="uasi">Puedo ir ahora</button><button class="btn ua-no" id="uano">No puedo</button>
+    <p class="ua-sub center">Solo te llegan urgencias si estás en línea. Responder rápido sube tu ranking.</p></div>`;
+    el.querySelector('#uamen').onclick = () => { monto = Math.max(Math.round(base * .8), monto - 5); pinta(); };
+    el.querySelector('#uamas').onclick = () => { monto = Math.min(base * 3, monto + 5); pinta(); };
+    el.querySelectorAll('[data-ueta]').forEach(b => b.onclick = () => { eta = +b.dataset.ueta; pinta(); });
+    el.querySelector('#uano').onclick = () => cerrar();
+    el.querySelector('#uasi').onclick = run(async () => { const b = el.querySelector('#uasi'); b.disabled = true;
+      try { await API.quoteNeed(n.id, { amount: monto, eta, detail: `Urgencia: llego en ${eta} min. ${n.sub}: voy con herramientas y repuestos básicos.` }); } catch (e) { b.disabled = false; throw e; }
+      cerrar(); toast(`Enviado. Si ${nom} te elige, te avisamos al instante.`); });
+    reloj(); };
+  const cerrar = () => { clearInterval(tm); urgVisto(n.id); el.remove(); };
+  const reloj = () => { const r = Math.max(0, seg - Math.floor((Date.now() - t0) / 1000)); const b = el.querySelector('#uas'); if (b) b.textContent = `${r} s`;
+    const a = el.querySelector('#uarc'); if (a) a.setAttribute('stroke-dashoffset', String(Math.round(226 * (1 - r / seg)))); if (!r) { cerrar(); toast('Se acabó el tiempo para esa urgencia'); } };
+  const tm = setInterval(reloj, 1000);
+  document.body.appendChild(el); pinta(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+  const f = el.querySelector('#uasi'); if (f) f.focus();
+}
+setInterval(revisarUrgencias, 8000); setTimeout(revisarUrgencias, 2500);
+// ==== /v29 ====
 })();
 
 </script>
