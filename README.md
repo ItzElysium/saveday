@@ -6,7 +6,7 @@
 
 - **Demo:** https://itzelysium.github.io/saveday/ (modo demo: los datos se guardan en tu navegador y los correos se ven en Perfil → Mis correos)
 - **Android:** [Releases](https://github.com/ItzElysium/saveday/releases/tag/apk)
-- **Versión:** 36 · diciembre de 2026
+- **Versión:** 37 · diciembre de 2026
 
 ## Qué hace
 
@@ -55,7 +55,7 @@
 
 ## Pruebas
 
-- Prueba de punta a punta (Playwright): 101 de 101 casos correctos en la versión 36.
+- Prueba de punta a punta (Playwright): 101 de 101 casos correctos en la versión 37.
 - Reglas de la base de datos probadas en PostgreSQL 16.
 
 ## Pendiente
