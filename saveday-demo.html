@@ -1144,6 +1144,85 @@ svg.i[data-ic="verified"],.lmeta b svg[data-ic="verified"],.nm svg[data-ic="veri
 .legal-doc{position:relative;max-width:640px;width:100%;max-height:86vh;overflow:auto;background:var(--surface);color:var(--fg);border-radius:22px}
 .legal-doc h3{font-size:15px;margin:14px 0 4px}.legal-doc p{margin:0 0 6px;line-height:1.55}
 
+/* ===== v22 ===== */
+/* logo un poco más chico; campana y tema a la derecha en celular */
+.logo.sd{padding:5px 9px 3px}.logo.sd svg{height:16px}
+@media (max-width:760px){.logo.sd svg{height:14px}#bellBtn{margin-left:auto}}
+/* fecha escrita + calendario */
+.fcampo{display:flex;gap:8px;align-items:center;position:relative}
+.fcampo input:not(.fpick){flex:1;min-width:0;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.fcampo input.mal{border-color:var(--bad)}
+.fpick{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.calwrap[hidden]{display:none}
+/* hora: solo el cuadro */
+.horas24.simple{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.horas24.simple .horaexacta{margin:0}
+/* paso 1: solo subcategorías */
+.wz-catsel{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--fg)}
+.wz-catsel .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--cs);color:var(--c)}.wz-catsel .ic .i{width:16px;height:16px}
+.wz-subs{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:6px}
+.wz-sub{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:15px 16px;border-bottom:1px solid var(--line);font-weight:600;background:var(--surface)}
+.wz-sub:last-child{border-bottom:0}.wz-sub span{flex:1}.wz-sub:hover,.wz-sub:focus-visible,.wz-sub[aria-pressed="true"]{background:var(--sunk)}
+/* nota de voz */
+button.wz-add{font:inherit;color:inherit;cursor:pointer}
+.wz-audio{display:flex;align-items:center;gap:10px;margin-top:8px}.wz-audio audio{flex:1;min-width:0;height:36px}
+.rec-box{position:relative;max-width:360px;width:100%;background:var(--surface);color:var(--fg);border-radius:22px}
+.rec-dot{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--bad);animation:pulso 1.2s infinite}
+#rect{font-size:28px;font-variant-numeric:tabular-nums}
+/* filtros de Buscar */
+.search .ubtn{flex:none;white-space:nowrap;align-self:center;margin-right:6px}.search .ubtn[aria-pressed="true"]{border-color:var(--ok);color:var(--ok)}
+@media (max-width:600px){.search .ubtn span{display:none}}
+.fmenu{position:relative;display:inline-block}
+.fmenu summary{list-style:none;cursor:pointer}.fmenu summary::-webkit-details-marker{display:none}
+.fmenu summary.on{border-color:var(--aji);background:color-mix(in srgb,var(--aji) 18%,var(--surface))}
+.fcount{background:var(--aji);color:#131416;border-radius:999px;font-size:11px;font-weight:800;padding:1px 7px;margin-left:2px}
+.fpanel{position:absolute;z-index:20;top:calc(100% + 6px);left:0;min-width:260px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.3);padding:8px;display:flex;flex-direction:column}
+.fopt{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px}.fopt:hover{background:var(--sunk)}
+.fopt input{width:18px;height:18px;accent-color:var(--aji)}.fopt .i{width:16px;height:16px;color:var(--muted)}
+.fpie{display:flex;justify-content:space-between;align-items:center;padding:8px 6px 2px;border-top:1px solid var(--line);margin-top:4px}
+/* CUL: cómo sacarlo */
+.cul-ayuda{border:1px dashed var(--line);border-radius:12px;padding:8px 12px;margin:6px 0}
+.cul-ayuda summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:6px}.cul-ayuda summary .i{width:16px;height:16px}
+.cul-ayuda ol{margin:8px 0 2px;padding-left:20px;font-size:13.5px;line-height:1.5;color:var(--muted)}
+/* varias solicitudes */
+.sol-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:6px 0 10px}
+.sol-tabs button{all:unset;cursor:pointer;padding:9px 12px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+.sol-tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--aji)}.sol-tabs span{font-size:12px;background:var(--sunk);border-radius:999px;padding:1px 7px}
+.sol-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:14px}
+.sol-item{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.sol-item.on{border-color:var(--aji);box-shadow:0 0 0 2px color-mix(in srgb,var(--aji) 30%,transparent)}
+.sol-item .ic{flex:0 0 34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--cs);color:var(--c)}.sol-item .ic .i{width:18px;height:18px}
+.si-tx{flex:1;min-width:0;display:flex;flex-direction:column}.si-tx b,.si-tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.si-tx small{color:var(--muted);font-size:12px}
+.si-n{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}.si-n em{font-style:normal;font-weight:800;color:var(--fg)}
+@media (max-width:600px){.sol-list{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.sol-item{flex:0 0 78%;scroll-snap-align:start}}
+/* pantalla de inicio de la app */
+@font-face{font-family:'SD Didone';src:url('fonts/bodoni-moda.woff2') format('woff2');font-weight:400 900;font-display:block}
+@font-face{font-family:'SD Script';src:url('fonts/pinyon-script.woff2') format('woff2');font-display:block}
+.splash{position:fixed;inset:0;z-index:9999;background:#FFD952;color:#131416;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s,transform .5s}
+.splash.fuera{opacity:0;transform:scale(1.04)}
+.sp-frase{position:relative;display:flex;flex-direction:column;align-items:center;transform:rotate(-6deg);margin-top:-8vh}
+.sp-a{font-family:'SD Didone',Georgia,serif;font-weight:800;font-size:clamp(48px,14vw,96px);letter-spacing:-.02em;line-height:.9;text-transform:uppercase;transform:scaleX(.82)}
+.sp-b{font-family:'SD Script','Snell Roundhand',cursive;font-size:clamp(40px,12vw,84px);line-height:1;margin-top:-.25em}
+.sp-logo{position:absolute;bottom:max(48px,env(safe-area-inset-bottom));font-family:var(--font-display);font-weight:800;font-size:22px;border:2.5px solid #131416;border-radius:12px;padding:4px 12px 2px}
+@media (prefers-reduced-motion:reduce){.splash{transition:none}}
+/* v22: paletas de prueba rojo y negro / rojo y blanco */
+:root[data-palette="rojonegro"],:root[data-palette="rojonegro"][data-theme]{--bg:#0E0E10;--surface:#18181B;--sunk:#222226;--line:#2F2F35;--fg:#F5F5F4;--muted:#A8A8B0;
+  --morado:#FF2D20;--morado-2:#E10600;--morado-soft:#3A0D0B;--on-morado:#FFFFFF;--aji:#E10600;--aji-ink:#FFFFFF;--aji-soft:#3A0D0B;--violeta:#FF5A4E;
+  --hero-bg:#E10600;--hero-bg-2:#B30500;--hero-fg:#FFFFFF;--hero-muted:rgba(255,255,255,.82);--ok:#4ADE80;--ok-soft:#12301E}
+:root[data-palette="rojoblanco"],:root[data-palette="rojoblanco"][data-theme]{--bg:#FFFFFF;--surface:#FFFFFF;--sunk:#F6F4F4;--line:#ECE6E6;--fg:#141414;--muted:#6B6464;
+  --morado:#D90429;--morado-2:#B00320;--morado-soft:#FDE7EA;--on-morado:#FFFFFF;--aji:#D90429;--aji-ink:#FFFFFF;--aji-soft:#FDE7EA;--violeta:#D90429;
+  --hero-bg:#D90429;--hero-bg-2:#B00320;--hero-fg:#FFFFFF;--hero-muted:rgba(255,255,255,.86)}
+:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .logo.sd{background:var(--aji);color:#fff}
+:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .btn.aji,:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .btn:not(.line):not(.ghost){color:#fff}
+:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .rot>span{background:#fff;color:var(--aji);padding:0 .18em;border-radius:.14em}
+:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .hero::before{background:radial-gradient(circle,rgba(255,255,255,.22) 0 30%,transparent 31%),radial-gradient(circle at 70% 70%,#141414 0 13%,transparent 14%)}
+:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .hero::after{background:none}
+:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .hero h1{font-size:clamp(30px,4.4vw,52px);max-width:19ch}
+:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .msg-l3 em,:root:is([data-palette="rojonegro"],[data-palette="rojoblanco"]) .fcount{color:#fff}
+.frow{display:flex;gap:8px;margin:10px 0 4px;position:relative;z-index:5}
+.sp-a{font-size:clamp(64px,19vw,120px)}.sp-b{font-size:clamp(52px,15vw,100px)}
+.sp-a{white-space:nowrap;font-size:clamp(52px,15vw,110px)}
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -1635,7 +1714,7 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
     ['p12','salud','Psicología','Ps. Renzo Alarcón','m',41,'Terapia de pareja y familia','Especialista en terapia sistémica. Primera consulta de orientación a precio reducido.',140,'sesión','Online',39,4.8,'977 310 509',[],'',[2,4,6],'10 am – 8 pm',90,'C.Ps.P. 18877'],
     ['p13','salud','Nutrición','Lic. Fiorella Ríos','f',30,'Plan de alimentación con comida peruana de casa','Nutricionista colegiada. Planes que incluyen lo que comes de verdad: arroz, menestras y tu lomo saltado del domingo.',90,'sesión','Pueblo Libre',45,4.8,'948 632 170',[['Lista de compras semanal',15]],'',[1,3,5],'8 am – 2 pm',30,'C.N.P. 7731'],
     ['p14','construccion','Electricista','Javier Ccahuana','m',44,'Instalaciones, tableros, cortocircuitos y pozo a tierra','Técnico con 18 años de experiencia. Atiendo emergencias el mismo día en Lima Este y Centro. Garantía de 30 días.',70,'visita','San Miguel',132,4.9,'936 507 811',[['Emergencia nocturna',50]],'',[1,2,3,4,5,6],'7 am – 10 pm',6],
-    ['p15','hogar','Gasfitería','Pedro Inga','m',50,'Gasfitería: fugas, terma, caños y desatoros','Arreglo fugas, instalo termas y destapo desagües. Presupuesto sin costo al llegar.',60,'visita','Chorrillos',97,4.6,'921 774 039',[],'',[1,2,3,4,5,6],'8 am – 6 pm',22],
+    ['p15','construccion','Gasfitería','Pedro Inga','m',50,'Gasfitería: fugas, terma, caños y desatoros','Arreglo fugas, instalo termas y destapo desagües. Presupuesto sin costo al llegar.',60,'visita','Chorrillos',97,4.6,'921 774 039',[],'',[1,2,3,4,5,6],'8 am – 6 pm',22],
     ['p16','construccion','Técnico de PC','Kevin Lozano','m',26,'Formateo, limpieza y armado de PC y laptops','Voy a tu casa u oficina o lo hacemos remoto. Recupero archivos y armo PCs gamer.',50,'visita','Callao',58,4.7,'952 018 776',[['Recuperar archivos',40]],'',[1,2,3,4,5,6,0],'10 am – 10 pm',15],
     ['p17','hogar','Limpieza del hogar','Marleny Torres','f',38,'Limpieza profunda de departamentos y post-mudanza','Trabajo con mis propios productos. Por horas o por departamento completo.',25,'hora','La Molina',110,4.9,'968 224 590',[['Lavado de muebles',60]],'',[1,2,3,4,5],'7 am – 5 pm',14],
     ['p19','cocina','Cocina a domicilio','Gladys Mamani','f',47,'Menú semanal casero y cocina para eventos familiares','Cocinera con 20 años en casas de familia y un restaurante en Lince. Preparo el menú de la semana en tu casa (ají de gallina, seco, causa) y cocino para cumpleaños de hasta 40 personas.',30,'hora','Lince',84,4.9,'951 870 336',[['Compras del mercado',20],['Postres (picarones, mazamorra)',35]],'Los insumos los paga el cliente.',[1,2,3,4,5,6],'8 am – 4 pm',16],
@@ -1679,8 +1758,6 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
       ['Lavado de ropa','Lavado de ropa a mano y en lavadora','Lavo, tiendo y doblo. Cuido prendas delicadas y separo colores.',18,'hora','f'],
       ['Lavado de zapatillas','Lavado profundo de zapatillas','Limpieza de suelas, plantillas y blanqueado. Recojo y entrego.',15,'visita','x'],
       ['Lavado y planchado de prendas','Lavado y planchado de camisas y uniformes','Planchado con vapor; camisas, uniformes escolares y ropa de trabajo.',20,'hora','f'],
-      ['Gasfitería','Gasfitero: fugas, caños, desagües y termas','Reparo fugas, cambio griferías e instalo termas. Diagnóstico al llegar.',55,'visita','m'],
-      ['Reparaciones y mantenimiento del hogar','Maestro para arreglos en casa','Cuelgo repisas y cortinas, cambio enchufes, arreglo puertas y pequeños desperfectos.',50,'visita','m'],
       ['Cuidado de niños','Niñera con experiencia y referencias','Cuido niños de 1 a 10 años: juegos, tareas y comidas. Curso de primeros auxilios.',20,'hora','f'],
       ['Jardinería','Jardinero: poda, césped y mantenimiento','Corto césped, podo árboles y arbustos, abono, riego y limpieza de jardín. Llevo mis herramientas.',40,'visita','m']],
     belleza: [['Corte de cabello','Corte de cabello a domicilio','Cortes para dama, caballero y niños. Llevo mis herramientas desinfectadas.',30,'visita','x'],
@@ -1695,7 +1772,9 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
       ['Preparación de alimentos','Preparación de loncheras y comidas saludables','Loncheras escolares, comida para la semana y porciones congeladas.',25,'hora','f'],
       ['Apoyo en preparación de eventos','Apoyo en cocina para eventos familiares','Bocaditos, parrillas y platos de fondo para cumpleaños y reuniones.',120,'evento','x'],
       ['Ayudante de repostería','Tortas, bocaditos y postres por encargo','Tortas de cumpleaños, alfajores, pie de limón y mesas de dulces.',35,'hora','f']],
-    construccion: [['Construcción y obras','Maestro de obra para ampliaciones','Tarrajeo, cerámica, muros y techos. Presupuesto por metro cuadrado.',120,'visita','m'],
+    construccion: [['Gasfitería','Gasfitero: fugas, caños, desagües y termas','Reparo fugas, cambio griferías e instalo termas. Diagnóstico al llegar.',55,'visita','m'],
+      ['Reparaciones y mantenimiento del hogar','Maestro para arreglos en casa','Cuelgo repisas y cortinas, cambio enchufes, arreglo puertas y pequeños desperfectos.',50,'visita','m'],
+      ['Construcción y obras','Maestro de obra para ampliaciones','Tarrajeo, cerámica, muros y techos. Presupuesto por metro cuadrado.',120,'visita','m'],
       ['Obreros y ayudantes de construcción','Ayudante de construcción por día','Mezcla, acarreo de material, limpieza de obra y demolición menor.',25,'hora','m'],
       ['Pintores','Pintor de interiores y fachadas','Empaste, lijado y pintura látex o esmalte. Protejo pisos y muebles.',60,'visita','m'],
       ['Carpintería','Carpintero: muebles y reparaciones','Muebles de melamina a medida, arreglo de puertas, closets y cajones.',60,'visita','m'],
@@ -1729,8 +1808,6 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
       ['Recojo de encargos','Recojo de encargos y paquetes','Recojo en tiendas, agencias y courier; entrego con foto de confirmación.',15,'visita','m']],
     transporte: [['Carga y descarga de cajas','Carga y descarga de mercadería','Apoyo en descarga de camiones, almacenes y tiendas.',20,'hora','m'],
       ['Ayudantes de mudanza','Ayudante de mudanza','Embalo, cargo y armo tus muebles. Llevo frazadas y stretch film.',25,'hora','m'],
-      ['Traslado de objetos','Traslado de muebles y objetos en camioneta','Fletes pequeños dentro de Lima con camioneta propia.',80,'visita','m'],
-      ['Reparto de encargos','Repartidor en moto','Entregas rápidas en moto en el mismo distrito o zonas cercanas.',12,'visita','m'],
       ['Apoyo en almacenes','Apoyo en almacén e inventarios','Conteo, orden de mercadería y preparación de pedidos.',16,'hora','x']],
     automotriz: [['Lavado de autos','Lavado de autos a domicilio','Lavado exterior, aspirado y silicona de llantas en tu cochera.',40,'visita','m'],
       ['Limpieza interior de vehículos','Limpieza interior de vehículos','Lavado de asientos y alfombras, desinfección y olor a nuevo.',80,'visita','m'],
@@ -2475,11 +2552,13 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
       const L = ((DB.intentos ||= {})[email] ||= { n: 0, hasta: 0 }); if (L.hasta > Date.now()) throw new Error(`Demasiados intentos. Espera ${Math.ceil((L.hasta - Date.now()) / 60000)} min o recupera tu contraseña.`);
       try { const r = await _signIn({ email, password }); L.n = 0; const u = me(); if (u.suspended) { DB.session = null; save(); throw new Error('Esta cuenta está suspendida. Escríbenos a soporte.'); } anotarDispositivo(u); save(); return r; }
       catch (e) { if (/incorrectos/.test(e.message)) { L.n++; if (L.n >= 5) { L.hasta = Date.now() + 5 * 60e3; L.n = 0; } save(); } throw e; } },
-    async signUp({ name, email, password, role, dni, acepta }) { await wait(); email = String(email || '').trim().toLowerCase(); name = String(name || '').trim();
+    async signUp({ name, email, password, role, dni, acepta, nacimiento }) { const edad = iso => { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return -1; const n = new Date(iso + 'T12:00'), h = new Date(); let e = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) e--; return e; }; await wait(); email = String(email || '').trim().toLowerCase(); name = String(name || '').trim();
       if (name.split(/\s+/).length < 2) throw new Error('Escribe tu nombre y apellido');
       if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) throw new Error('Escribe un correo válido');
       if (!claveFuerte(password)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
       if (!dniValido(dni)) throw new Error('El DNI debe tener 8 dígitos');
+      if (edad(nacimiento) < 0) throw new Error('Escribe tu fecha de nacimiento');
+      if (edad(nacimiento) < 18) throw new Error('Debes tener 18 años o más para usar SaveDay');
       if (!acepta) throw new Error('Marca la opción "He leído y acepto los términos y condiciones de uso": lee y acepta los términos.');
       if (Object.values(DB.users).some(x => x.email === email)) throw new Error('Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.');
       const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.'); }
@@ -2858,6 +2937,11 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
         const sv = DB.services.find(x => x.id === raw.serviceId) || {}; return { ...c, needId: raw.needId || null, cita: b ? b.status : null, online: !!sv.online && raw.providerId !== (me() || {}).id }; }); }
   });
   // ==== /v19 demo ====
+  // ==== v22 demo: categorías nuevas (Gasfitería y Reparaciones en Construcción; sin traslado ni reparto) ====
+  const _ls22 = API.listServices, QUITADAS = ['Traslado de objetos', 'Reparto de encargos'], A_CONSTR = ['Gasfitería', 'Reparaciones y mantenimiento del hogar'];
+  Object.assign(API, { async listServices() { return (await _ls22()).filter(x => !QUITADAS.includes(x.sub)).map(x => A_CONSTR.includes(x.sub) ? { ...x, cat: 'construccion' } : x); } });
+  try { (DB.services || []).forEach(x => { if (A_CONSTR.includes(x.sub)) x.cat = 'construccion'; }); (DB.needs || []).forEach(x => { if (A_CONSTR.includes(x.sub)) x.cat = 'construccion'; }); } catch (e) {}
+  // ==== /v22 demo ====
 })();
 
 // SaveDay · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.SAVEDAY_CONFIG.
@@ -2921,15 +3005,15 @@ const P = {
 const I = (n, cls = 'i') => `<svg class="${cls}" data-ic="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
 const CATS = [
-  {id:"hogar",name:"Hogar y limpieza",desc:"Limpieza, gasfitería, jardinería",icon:"home",color:"#D97706",subs:["Limpieza del hogar", "Lavado de ropa", "Lavado de zapatillas", "Lavado y planchado de prendas", "Gasfitería", "Reparaciones y mantenimiento del hogar", "Cuidado de niños", "Jardinería"]},
+  {id:"hogar",name:"Hogar y limpieza",desc:"Limpieza, lavado, jardinería",icon:"home",color:"#D97706",subs:["Limpieza del hogar", "Lavado de ropa", "Lavado de zapatillas", "Lavado y planchado de prendas", "Cuidado de niños", "Jardinería"]},
   {id:"belleza",name:"Belleza y cuidado personal",desc:"Cabello, uñas, pestañas",icon:"spark",color:"#DB2777",subs:["Corte de cabello", "Tintes y retoque de raíces", "Hidratación capilar", "Peinados", "Manicure y pedicure", "Pestañas", "Estilismo a domicilio"]},
   {id:"cocina",name:"Cocina y gastronomía",desc:"Cocina, repostería, eventos",icon:"chef",color:"#EA580C",subs:["Cocina a domicilio", "Ayudante de cocina", "Preparación de alimentos", "Apoyo en preparación de eventos", "Ayudante de repostería"]},
-  {id:"construccion",name:"Construcción y reparaciones",desc:"Pintura, carpintería, técnicos",icon:"hammer",color:"#A16207",subs:["Construcción y obras", "Obreros y ayudantes de construcción", "Pintores", "Carpintería", "Electricista", "Técnicos de electrodomésticos", "Técnico de PC"]},
+  {id:"construccion",name:"Construcción y reparaciones",desc:"Gasfitería, pintura, electricidad",icon:"hammer",color:"#A16207",subs:["Gasfitería", "Reparaciones y mantenimiento del hogar", "Construcción y obras", "Obreros y ayudantes de construcción", "Pintores", "Carpintería", "Electricista", "Técnicos de electrodomésticos", "Técnico de PC"]},
   {id:"educacion",name:"Educación y apoyo académico",desc:"Clases, refuerzo, tareas",icon:"cap",color:"#2563EB",subs:["Profesores a domicilio", "Reforzamiento escolar", "Apoyo en tareas y proyectos escolares", "Clases particulares", "Pre-U", "Inglés", "Quechua", "Música"]},
   {id:"eventos",name:"Eventos y personal temporal",desc:"Mozos, ventas, campañas",icon:"glass",color:"#7C3AED",subs:["Mozos para eventos", "Vendedoras", "Personal de atención al cliente", "Personal de apoyo para campañas", "Ayudantes de cocina para eventos"]},
   {id:"salud",name:"Salud y enfermería",desc:"Solo colegiados",icon:"pulse",color:"#059669",subs:["Enfermería a domicilio", "Aplicación de inyectables", "Curaciones", "Atención y cuidados básicos de enfermería", "Psicología", "Nutrición"]},
   {id:"mandados",name:"Mandados, compras y trámites",desc:"Mercado, documentos, encargos",icon:"bag",color:"#0891B2",subs:["Compras en mercados", "Compras de supermercado", "Recojo y entrega de documentos", "Trámites documentarios", "Gestiones y diligencias personales", "Recojo de encargos"]},
-  {id:"transporte",name:"Transporte y carga",desc:"Mudanzas, reparto, almacén",icon:"truck",color:"#4F46E5",subs:["Carga y descarga de cajas", "Ayudantes de mudanza", "Traslado de objetos", "Reparto de encargos", "Apoyo en almacenes"]},
+  {id:"transporte",name:"Cargas",desc:"Carga, mudanzas, almacén",icon:"truck",color:"#4F46E5",subs:["Carga y descarga de cajas", "Ayudantes de mudanza", "Apoyo en almacenes"]},
   {id:"automotriz",name:"Automotriz",desc:"Lavado y detallado",icon:"car",color:"#DC2626",subs:["Lavado de autos", "Limpieza interior de vehículos", "Lavado de motos", "Limpieza y detallado automotriz"]},
   {id:"manualidades",name:"Manualidades y creatividad",desc:"Maquetas, regalos, detalles",icon:"scissors",color:"#C026D3",subs:["Trabajos escolares y maquetas", "Cartas personalizadas", "Arreglos y detalles", "Regalos personalizados", "Manualidades", "Decoración artesanal"]},
   {id:"costura",name:"Confección y costura",desc:"Arreglos, cierres, a medida",icon:"shirt",color:"#E11D48",subs:["Costura de prendas", "Arreglos de ropa", "Cambio de cierres", "Ajustes y entallados", "Confección personalizada"]},
@@ -3406,6 +3490,7 @@ function login(modo, rolIni){
       <div class="seg"><button type="button" data-m="in" aria-pressed="${mode==='in'}">Ingresar</button><button type="button" data-m="up" aria-pressed="${mode==='up'}">Registrarme</button></div>
       ${mode==='up' ? `<div class="field"><label for="an">Nombre y apellido</label><input id="an" required autocomplete="name" maxlength="80"></div>
         <div class="field"><label for="adni">DNI</label><input id="adni" required inputmode="numeric" maxlength="8" pattern="\\d{8}" autocomplete="off" placeholder="8 dígitos"><span class="note">Una cuenta por persona. Lo guardamos cifrado y nunca se muestra completo.</span></div>
+        <div class="field"><label for="anac">Fecha de nacimiento</label><input id="anac" type="date" required max="${(() => { const t = new Date(); t.setFullYear(t.getFullYear() - 18); return t.toLocaleDateString('en-CA'); })()}" min="1920-01-01" autocomplete="bday"><span class="note">Debes tener 18 años o más.</span></div>
         <div class="field"><span class="lbl">Quiero</span><div class="seg"><button type="button" data-r="cliente" aria-pressed="true">Contratar</button><button type="button" data-r="proveedor" aria-pressed="false">Ofrecer servicios</button></div></div>
         <div class="field" id="atipo" hidden><span class="lbl">Ofrezco como</span><div class="seg"><button type="button" data-t="persona" aria-pressed="true">Persona</button><button type="button" data-t="empresa" aria-pressed="false">Empresa</button></div></div>
         <div id="aemp" hidden><div class="field"><label for="aruc">RUC</label><input id="aruc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 dígitos (empieza con 20 o 10)"><span class="note" id="arucok"></span></div>
@@ -3442,9 +3527,9 @@ function login(modo, rolIni){
     $$('[data-q]').forEach(b => b.onclick = run(async () => { await API.quickLogin(b.dataset.q); await loggedIn(); }));
     $('#af').onsubmit = run(async e => { e.preventDefault();
       if (mode === 'in') { const r = await API.signIn({ email: $('#ae').value, password: $('#ap').value }); if (r && r.necesitaCodigo) return pantallaEquipo(r.email); return loggedIn(); }
-      if (!$('#acep').checked && $('#an').value.trim().split(/\s+/).length > 1 && /^\d{8}$/.test($('#adni').value.trim()) && $('#ap').value.length >= 8 && /[a-z]/i.test($('#ap').value) && /\d/.test($('#ap').value) && /@/.test($('#ae').value)) return faltaAceptar();
+      if (!$('#acep').checked && $('#an').value.trim().split(/\s+/).length > 1 && /^\d{8}$/.test($('#adni').value.trim()) && edadDe(($('#anac') || {}).value) >= 18 && $('#ap').value.length >= 8 && /[a-z]/i.test($('#ap').value) && /\d/.test($('#ap').value) && /@/.test($('#ae').value)) return faltaAceptar();
       const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim());
-      const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), acepta: $('#acep').checked, captcha: S.captcha || null,
+      const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), nacimiento: ($('#anac') || {}).value || '', acepta: $('#acep').checked, captcha: S.captcha || null,
         tipo, ruc: tipo === 'empresa' ? ($('#aruc') || {}).value : null, razon: tipo === 'empresa' ? ($('#arazon') || {}).value : null });
       await refreshUser(); pantallaVerificar($('#ae').value.trim()); });
   };
@@ -3498,9 +3583,9 @@ function nuevaClave(){
 }
 async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
-const PALETAS = [['saveday','B · Cálida','#131416','#FFD952'],['contraste','A · Contraste','#000000','#FFF351'],['educativa','C · Educativa','#2B3647','#FDC010'],['social','D · Social','#151400','#FAE305']];
+const PALETAS = [['saveday','B · Cálida','#131416','#FFD952'],['contraste','A · Contraste','#000000','#FFF351'],['educativa','C · Educativa','#2B3647','#FDC010'],['social','D · Social','#151400','#FAE305'],['rojonegro','E · Rojo y negro','#0E0E10','#E10600'],['rojoblanco','F · Rojo y blanco','#FFFFFF','#D90429']];
 function paletaActual(){ let v; try { v = localStorage.getItem('saveday.paleta'); } catch (e) {} return PALETAS.some(p => p[0] === v) ? v : (C.PALETA || 'saveday'); }
-function aplicarPaleta(id){ document.documentElement.dataset.palette = id; try { localStorage.setItem('saveday.paleta', id); } catch (e) {} }
+function aplicarPaleta(id){ document.documentElement.dataset.palette = id; if (id === 'rojonegro' || id === 'rojoblanco') { try { aplicarTema(id === 'rojonegro' ? 'oscuro' : 'claro'); localStorage.setItem('saveday.tema', id === 'rojonegro' ? 'oscuro' : 'claro'); } catch (e) {} } try { localStorage.setItem('saveday.paleta', id); } catch (e) {} }
 function temaActual(){ try { return localStorage.getItem('saveday.tema') || 'oscuro'; } catch (e) { return 'oscuro'; } }
 function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') r.dataset.theme = 'light'; else if (t === 'sistema') r.removeAttribute('data-theme'); else r.dataset.theme = 'dark';
   try { localStorage.setItem('saveday.tema', t); } catch (e) {}
@@ -3637,7 +3722,12 @@ function verifWizard(){
           <label class="note" style="flex:1 1 220px">¿Sin cámara? <span class="link" style="cursor:pointer" id="upsel">Sube una selfie</span> (pasará a revisión humana)<input type="file" id="f-selfie" accept="image/*" capture="user" hidden aria-label="Selfie"></label></div>
         <div id="bio-res"></div></div></div>
       <div class="step" id="st3"><span class="n">3</span><div class="body"><h3>Certificado Único Laboral (CUL)</h3>
-        <p class="note" style="margin:0">Gratis en empleosperu.gob.pe. Reúne tus antecedentes policiales, penales y judiciales. Debe tener menos de ${C.CUL_VIGENCIA_DIAS} días. Sube el <b>PDF original</b>: verificamos solos su firma digital del Ministerio y su QR. Si lo editas o es una foto, lo revisa una persona.</p>
+        <details class="cul-ayuda"><summary>${I('doc')} ¿Cómo saco mi CUL?</summary><ol>
+          <li>Entra a <b>gob.pe/47089</b> (Ministerio de Trabajo) desde el celular o la computadora. Es <b>gratis</b>.</li>
+          <li>Ingresa tu <b>DNI</b> y su <b>fecha de emisión</b> (está en tu DNI) y valida tu identidad.</li>
+          <li>Descarga el <b>PDF</b> tal cual: trae tus antecedentes policiales, penales y judiciales, y un código QR.</li>
+          <li>Súbelo aquí antes de que cumpla ${C.CUL_VIGENCIA_DIAS} días. Si no puedes por internet, pídelo en un Centro de Empleo.</li></ol></details>
+        <p class="note" style="margin:0">Reúne tus antecedentes policiales, penales y judiciales. Debe tener menos de ${C.CUL_VIGENCIA_DIAS} días. Sube el <b>PDF original</b>: verificamos solos su firma digital del Ministerio y su QR. Si lo editas o es una foto, lo revisa una persona.</p>
         <div class="row"><div class="field"><label for="vcn">N.º del certificado</label><input id="vcn"></div><div class="field"><label for="vcf">Fecha de emisión</label><input id="vcf" type="date" max="${maxDate}"></div></div>
         <div class="upl"><span class="thumb" id="t-cul">PDF</span><input type="file" id="f-cul" accept="application/pdf,image/*" aria-label="Archivo del CUL"></div></div></div>
       <div class="step" id="st4"><span class="n">4</span><div class="body"><h3>Contacto</h3>
@@ -4059,7 +4149,15 @@ function resultados(){
   if (S.form) list = list.filter(s => formOf(s) === S.form);
   const me = miLugar();
   const d = s => { const g = geoOf(s); return g ? kmEntre(me, g) : 9999; };
-  list.sort(S.orden === 'cerca' ? (a,b) => d(a) - d(b) : S.orden === 'precio' ? (a,b) => a.price - b.price : (a,b) => score(b) - score(a));
+  const F = S.fb || new Set();
+  if (F.has('cerca')) list = list.filter(s => d(s) <= 10);
+  if (F.has('online')) list = list.filter(s => s.online);
+  if (F.has('top')) list = list.filter(s => (s.rating || 0) >= 4.7 && s.n);
+  if (F.has('rapido')) list = list.filter(s => s.respMin && s.respMin <= 15);
+  if (F.has('video')) list = list.filter(s => s.video);
+  if (F.has('oro')) list = list.filter(s => nivel(s) === 'oro');
+  if (F.has('exp')) list = list.filter(s => (s.trabajos || 0) >= 50);
+  list.sort(F.has('barato') ? (a,b) => a.price - b.price || d(a) - d(b) : F.has('cerca') ? (a,b) => d(a) - d(b) : (a,b) => score(b) - score(a));
   return list;
 }
 function filaServicio(s){
@@ -4072,7 +4170,7 @@ function filaServicio(s){
   </article>`;
 }
 function drawBuscar(){
-  const firma = [S.q, S.cat, S.sub, S.dist, S.form, S.orden].join('|'); if (firma !== S.firmaB) { S.lim = 30; S.firmaB = firma; }
+  const firma = [S.q, S.cat, S.sub, S.dist, S.form, [...(S.fb || [])].join()].join('|'); if (firma !== S.firmaB) { S.lim = 30; S.firmaB = firma; }
   const list = resultados();
   const c = S.cat && catOf(S.cat);
   const counts = id => S.services.filter(s => s.active && s.cat === id).length;
@@ -4080,10 +4178,10 @@ function drawBuscar(){
     <div class="topbar"><h1>${c ? esc(c.name) : 'Buscar'}</h1>
       <div class="seg" role="group" aria-label="Vista"><button data-modo="lista" aria-pressed="${S.modo!=='mapa'}">${I('list')} Lista</button><button data-modo="mapa" aria-pressed="${S.modo==='mapa'}">${I('map')} Mapa</button></div></div>
     <div class="search solid" role="search"><label class="q">${I('search')}<input id="q2" placeholder="Buscar servicios o personas (gasfitería, limpieza, pintura…)" value="${esc(S.q)}" aria-label="Buscar"></label>
+      <button class="btn line sm ubtn" id="miub" aria-pressed="${!!S.locReal}">${I('pin')} <span>${S.locReal?'Cerca de ti':'Mi ubicación'}</span></button>
       <select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></div>
+    <div class="frow">${filtrosMenu()}</div>
     <div class="chips">${FORM_K.map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i></i>${FORM_PL[f]}</button>`).join('')}
-      <button class="chip" data-ord="cerca" aria-pressed="${S.orden==='cerca'}">${I('pin')} Más cerca</button><button class="chip" data-ord="precio" aria-pressed="${S.orden==='precio'}">${I('key')} Más económicos</button>
-      <button class="chip" id="miub">${I('pin')} ${S.locReal?'Usando tu ubicación':'Usar mi ubicación'}</button>
       ${S.cat?`<button class="chip" id="quitacat">${I('x')} Quitar categoría</button>`:''}</div>
     ${!S.cat && !S.q && !S.dist ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
     ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
@@ -4096,7 +4194,7 @@ function drawBuscar(){
   $('#dist2').onchange = e => { S.dist = e.target.value; drawBuscar(); };
   $$('[data-modo]').forEach(b => b.onclick = () => { S.modo = b.dataset.modo; drawBuscar(); });
   $$('[data-form]').forEach(b => b.onclick = () => { S.form = S.form===b.dataset.form ? null : b.dataset.form; drawBuscar(); });
-  $$('[data-ord]').forEach(b => b.onclick = () => { S.orden = S.orden===b.dataset.ord ? null : b.dataset.ord; drawBuscar(); });
+  bindFiltros(drawBuscar);
   $$('.tile').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; drawBuscar(); });
   $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawBuscar(); });
   const qc = $('#quitacat'); if (qc) qc.onclick = () => { S.cat = S.sub = null; drawBuscar(); };
@@ -4312,24 +4410,27 @@ function publicarNecesidad(pre = {}){
     const c = catOf(d.cat);
     const cab = `<div class="wz-top"><span class="wz-step">Paso ${paso} de 3</span><div class="wz-bar"><i style="width:${paso*33.4}%"></i></div></div>`;
     let cuerpo = '';
-    if (paso === 1) cuerpo = `<h2>¿Qué necesitas?</h2><p class="note">Elige el tipo de servicio. Te cotizan hasta 5 personas verificadas, gratis.</p>
+    if (paso === 1 && c) cuerpo = `<h2>¿Qué servicio de ${esc(c.name.toLowerCase())}?</h2><p class="note"><span class="wz-catsel"><span class="ic" data-c="${c.id}">${I(c.icon)}</span>${esc(c.name)}</span> <button class="link" id="wzcambia">Cambiar categoría</button></p>
+      <div class="wz-subs">${c.subs.map(x=>`<button class="wz-sub" data-ws="${esc(x)}" aria-pressed="${d.sub===x}"><span>${esc(x)}</span>${I('back','i fwd')}</button>`).join('')}</div>`;
+    else if (paso === 1) cuerpo = `<h2>¿Qué necesitas?</h2><p class="note">Elige el tipo de servicio. Te cotizan hasta 5 personas verificadas, gratis.</p>
       <label class="wz-q">${I('search')}<input id="wzq" placeholder="Escribe lo que necesitas: terma, uñas, mudanza, inglés…" value="${esc(d.q||'')}" autocomplete="off" aria-label="Buscar servicio"></label>
       <div id="wzres" class="wz-sug" aria-live="polite"></div>
       <div class="wz-cats">${CATS.map(k=>`<button class="wz-cat" data-cat="${k.id}" data-wc="${k.id}" aria-pressed="${d.cat===k.id}"><span class="ic">${I(k.icon)}</span>${esc(k.name)}</button>`).join('')}</div>
-      ${c ? `<h3 class="wz-h">¿Qué servicio de ${esc(c.name.toLowerCase())}?</h3><div class="chips wrap">${c.subs.map(x=>`<button class="chip" data-ws="${esc(x)}" aria-pressed="${d.sub===x}">${esc(x)}</button>`).join('')}</div>` : ''}`;
+`;
     if (paso === 2) cuerpo = `<h2>Cuéntanos más</h2><p class="note">${esc(c.name)} · <b>${esc(d.sub)}</b> <button class="link" data-paso="1">Cambiar</button></p>
       <div class="field"><label for="nd">Describe lo que necesitas</label><textarea id="nd" rows="4" maxlength="500" placeholder="${esc(ejemploNecesidad(d.sub))}">${esc(d.desc)}</textarea></div>
       <span class="lbl">Fotos del problema <span class="note">(opcional, hasta 3: ayudan a cotizar mejor)</span></span>
       <div class="wz-fotos">${d.fotos.map((f,i)=>`<span class="wz-foto"><img src="${f}" alt=""><button data-quitaf="${i}" aria-label="Quitar foto">${I('x')}</button></span>`).join('')}
         ${d.fotos.length < 3 ? `<label class="wz-add">${I('img')}<span>Agregar</span><input type="file" id="nf" accept="image/*" multiple hidden></label>` : ''}
-        <label class="wz-add ${d.audio?'ok':''}">${I(d.audio?'check':'mic')}<span>${d.audio?'Audio listo':'Nota de voz'}</span><input type="file" id="na" accept="audio/*" capture hidden></label></div>`;
+        <button type="button" class="wz-add ${d.audio?'ok':''}" id="nrec">${I(d.audio?'check':'mic')}<span>${d.audio?'Audio listo':'Nota de voz'}</span></button></div>
+      ${d.audio ? `<div class="wz-audio"><audio controls src="${d.audio}"></audio><button class="link" id="naq">Quitar</button></div>` : ''}`;
     if (paso === 3) cuerpo = `<h2>¿Cuándo y dónde?</h2>
       <span class="lbl">Cuándo</span><div class="chips wrap">${WHEN.map(([k,l])=>`<button class="chip" data-ww="${k}" aria-pressed="${d.when===k}">${k==='hoy'?I('bolt2'):''}${l}</button>`).join('')}</div>
-      ${d.when === 'fecha' ? `<div class="field"><input type="date" id="nfe" min="${new Date().toISOString().slice(0,10)}" value="${d.date}"></div>` : ''}
-      <span class="lbl">¿A qué hora? <span class="note">(cualquier hora del día)</span></span>
-      <div class="horas24">${GRUPOS.map(([g, hs]) => `<div class="hgrp"><span>${g}</span><div class="hgrid">${hs.map(h => { const pasada = d.when === 'hoy' && h < new Date().getHours(); return `<button class="chip hchip" data-wh="${h}" aria-pressed="${d.hora===h}" ${pasada?'disabled':''}>${horaTxt(h)}</button>`; }).join('')}</div></div>`).join('')}
-        <button class="chip" data-wh="" aria-pressed="${d.hora==null && !d.horaExacta}">Cualquier hora</button>
-        <div class="horaexacta"><label for="nhx">${I('clock')} ¿Otra hora? Escríbela</label><input type="time" id="nhx" step="300" value="${esc(d.horaExacta||'')}" aria-label="Hora exacta"></div></div>
+      ${d.when === 'fecha' ? `<div class="field"><label for="nfe">Fecha</label>${campoFecha('nfe', d.date)}</div>` : ''}
+      <span class="lbl">¿A qué hora?</span>
+      <div class="horas24 simple">
+        <div class="horaexacta"><label for="nhx">${I('clock')} Hora</label><input type="time" id="nhx" step="300" value="${esc(d.horaExacta||'')}" aria-label="Hora"></div>
+        <button class="chip" data-wh="" aria-pressed="${d.hora==null && !d.horaExacta}">Cualquier hora</button></div>
       <div class="dispo" id="ndispo"></div>
       <span class="lbl">¿Dónde? <span class="note">(tu ubicación exacta)</span></span>
       <div class="ubi ${['gps','pin','busqueda'].includes(d.origen)?'ok':''}" id="nubi">${I('pin')}${ubiTxt(d)}<button class="btn sm line" id="ngps" ${d.origen==='buscando'?'disabled':''}>${I('pin')} ${d.origen==='gps'?'Actualizar':'Usar mi ubicación'}</button></div>
@@ -4337,7 +4438,6 @@ function publicarNecesidad(pre = {}){
       <form class="mbusca" id="nbus" role="search"><input id="nbq" autocomplete="off" placeholder="¿Es en otro lugar? Busca calle, número o lugar" aria-label="Buscar otra dirección"><button class="btn sm line" aria-label="Buscar">${I('search')}</button></form><div class="mres" id="nbres"></div>
       <div class="wz-mapa" id="nmapa"></div><p class="note" id="nmapan">Toca el mapa o arrastra el pin hasta tu puerta.</p>
       <div class="field"><label for="nad">Dirección o referencia <span class="note">(opcional)</span></label><input id="nad" maxlength="140" autocomplete="street-address" placeholder="Ej.: Jr. Las Flores 245, dpto. 302, puerta verde" value="${esc(d.addr)}"></div>
-      <div class="field"><label for="ndi">Distrito</label><select id="ndi">${distOptions(d.dist, false)}</select></div>
       <span class="lbl">Presupuesto <span class="note">(opcional)</span></span>
       <div class="presu"><span>S/</span><input id="nbu" type="number" min="1" step="1" inputmode="numeric" placeholder="Escribe un monto" value="${esc(d.budgetAmt)}" aria-label="Presupuesto en soles"></div>
       <div class="chips wrap">${[50,100,200,500].map(v=>`<button class="chip" data-wbv="${v}" aria-pressed="${+d.budgetAmt===v}">S/ ${v}</button>`).join('')}<button class="chip" data-wbv="" aria-pressed="${!d.budgetAmt}">A convenir</button></div>
@@ -4347,9 +4447,11 @@ function publicarNecesidad(pre = {}){
     openModal(`<div class="pad wz">${cab}${cuerpo}${pie}</div>`, d.cat || undefined);
     $$('[data-wc]').forEach(b => b.onclick = () => { d.cat = b.dataset.wc; d.sub = null; dibujar(); });
     $$('[data-ws]').forEach(b => b.onclick = () => { d.sub = b.dataset.ws; paso = 2; dibujar(); });
+    { const cc = $('#wzcambia'); if (cc) cc.onclick = () => { d.cat = null; d.sub = null; dibujar(); }; }
     { const q = $('#wzq'); if (q) { const filtra = () => { d.q = q.value; filtroServicio(d.q, (cat, sub) => { d.cat = cat; d.sub = sub; paso = 2; dibujar(); }); }; q.oninput = filtra; if (d.q) filtra(); else if (!d.cat) setTimeout(() => q.focus(), 50); } }
     $$('[data-paso]').forEach(b => b.onclick = () => { guardar(); paso = +b.dataset.paso; dibujar(); });
     $$('[data-ww]').forEach(b => b.onclick = () => { guardar(); d.when = b.dataset.ww; dibujar(); });
+    bindCampoFecha('nfe', v => { d.date = v; });
     $$('[data-wh]').forEach(b => b.onclick = () => { d.hora = b.dataset.wh === '' ? null : +b.dataset.wh; d.horaExacta = ''; const hx = $('#nhx'); if (hx) hx.value = ''; d.slot = d.hora == null ? 'Cualquier hora' : horaTxt(d.hora); $$('[data-wh]').forEach(x => x.setAttribute('aria-pressed', x === b)); pintarDispo(d); });
     { const hx = $('#nhx'); if (hx) hx.onchange = () => { const v = hx.value; if (!/^\d{2}:\d{2}$/.test(v)) return; const h = +v.slice(0, 2);
         if (d.when === 'hoy' && (h * 60 + +v.slice(3)) < new Date().getHours() * 60 + new Date().getMinutes()) { hx.value = ''; return toast('Esa hora ya pasó hoy'); }
@@ -4365,7 +4467,7 @@ function publicarNecesidad(pre = {}){
           const u = $('#nubi'); if (u) { u.classList.add('ok'); const t = u.querySelector('.ubi-tx'); if (t) t.outerHTML = ubiTxt(d); } mapaPedido(d); pintarDispo(d); toast('Ubicación cambiada. Ajusta el pin si hace falta.'); }); }); }
     $$('[data-quitaf]').forEach(b => b.onclick = () => { guardar(); d.fotos.splice(+b.dataset.quitaf, 1); dibujar(); });
     const nf = $('#nf'); if (nf) nf.onchange = run(async e => { guardar(); for (const f of [...e.target.files].slice(0, 3 - d.fotos.length)) if (/^image\//.test(f.type)) d.fotos.push(await achicarFoto(f, 1024, .75)); dibujar(); });
-    const na = $('#na'); if (na) na.onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6e6) return toast('El audio pesa más de 6 MB'); guardar(); d.audio = await readFile(f); dibujar(); });
+    { const rb = $('#nrec'); if (rb) rb.onclick = () => grabarNota(a => { guardar(); d.audio = a; dibujar(); }); const aq = $('#naq'); if (aq) aq.onclick = () => { guardar(); d.audio = null; dibujar(); }; }
     const sg = $('#wsig'); if (sg) sg.onclick = () => { guardar(); if (paso === 2 && protegerTexto(d.desc).texto.trim().length < 10) return toast('Describe un poco más lo que necesitas'); paso++; dibujar(); };
     const ng = $('#ngps'); if (ng) ng.onclick = () => ubicar(true);
     { const di = $('#ndi'); if (di) di.onchange = () => { guardar(); const ut = $('#nubi .ubi-tx'); if (ut) ut.outerHTML = ubiTxt(d); pintarDispo(d); mapaPedido(d); }; }
@@ -4379,7 +4481,7 @@ function publicarNecesidad(pre = {}){
       close(); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
     });
   };
-  const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di && di.value !== d.dist) { d.dist = di.value; d.origen = 'manual'; d.lat = d.lng = null; } const fe = $('#nfe'); if (fe) d.date = fe.value;
+  const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di && di.value !== d.dist) { d.dist = di.value; d.origen = 'manual'; d.lat = d.lng = null; } const fe = $('#nfe'); if (fe) d.date = fe.dataset.iso || '';
     const ad = $('#nad'); if (ad) d.addr = ad.value; const bu = $('#nbu'); if (bu) d.budgetAmt = bu.value; };
   // Ubicación automática: se pide al abrir y llena el distrito más cercano
   const ubicar = (forzar) => { if (!navigator.geolocation || (d.origen === 'manual' && !forzar)) return; const antes = d.origen; d.origen = 'buscando'; if (paso === 3) { guardar(); d.origen = 'buscando'; dibujar(); }
@@ -4509,7 +4611,10 @@ async function drawPedi(){
     const min = qs.length ? Math.min(...qs.map(q => q.amount)) : 0;
     API.markQuotesSeen && API.markQuotesSeen();
     $('#app').innerHTML = `<div class="page">${cabCot()}<div class="section-h"><h2>Lo que pedí</h2><button class="link" id="nuevasol">${I('plus')} Nueva solicitud</button></div>
-      ${needs.length ? `<div class="chips">${needs.map(n=>`<button class="chip" data-sol="${n.id}" aria-pressed="${sel && n.id===sel.id}">${esc(n.sub)}${n.status==='abierta'&&n.quotes?` <span class="pill">${n.quotes}</span>`:''}</button>`).join('')}</div>` : ''}
+      ${needs.length > 1 ? `<div class="sol-tabs" role="tablist">${[['abiertas', 'Activas', needs.filter(n => n.status === 'abierta').length], ['cerradas', 'Cerradas', needs.filter(n => n.status !== 'abierta').length]].map(([k, t, n]) => `<button role="tab" data-soltab="${k}" aria-selected="${(S.solTab || 'abiertas') === k}">${t} <span>${n}</span></button>`).join('')}</div>
+        <div class="sol-list">${needs.filter(n => (S.solTab || 'abiertas') === 'abiertas' ? n.status === 'abierta' : n.status !== 'abierta').map(n => { const k = catOf(n.cat) || {}; return `<button class="sol-item ${sel && n.id === sel.id ? 'on' : ''}" data-sol="${n.id}" data-c="${n.cat}">
+          <span class="ic">${I(k.icon || 'send')}</span><span class="si-tx"><b>${esc(n.sub)}</b><small>${esc(n.when || '')}${n.dist ? ' · ' + esc(n.dist) : ''}</small></span>
+          <span class="si-n">${n.status === 'abierta' ? (n.quotes ? `<em>${n.quotes}</em> ${n.quotes === 1 ? 'cotización' : 'cotizaciones'}` : 'Esperando') : n.chosenChat ? 'Elegida' : 'Cerrada'}</span></button>`; }).join('') || '<p class="note">Nada por aquí.</p>'}</div>` : ''}
       ${sel ? `${sel.status === 'abierta' || sel.chosenChat ? `<div class="stepper">${[['Solicitud publicada', 'Activa'], ['Cotizaciones recibidas', qs.length ? `${qs.length} ${qs.length === 1 ? 'cotización' : 'cotizaciones'}` : 'Esperando'], ['Elige y agenda', sel.chosenChat ? 'Elegida' : '']].map(([t, sub], i) => { const st = i === 0 || (i === 1 && qs.length && sel.chosenChat) || (i === 2 && sel.chosenChat) ? 'ok' : (i === 1 && sel.status === 'abierta') || (i === 2 && !sel.chosenChat && qs.length) ? 'on' : '';
           return `${i ? `<span class="st-line ${st}"></span>` : ''}<div class="st ${st}"><span class="st-n">${st === 'ok' ? I('check') : i + 1}</span><div><b>${i + 1}. ${t}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}
       <div class="solcard" data-cat="${sel.cat}">
@@ -4543,6 +4648,7 @@ async function drawPedi(){
     bindCabCot(); { const sp = $('#serprov'); if (sp) sp.onclick = () => go('cuenta'); }
     const nv = () => publicarNecesidad(); $('#nuevasol').onclick = nv; { const b = $('#nuevasol2'); if (b) b.onclick = nv; }
     $$('[data-sol]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.sol; pintar(); });
+    $$('[data-soltab]').forEach(b => b.onclick = () => { S.solTab = b.dataset.soltab; const n = needs.find(x => (S.solTab === 'abiertas') === (x.status === 'abierta')); if (n) S.solAbierta = n.id; pintar(); });
     $$('[data-qchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.qchat));
     $$('[data-qord]').forEach(b => b.onclick = () => { S.qOrden = b.dataset.qord; pintar(); }); { const o = $('#qord'); if (o) o.onchange = () => { S.qOrden = o.value; pintar(); }; }
     $$('[data-negociar]').forEach(b => b.onclick = () => propuestaPrecio({ chatId: b.dataset.negociar, actual: +b.dataset.amt, soyProv: false, despues: () => pintar() }));
@@ -4668,16 +4774,16 @@ function reservar(s, opt = {}){
   const atiende = (() => { const p = String(s.hours || '').split(/[–-]/); const a = hnum(p[0]), b = hnum(p[1]); return a != null && b != null && b > a ? [a, b] : [0, 24]; })();
   const ahora = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   // Una franja no se puede elegir si está fuera del horario de atención o, si es hoy, si ya está por terminar
-  const libre = (h, dia) => { const [i, f] = franja(h); if (f <= atiende[0] || i >= atiende[1]) return false; return dia !== diaISO(0) || f - ahora() >= 1; };
+  const libre = (h, dia) => { const [, f] = franja(h); return dia !== diaISO(0) || f - ahora() >= 1; }; void atiende;
   // Horario semanal del proveedor y franjas ya tomadas (se cargan al abrir)
   let horario = null; const ocupadas = {};
-  const enHorario = (h, dia) => { if (!horario) return true; const dd = new Date(dia + 'T12:00').getDay(); const [i, f] = franja(h); return horario.some(r => r.dia === dd && i >= r.desde && f <= r.hasta + 0.01); };
-  const trabajaDia = iso => !horario || horario.some(r => r.dia === new Date(iso + 'T12:00').getDay());
+  // Sin regla de horario: se puede pedir cualquier día y franja; quien atiende confirma o propone otra
+  const enHorario = () => true; const trabajaDia = () => true; void horario;
   const hayHoy = C.HORAS.some(h => libre(h, diaISO(0)));
   let sugerida = opt.cuando === 'hoy' ? diaISO(0) : opt.cuando === 'manana' ? diaISO(1) : opt.cuando === 'fecha' && opt.fecha ? opt.fecha : null;
   let avisoHoy = false; if (sugerida === diaISO(0) && !hayHoy) { sugerida = diaISO(1); avisoHoy = true; }
   let sel = sugerida, slot = franjaDeHora(opt.hora);
-  let mes = sel ? new Date(+sel.slice(0,4), +sel.slice(5,7) - 1, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  let mes = sel ? new Date(+sel.slice(0,4), +sel.slice(5,7) - 1, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1); let calAbierto = false;
   const porHora = /hora/i.test(s.unit);
   // Franjas que ya pasaron hoy no se pueden elegir
   const pasada = h => !libre(h, sel) || !enHorario(h, sel) || (ocupadas[sel] || []).includes(h);
@@ -4688,17 +4794,20 @@ function reservar(s, opt = {}){
     const total = opt.monto || s.price * horas;
     if (slot && pasada(slot)) slot = null;
     $('#calbox').innerHTML = `${sugerida ? `<div class="sugerida">${I('bolt2')}<span>${avisoHoy ? 'Hoy ya no quedan horarios, así que te sugerimos <b>mañana</b> a primera hora.' : `Te sugerimos ${sugerida === diaISO(0) ? '<b>hoy</b>' : sugerida === diaISO(1) ? '<b>mañana</b>' : `el <b>${esc(fechaLarga(sugerida))}</b>`}, como pediste.`} Puedes cambiarla.</span></div>` : ''}
-      <div class="calhd"><button class="iconbtn" id="mprev" aria-label="Mes anterior" ${mo===hoy.getMonth()&&y===hoy.getFullYear()?'disabled':''}>${I('back')}</button><b>${MESES[mo][0].toUpperCase()+MESES[mo].slice(1)} ${y}</b><button class="iconbtn" id="mnext" aria-label="Mes siguiente">${I('back')}</button></div>
-      <div class="cal">${DIAS.map(d=>`<span class="dh">${d}</span>`).join('')}${celdas.map(d=>{ if(!d) return '<span></span>'; const iso = d.toISOString().slice(0,10); const ok = d >= hoy && (horario ? trabajaDia(iso) : (s.days||[0,1,2,3,4,5,6]).includes(d.getDay())) && (iso !== diaISO(0) || hayHoy);
-        return `<button class="dd ${iso===diaISO(0)?'hoy':''}" data-d="${iso}" ${ok?'':'disabled'} aria-pressed="${sel===iso}">${d.getDate()}</button>`; }).join('')}</div>
-      <span class="note">${I('clock')} Atiende: ${esc(s.hours||'Por coordinar')}. Los días en gris no atiende.</span>
+      <div class="field"><label for="bfe">Fecha</label>${campoFecha('bfe', sel, 'calt')}</div>
+      <div class="calwrap" ${calAbierto ? '' : 'hidden'}><div class="calhd"><button class="iconbtn" id="mprev" aria-label="Mes anterior" ${mo===hoy.getMonth()&&y===hoy.getFullYear()?'disabled':''}>${I('back')}</button><b>${MESES[mo][0].toUpperCase()+MESES[mo].slice(1)} ${y}</b><button class="iconbtn" id="mnext" aria-label="Mes siguiente">${I('back')}</button></div>
+      <div class="cal">${DIAS.map(d=>`<span class="dh">${d}</span>`).join('')}${celdas.map(d=>{ if(!d) return '<span></span>'; const iso = d.toISOString().slice(0,10); const ok = d >= hoy && (iso !== diaISO(0) || hayHoy);
+        return `<button class="dd ${iso===diaISO(0)?'hoy':''}" data-d="${iso}" ${ok?'':'disabled'} aria-pressed="${sel===iso}">${d.getDate()}</button>`; }).join('')}</div></div>
+      ${s.hours ? `<span class="note">${I('clock')} Horario habitual: ${esc(s.hours)}. Puedes pedir otra hora; ${esc(s.name.split(' ')[0])} confirma.</span>` : ''}
       <span class="lbl" style="margin-top:10px;display:block">Hora de llegada</span>
-      ${!sel ? '<p class="note">Primero elige el día.</p>' : C.HORAS.every(pasada) ? `<p class="note">${sel === diaISO(0) ? 'Hoy ya no quedan horarios disponibles. Elige otro día.' : 'Ese día no hay horarios dentro de su horario de atención.'}</p>` : ''}
+      ${!sel ? '<p class="note">Primero elige el día.</p>' : C.HORAS.every(pasada) ? `<p class="note">${sel === diaISO(0) ? 'Hoy ya no quedan horarios. Elige otro día.' : 'Ese día ya tiene todas las horas ocupadas.'}</p>` : ''}
       <div class="chips wrap horas">${C.HORAS.map(h=>{ const oc = sel && (ocupadas[sel] || []).includes(h); return `<button class="chip ${oc?'ocupada':''}" data-slot="${h}" aria-pressed="${slot===h}" ${!sel || pasada(h)?'disabled':''} title="${oc?'Ya tiene una cita a esa hora':''}">${h}${oc?' · ocupado':''}</button>`; }).join('')}</div>
       <div class="totbox"><span>${opt.monto ? 'Monto acordado' : `S/ ${s.price} /${esc(s.unit)}${porHora?` × ${horas} h`:''}`}</span><b>${soles(total)}</b></div>`;
     $('#mnext').querySelector('svg').style.transform = 'rotate(180deg)';
     $('#mprev').onclick = () => { mes = new Date(y, mo - 1, 1); dibujar(); }; $('#mnext').onclick = () => { mes = new Date(y, mo + 1, 1); dibujar(); };
-    $$('[data-d]').forEach(b => b.onclick = async () => { sel = b.dataset.d; await cargarOcupadas(sel); dibujar(); });
+    $$('[data-d]').forEach(b => b.onclick = async () => { sel = b.dataset.d; calAbierto = false; await cargarOcupadas(sel); dibujar(); });
+    { const t = $('#calt'); if (t) t.onclick = () => { calAbierto = !calAbierto; dibujar(); }; }
+    bindCampoFecha('bfe', async v => { if (!v) return; if (v < diaISO(0)) return toast('Esa fecha ya pasó'); sel = v; mes = new Date(+v.slice(0,4), +v.slice(5,7) - 1, 1); await cargarOcupadas(sel); dibujar(); }, true);
     $$('[data-slot]').forEach(b => b.onclick = () => { slot = b.dataset.slot; dibujar(); });
   };
   const cargarOcupadas = async dia => { if (!dia || ocupadas[dia] || !API.busySlots) return; try { ocupadas[dia] = await API.busySlots(s.providerId, dia); } catch (e) { ocupadas[dia] = []; } };
@@ -4797,7 +4906,7 @@ function cardCita(b, tr){
   if (b.status === 'terminada' && !b.rated) acc.push(`<button class="btn sm aji" data-cact="calificar" data-id="${b.id}">${I('star')} Calificar a ${nombre}</button>`);
   const puedeReclamar = !b.reclamo && (['confirmada','en_camino','llego'].includes(b.status) || (b.status === 'terminada' && Date.now() - (b.finTs || 0) < 72 * 36e5));
   if (!['cancelada','rechazada'].includes(b.status)) acc.push(`<button class="btn sm ghost" data-pdf="${b.id}">${I('doc')} Resumen PDF</button>`);
-  if (puedeReclamar) acc.push(`<button class="btn sm ghost" data-cact="reclamo" data-id="${b.id}">${I('shield')} ${b.iAmProvider ? 'Reportar un problema' : '¿No vino? Reportar'}</button>`);
+  if (puedeReclamar) acc.push(`<button class="btn sm ghost" data-cact="reclamo" data-id="${b.id}">${I('shield')} Reportar</button>`);
   return `<article class="cita ${fin?'fin':''}" id="cita-${b.id}">
     <header>${av(b.other)}<div style="flex:1;min-width:0"><span class="rol ${yo?'prov':'cli'}">${yo ? 'Te contrataron' : 'Contrataste'}</span><br><b>${esc(b.other && b.other.name || '')}</b><br><span class="note">${esc(b.other && b.other.sub || '')}</span></div>
       <span class="pill ${(ESTADO_CITA[b.status]||[])[1]}">${(ESTADO_CITA[b.status]||[b.status])[0]}</span></header>
@@ -5627,6 +5736,65 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-lega
   if (!t) return; const prev = $('#modal').innerHTML;
   const caja = document.createElement('div'); caja.className = 'legalbox'; caja.innerHTML = `<div class="sheet legal-doc" role="dialog" aria-modal="true" aria-label="${esc(t)}"><button class="x" aria-label="Cerrar">${I('x')}</button><div class="pad"><h2>${esc(t)}</h2>${h}<button class="btn aji" id="lgok" style="margin-top:12px">Entendido</button></div></div>`;
   document.body.appendChild(caja); const cerrar = () => caja.remove(); caja.querySelector('.x').onclick = cerrar; caja.querySelector('#lgok').onclick = cerrar; caja.onclick = ev => { if (ev.target === caja) cerrar(); }; void prev; }, true);
+
+const edadDe = iso => { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return -1; const n = new Date(iso + 'T12:00'), h = new Date(); let e = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) e--; return e; };
+// Filtros de Buscar: menú desplegable, se pueden marcar varios a la vez
+const FB = [['cerca', 'pin', 'Más cerca (hasta 10 km)'], ['barato', 'key', 'Más económicos primero'], ['online', 'eye', 'En línea ahora'], ['top', 'star', 'Mejor valorados (4.7+)'], ['rapido', 'bolt', 'Responden en 15 min'], ['exp', 'check', 'Con 50+ trabajos'], ['video', 'play', 'Con video'], ['oro', 'crown', 'Nivel Oro']];
+function filtrosMenu(){ const F = S.fb || new Set();
+  return `<details class="fmenu" ${S.fbOpen ? 'open' : ''}><summary class="chip ${F.size ? 'on' : ''}">${I('list')} Filtros${F.size ? ` <span class="fcount">${F.size}</span>` : ''}</summary>
+    <div class="fpanel" role="group" aria-label="Filtros">${FB.map(([k, ic, n]) => `<label class="fopt"><input type="checkbox" data-fb="${k}" ${F.has(k) ? 'checked' : ''}>${I(ic)}<span>${n}</span></label>`).join('')}
+      <div class="fpie"><button type="button" class="link" id="fbclr">Limpiar</button><button type="button" class="btn sm aji" id="fbok">Ver resultados</button></div></div></details>`; }
+function bindFiltros(redibujar){
+  const m = $('.fmenu'); if (!m) return; m.ontoggle = () => { S.fbOpen = m.open; };
+  $$('[data-fb]').forEach(c => c.onchange = () => { const F = S.fb ||= new Set(); c.checked ? F.add(c.dataset.fb) : F.delete(c.dataset.fb); const n = m.querySelector('summary'); n.classList.toggle('on', F.size > 0); n.innerHTML = `${I('list')} Filtros${F.size ? ` <span class="fcount">${F.size}</span>` : ''}`; });
+  $('#fbok').onclick = () => { S.fbOpen = false; redibujar(); };
+  $('#fbclr').onclick = () => { S.fb = new Set(); S.fbOpen = false; redibujar(); };
+}
+// ==================== v22: fecha escrita con calendario, nota de voz, splash ====================
+const isoDeTxt = t => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim()); if (!m) return ''; const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; const dt = new Date(iso + 'T12:00'); return isNaN(dt) || dt.getDate() !== +m[1] ? '' : iso; };
+const txtDeIso = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
+function campoFecha(id, iso, toggleId){
+  return `<div class="fcampo"><input id="${id}" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" value="${txtDeIso(iso)}" data-iso="${iso || ''}" aria-label="Fecha (día/mes/año)">
+    <button type="button" class="btn line sm" id="${toggleId || id + '-cal'}" aria-label="Abrir calendario">${I('cal')} Calendario</button>
+    ${toggleId ? '' : `<input type="date" class="fpick" id="${id}-pick" min="${diaISO(0)}" value="${iso || ''}" tabindex="-1" aria-hidden="true">`}</div>`;
+}
+function bindCampoFecha(id, alCambiar, externo){
+  const i = $('#' + id); if (!i) return;
+  i.oninput = () => { let v = i.value.replace(/\D/g, '').slice(0, 8); if (v.length > 4) v = v.slice(0, 2) + '/' + v.slice(2, 4) + '/' + v.slice(4); else if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); i.value = v;
+    const iso = v.length === 10 ? isoDeTxt(v) : ''; i.dataset.iso = iso; i.classList.toggle('mal', v.length === 10 && !iso); if (iso || !v) alCambiar(iso); };
+  if (externo) return;
+  const pk = $('#' + id + '-pick'), bt = $('#' + id + '-cal');
+  if (bt && pk) bt.onclick = () => { try { pk.showPicker(); } catch (e) { pk.focus(); pk.click(); } };
+  if (pk) pk.onchange = () => { i.value = txtDeIso(pk.value); i.dataset.iso = pk.value; i.classList.remove('mal'); alCambiar(pk.value); };
+}
+// Nota de voz: se graba dentro de la app (el selector de archivos del celular abría la cámara)
+async function grabarNota(listo){
+  const alterno = () => { const f = document.createElement('input'); f.type = 'file'; f.accept = 'audio/*'; f.onchange = async () => { const x = f.files[0]; if (!x) return; if (x.size > 6e6) return toast('El audio pesa más de 6 MB'); listo(await readFile(x)); }; f.click(); };
+  if (!navigator.mediaDevices || !window.MediaRecorder) return alterno();
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast('Permite el micrófono para grabar, o sube un audio.'); return alterno(); }
+  const rec = new MediaRecorder(st); const partes = []; let seg = 0; const t0 = Date.now();
+  const caja = document.createElement('div'); caja.className = 'legalbox';
+  caja.innerHTML = `<div class="sheet rec-box" role="dialog" aria-label="Grabando nota de voz"><div class="pad" style="text-align:center"><span class="rec-dot"></span><h2 style="margin:10px 0 4px">Grabando…</h2><b id="rect">0:00</b><p class="note">Máximo 60 segundos. Cuenta qué pasa y dónde.</p>
+    <div class="wz-foot"><button class="btn line" id="recx">Cancelar</button><button class="btn aji" id="recok">${I('check')} Listo</button></div></div></div>`;
+  document.body.appendChild(caja);
+  const fin = () => { clearInterval(tm); st.getTracks().forEach(t => t.stop()); caja.remove(); };
+  const tm = setInterval(() => { seg = Math.floor((Date.now() - t0) / 1000); const e = caja.querySelector('#rect'); if (e) e.textContent = `0:${String(seg).padStart(2, '0')}`; if (seg >= 60) rec.stop(); }, 250);
+  let cancelado = false;
+  rec.ondataavailable = e => e.data.size && partes.push(e.data);
+  rec.onstop = async () => { fin(); if (cancelado || !partes.length) return; const b = new Blob(partes, { type: rec.mimeType || 'audio/webm' }); if (b.size > 6e6) return toast('La nota es muy larga'); listo(await readFile(b)); toast('Nota de voz lista'); };
+  caja.querySelector('#recx').onclick = () => { cancelado = true; rec.stop(); };
+  caja.querySelector('#recok').onclick = () => rec.stop();
+  rec.start();
+}
+// Pantalla de inicio en la app del celular (APK): "Cada día, una oportunidad"
+(function splash(){
+  const esApk = /SaveDayApp/i.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches || /[?&]splash=1/.test(location.search);
+  if (!esApk || sessionStorage.getItem('sd.splash')) return;
+  try { sessionStorage.setItem('sd.splash', '1'); } catch (e) {}
+  const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="sp-frase"><span class="sp-a">Cada día,</span><span class="sp-b">una oportunidad</span></div><div class="sp-logo">SaveDay</div>`;
+  document.body.appendChild(el); setTimeout(() => el.classList.add('fuera'), 1900); setTimeout(() => el.remove(), 2500);
+})();
 })();
 
 </script>
