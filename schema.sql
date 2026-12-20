@@ -2880,3 +2880,43 @@ begin
 end $$;
 drop trigger if exists t_portada_valida on public.services;
 create trigger t_portada_valida before insert or update of portada on public.services for each row execute function public.portada_valida();
+
+-- v22: mayoría de edad al registrarse, nombre fijo al verificarse y nuevas categorías
+alter table public.profiles add column if not exists fecha_nacimiento date;
+create or replace function public.edad_al_registrarse() returns trigger language plpgsql security definer set search_path = public as $$
+declare n date;
+begin
+  -- Solo el registro con correo trae el DNI; el ingreso con Google pide la fecha al registrar el DNI
+  if new.raw_user_meta_data ? 'dni' then
+    begin n := (new.raw_user_meta_data->>'nacimiento')::date; exception when others then n := null; end;
+    if n is null then raise exception 'Escribe tu fecha de nacimiento'; end if;
+    if n > (current_date - interval '18 years')::date then raise exception 'Debes tener 18 años o más para usar SaveDay'; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_edad_registro on auth.users;
+create trigger t_edad_registro before insert on auth.users for each row execute function public.edad_al_registrarse();
+create or replace function public.guardar_nacimiento() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update profiles set fecha_nacimiento = (new.raw_user_meta_data->>'nacimiento')::date where id = new.id and new.raw_user_meta_data ? 'nacimiento';
+  return new;
+exception when others then return new;
+end $$;
+drop trigger if exists t_zzz_nacimiento on auth.users;
+create trigger t_zzz_nacimiento after insert on auth.users for each row execute function public.guardar_nacimiento();
+
+-- Con la identidad verificada, el nombre y la fecha de nacimiento ya no se pueden cambiar (solo el equipo)
+create or replace function public.nombre_fijo() returns trigger language plpgsql as $$
+begin
+  if not public.is_admin() and old.is_verified and (new.full_name is distinct from old.full_name or new.fecha_nacimiento is distinct from old.fecha_nacimiento) then
+    raise exception 'Tu cuenta ya está verificada: el nombre no se puede cambiar. Si hay un error, escríbenos a soporte.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_nombre_fijo on public.profiles;
+create trigger t_nombre_fijo before update on public.profiles for each row execute function public.nombre_fijo();
+
+-- Categorías: "Transporte y carga" pasa a "Cargas" (sin reparto ni traslado); Gasfitería y Reparaciones pasan a Construcción y reparaciones
+update public.categorias set nombre = 'Cargas' where id = 'transporte';
+update public.subcategorias set categoria_id = 'construccion' where nombre in ('Gasfitería', 'Reparaciones y mantenimiento del hogar');
+update public.subcategorias set activa = false where categoria_id = 'transporte' and nombre in ('Traslado de objetos', 'Reparto de encargos');

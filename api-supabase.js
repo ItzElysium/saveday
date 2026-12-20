@@ -47,13 +47,14 @@
     getUser: me,
     async signIn({ email, password }) { ok(await sb.auth.signInWithPassword({ email, password })); cached = null; return me() },
     // Registro: el DNI viaja una sola vez; un trigger en auth.users lo guarda cifrado (hash único) y lo borra de los metadatos
-    async signUp({ name, email, password, role, dni, acepta, captcha, tipo, ruc, razon }) {
-      if (!acepta) throw new Error('Acepta los términos y la política de datos personales');
+    async signUp({ name, email, password, role, dni, acepta, captcha, tipo, ruc, razon, nacimiento }) {
+      { const n = new Date((nacimiento || '') + 'T12:00'), h = new Date(); let e = h.getFullYear() - n.getFullYear(); if (h < new Date(n.getFullYear() + e, n.getMonth(), n.getDate())) e--; if (isNaN(e)) throw new Error('Escribe tu fecha de nacimiento'); if (e < 18) throw new Error('Debes tener 18 años o más para usar SaveDay'); }
+      if (!acepta) throw new Error('Marca la opción "He leído y acepto los términos y condiciones de uso": lee y acepta los términos.');
       if (!/^\d{8}$/.test(String(dni || ''))) throw new Error('El DNI debe tener 8 dígitos');
       if (!(String(password).length >= 8 && /[a-z]/i.test(password) && /\d/.test(password))) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
       if (!(await sb.rpc('dni_disponible', { p_dni: dni })).data) throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.');
       let ref = null; try { ref = localStorage.getItem('saveday.ref'); } catch (e) {}
-      const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: volver(), captchaToken: captcha || undefined, data: { full_name: name, role, dni, ref, consentimiento: '2026-12', tipo: tipo || 'persona', ruc: ruc || null, razon: razon || null } } }));
+      const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: volver(), captchaToken: captcha || undefined, data: { full_name: name, role, dni, nacimiento, ref, consentimiento: '2026-12', tipo: tipo || 'persona', ruc: ruc || null, razon: razon || null } } }));
       cached = null; return d.session ? me() : { pendiente: false, email };
     },
     async verifyEmail(code, email) { ok(await sb.auth.verifyOtp({ email: email || (cached || {}).email, token: String(code).trim(), type: 'signup' })); cached = null; return true; },

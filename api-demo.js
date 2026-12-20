@@ -18,7 +18,7 @@
     ['p12','salud','Psicología','Ps. Renzo Alarcón','m',41,'Terapia de pareja y familia','Especialista en terapia sistémica. Primera consulta de orientación a precio reducido.',140,'sesión','Online',39,4.8,'977 310 509',[],'',[2,4,6],'10 am – 8 pm',90,'C.Ps.P. 18877'],
     ['p13','salud','Nutrición','Lic. Fiorella Ríos','f',30,'Plan de alimentación con comida peruana de casa','Nutricionista colegiada. Planes que incluyen lo que comes de verdad: arroz, menestras y tu lomo saltado del domingo.',90,'sesión','Pueblo Libre',45,4.8,'948 632 170',[['Lista de compras semanal',15]],'',[1,3,5],'8 am – 2 pm',30,'C.N.P. 7731'],
     ['p14','construccion','Electricista','Javier Ccahuana','m',44,'Instalaciones, tableros, cortocircuitos y pozo a tierra','Técnico con 18 años de experiencia. Atiendo emergencias el mismo día en Lima Este y Centro. Garantía de 30 días.',70,'visita','San Miguel',132,4.9,'936 507 811',[['Emergencia nocturna',50]],'',[1,2,3,4,5,6],'7 am – 10 pm',6],
-    ['p15','hogar','Gasfitería','Pedro Inga','m',50,'Gasfitería: fugas, terma, caños y desatoros','Arreglo fugas, instalo termas y destapo desagües. Presupuesto sin costo al llegar.',60,'visita','Chorrillos',97,4.6,'921 774 039',[],'',[1,2,3,4,5,6],'8 am – 6 pm',22],
+    ['p15','construccion','Gasfitería','Pedro Inga','m',50,'Gasfitería: fugas, terma, caños y desatoros','Arreglo fugas, instalo termas y destapo desagües. Presupuesto sin costo al llegar.',60,'visita','Chorrillos',97,4.6,'921 774 039',[],'',[1,2,3,4,5,6],'8 am – 6 pm',22],
     ['p16','construccion','Técnico de PC','Kevin Lozano','m',26,'Formateo, limpieza y armado de PC y laptops','Voy a tu casa u oficina o lo hacemos remoto. Recupero archivos y armo PCs gamer.',50,'visita','Callao',58,4.7,'952 018 776',[['Recuperar archivos',40]],'',[1,2,3,4,5,6,0],'10 am – 10 pm',15],
     ['p17','hogar','Limpieza del hogar','Marleny Torres','f',38,'Limpieza profunda de departamentos y post-mudanza','Trabajo con mis propios productos. Por horas o por departamento completo.',25,'hora','La Molina',110,4.9,'968 224 590',[['Lavado de muebles',60]],'',[1,2,3,4,5],'7 am – 5 pm',14],
     ['p19','cocina','Cocina a domicilio','Gladys Mamani','f',47,'Menú semanal casero y cocina para eventos familiares','Cocinera con 20 años en casas de familia y un restaurante en Lince. Preparo el menú de la semana en tu casa (ají de gallina, seco, causa) y cocino para cumpleaños de hasta 40 personas.',30,'hora','Lince',84,4.9,'951 870 336',[['Compras del mercado',20],['Postres (picarones, mazamorra)',35]],'Los insumos los paga el cliente.',[1,2,3,4,5,6],'8 am – 4 pm',16],
@@ -62,8 +62,6 @@
       ['Lavado de ropa','Lavado de ropa a mano y en lavadora','Lavo, tiendo y doblo. Cuido prendas delicadas y separo colores.',18,'hora','f'],
       ['Lavado de zapatillas','Lavado profundo de zapatillas','Limpieza de suelas, plantillas y blanqueado. Recojo y entrego.',15,'visita','x'],
       ['Lavado y planchado de prendas','Lavado y planchado de camisas y uniformes','Planchado con vapor; camisas, uniformes escolares y ropa de trabajo.',20,'hora','f'],
-      ['Gasfitería','Gasfitero: fugas, caños, desagües y termas','Reparo fugas, cambio griferías e instalo termas. Diagnóstico al llegar.',55,'visita','m'],
-      ['Reparaciones y mantenimiento del hogar','Maestro para arreglos en casa','Cuelgo repisas y cortinas, cambio enchufes, arreglo puertas y pequeños desperfectos.',50,'visita','m'],
       ['Cuidado de niños','Niñera con experiencia y referencias','Cuido niños de 1 a 10 años: juegos, tareas y comidas. Curso de primeros auxilios.',20,'hora','f'],
       ['Jardinería','Jardinero: poda, césped y mantenimiento','Corto césped, podo árboles y arbustos, abono, riego y limpieza de jardín. Llevo mis herramientas.',40,'visita','m']],
     belleza: [['Corte de cabello','Corte de cabello a domicilio','Cortes para dama, caballero y niños. Llevo mis herramientas desinfectadas.',30,'visita','x'],
@@ -78,7 +76,9 @@
       ['Preparación de alimentos','Preparación de loncheras y comidas saludables','Loncheras escolares, comida para la semana y porciones congeladas.',25,'hora','f'],
       ['Apoyo en preparación de eventos','Apoyo en cocina para eventos familiares','Bocaditos, parrillas y platos de fondo para cumpleaños y reuniones.',120,'evento','x'],
       ['Ayudante de repostería','Tortas, bocaditos y postres por encargo','Tortas de cumpleaños, alfajores, pie de limón y mesas de dulces.',35,'hora','f']],
-    construccion: [['Construcción y obras','Maestro de obra para ampliaciones','Tarrajeo, cerámica, muros y techos. Presupuesto por metro cuadrado.',120,'visita','m'],
+    construccion: [['Gasfitería','Gasfitero: fugas, caños, desagües y termas','Reparo fugas, cambio griferías e instalo termas. Diagnóstico al llegar.',55,'visita','m'],
+      ['Reparaciones y mantenimiento del hogar','Maestro para arreglos en casa','Cuelgo repisas y cortinas, cambio enchufes, arreglo puertas y pequeños desperfectos.',50,'visita','m'],
+      ['Construcción y obras','Maestro de obra para ampliaciones','Tarrajeo, cerámica, muros y techos. Presupuesto por metro cuadrado.',120,'visita','m'],
       ['Obreros y ayudantes de construcción','Ayudante de construcción por día','Mezcla, acarreo de material, limpieza de obra y demolición menor.',25,'hora','m'],
       ['Pintores','Pintor de interiores y fachadas','Empaste, lijado y pintura látex o esmalte. Protejo pisos y muebles.',60,'visita','m'],
       ['Carpintería','Carpintero: muebles y reparaciones','Muebles de melamina a medida, arreglo de puertas, closets y cajones.',60,'visita','m'],
@@ -112,8 +112,6 @@
       ['Recojo de encargos','Recojo de encargos y paquetes','Recojo en tiendas, agencias y courier; entrego con foto de confirmación.',15,'visita','m']],
     transporte: [['Carga y descarga de cajas','Carga y descarga de mercadería','Apoyo en descarga de camiones, almacenes y tiendas.',20,'hora','m'],
       ['Ayudantes de mudanza','Ayudante de mudanza','Embalo, cargo y armo tus muebles. Llevo frazadas y stretch film.',25,'hora','m'],
-      ['Traslado de objetos','Traslado de muebles y objetos en camioneta','Fletes pequeños dentro de Lima con camioneta propia.',80,'visita','m'],
-      ['Reparto de encargos','Repartidor en moto','Entregas rápidas en moto en el mismo distrito o zonas cercanas.',12,'visita','m'],
       ['Apoyo en almacenes','Apoyo en almacén e inventarios','Conteo, orden de mercadería y preparación de pedidos.',16,'hora','x']],
     automotriz: [['Lavado de autos','Lavado de autos a domicilio','Lavado exterior, aspirado y silicona de llantas en tu cochera.',40,'visita','m'],
       ['Limpieza interior de vehículos','Limpieza interior de vehículos','Lavado de asientos y alfombras, desinfección y olor a nuevo.',80,'visita','m'],
@@ -858,11 +856,13 @@
       const L = ((DB.intentos ||= {})[email] ||= { n: 0, hasta: 0 }); if (L.hasta > Date.now()) throw new Error(`Demasiados intentos. Espera ${Math.ceil((L.hasta - Date.now()) / 60000)} min o recupera tu contraseña.`);
       try { const r = await _signIn({ email, password }); L.n = 0; const u = me(); if (u.suspended) { DB.session = null; save(); throw new Error('Esta cuenta está suspendida. Escríbenos a soporte.'); } anotarDispositivo(u); save(); return r; }
       catch (e) { if (/incorrectos/.test(e.message)) { L.n++; if (L.n >= 5) { L.hasta = Date.now() + 5 * 60e3; L.n = 0; } save(); } throw e; } },
-    async signUp({ name, email, password, role, dni, acepta }) { await wait(); email = String(email || '').trim().toLowerCase(); name = String(name || '').trim();
+    async signUp({ name, email, password, role, dni, acepta, nacimiento }) { const edad = iso => { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return -1; const n = new Date(iso + 'T12:00'), h = new Date(); let e = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) e--; return e; }; await wait(); email = String(email || '').trim().toLowerCase(); name = String(name || '').trim();
       if (name.split(/\s+/).length < 2) throw new Error('Escribe tu nombre y apellido');
       if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) throw new Error('Escribe un correo válido');
       if (!claveFuerte(password)) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
       if (!dniValido(dni)) throw new Error('El DNI debe tener 8 dígitos');
+      if (edad(nacimiento) < 0) throw new Error('Escribe tu fecha de nacimiento');
+      if (edad(nacimiento) < 18) throw new Error('Debes tener 18 años o más para usar SaveDay');
       if (!acepta) throw new Error('Marca la opción "He leído y acepto los términos y condiciones de uso": lee y acepta los términos.');
       if (Object.values(DB.users).some(x => x.email === email)) throw new Error('Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.');
       const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.'); }
@@ -1241,4 +1241,9 @@
         const sv = DB.services.find(x => x.id === raw.serviceId) || {}; return { ...c, needId: raw.needId || null, cita: b ? b.status : null, online: !!sv.online && raw.providerId !== (me() || {}).id }; }); }
   });
   // ==== /v19 demo ====
+  // ==== v22 demo: categorías nuevas (Gasfitería y Reparaciones en Construcción; sin traslado ni reparto) ====
+  const _ls22 = API.listServices, QUITADAS = ['Traslado de objetos', 'Reparto de encargos'], A_CONSTR = ['Gasfitería', 'Reparaciones y mantenimiento del hogar'];
+  Object.assign(API, { async listServices() { return (await _ls22()).filter(x => !QUITADAS.includes(x.sub)).map(x => A_CONSTR.includes(x.sub) ? { ...x, cat: 'construccion' } : x); } });
+  try { (DB.services || []).forEach(x => { if (A_CONSTR.includes(x.sub)) x.cat = 'construccion'; }); (DB.needs || []).forEach(x => { if (A_CONSTR.includes(x.sub)) x.cat = 'construccion'; }); } catch (e) {}
+  // ==== /v22 demo ====
 })();
