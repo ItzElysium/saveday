@@ -147,7 +147,7 @@ async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API
 function renderNav(){
   const u = S.user;
   $('#tabs').innerHTML = [
-    ['inicio', I('home'), 'Inicio'], ['buscar', I('search'), 'Buscar'], ['cotizaciones', I('quote'), 'Panel'], ['mensajes', I('chat'), 'Mensajes'], ['guardados', I('heart'), 'Guardados'],
+    ['inicio', I('home'), 'Inicio'], ['buscar', I('search'), 'Buscar'], ['cotizaciones', I('quote'), 'Panel'], ...(UCF().TIPOS.length ? [['urgente', I('bolt'), 'Urgente']] : []), ['mensajes', I('chat'), 'Mensajes'], ['guardados', I('heart'), 'Guardados'],
     ['cuenta', u ? `<span class="me">${fotoU(u)}</span>` : I('user'), u ? 'Perfil' : 'Ingresar']
   ].map(([v, ic, l]) => `<button data-view="${v}" aria-current="${S.view===v}">${ic}<span>${l}</span>${v==='guardados'&&S.favs.length?`<span class="dot">${S.favs.length}</span>`:''}${v==='mensajes'&&S.unread?.msgs?`<span class="dot">${S.unread.msgs}</span>`:''}${v==='cotizaciones'&&S.unread?.cot?`<span class="dot">${S.unread.cot}</span>`:''}</button>`).join('');
   const bb = $('#bellBtn'); if (bb) { bb.innerHTML = I('bell') + (S.unread?.notis ? `<span class="dot">${S.unread.notis}</span>` : ''); bb.onclick = abrirNotis; }
@@ -165,26 +165,7 @@ let rotTimer;
 async function render(){ clearInterval(rotTimer); document.body.classList.toggle('en-portada', S.view === 'portada'); await VIEWS[S.view](); avisoCorreo(); }
 
 // ---------------- Inicio ----------------
-function card(s){
-  const lv = nivel(s); const fav = S.favs.includes(s.id);
-  return `<article class="card" data-cat="${s.cat}">
-    <button class="heart" data-fav="${s.id}" aria-pressed="${fav}" aria-label="${fav?'Quitar de guardados':'Guardar'}">${I('heart')}</button>
-    ${s.boosted ? `<span class="ribbon boost">${I('flame')} Boost</span>` : s.featured ? '<span class="ribbon">Destacado</span>' : ''}
-    <button class="open" data-open="${s.id}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1">
-      ${coverHtml(s, false, `<span class="avw f-${formOf(s)}">${avatar(s)}</span>`)}
-      ${s.online ? '<span class="on-dot" title="En línea"></span>' : ''}
-      <div class="body">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="nm">${esc(s.name)}${s.verified?I('verified'):''}</span>${lvlBadge(lv)}</div>
-        <span class="sub">${esc(s.sub)} · ${esc(s.dist)}</span>
-        ${formChip(s)}
-        <h3>${esc(s.title)}</h3>
-        <div class="badges">${badgesOf(s).slice(0,2).map(bdg).join('')}</div>
-        <div class="foot"><span class="price">S/ ${s.price}<small> /${esc(s.unit)}</small></span>
-          ${fstars(s)}${trab(s)}</div>
-      </div>
-    </button>
-  </article>`;
-}
+
 function bindCards(root = document){
   root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => perfil(S.services.find(s => s.id === b.dataset.open)));
   root.querySelectorAll('[data-fav]').forEach(b => b.onclick = run(async e => { e.stopPropagation(); if (!requireLogin(null, 'Inicia sesión para guardar')) return;
@@ -199,62 +180,38 @@ VIEWS.inicio = async function(){
 };
 function drawInicio(){
   const all = S.services.filter(s => s.active);
-  let list = filtrarServicios(all);
-  if (S.form) list = list.filter(s => formOf(s) === S.form);
-  const f = S.filter;
-  if (f === 'online') list = list.filter(s => s.online);
-  if (f === 'oro') list = list.filter(s => nivel(s) === 'oro');
-  if (f === 'rapido') list = list.filter(s => badgesOf(s).some(b => b[0] === 'bolt'));
-  if (f === 'video') list = list.filter(s => s.video);
-  list.sort(f === 'top' ? (a,b) => b.rating - a.rating || b.n - a.n : f === 'barato' ? (a,b) => a.price - b.price : (a,b) => score(b) - score(a));
-  const filtering = S.cat || S.q || S.dist || f || S.form;
+  const km = s => { const g = geoOf(s); return g ? kmEntre(miLugar(), g) : 9999; };
+  const cerca = all.filter(s => km(s) <= 25).sort((a,b) => score(b) - score(a));
+  const list = cerca.length ? cerca : [...all].sort((a,b) => km(a) - km(b));
   const online = all.filter(s => s.online).sort((a,b) => score(b) - score(a));
-  const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 8);
-  const c = S.cat && catOf(S.cat);
+  const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 5);
+  const cuantos = Object.fromEntries(CATS.map(k => [k.id, all.filter(s => s.cat === k.id).length]));
+  const cats = [...CATS].sort((a,b) => cuantos[b.id] - cuantos[a.id]);
+  const demo = S.user && API.urgDemo && all.some(s => s.providerId === S.user.id && UCF().TIPOS.some(t => t.cat === s.cat));
   $('#app').innerHTML = `
-  <div id="pidebox" class="arriba">${cajaPedir()}</div>
-  <section class="hero">
-    <h1>Personas verificadas para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
-    <p>Técnicos, profesionales, estudiantes e independientes con DNI, rostro y antecedentes verificados, para servicios y cachuelos del día a día. Compara cotizaciones y reseñas, y agenda con seguimiento hasta tu puerta.</p>
-    <div class="search" role="search">
-      <label class="q">${I('search')}<input id="q" placeholder="Limpieza, manicure, mudanza, clases…" value="${esc(S.q)}" aria-label="Buscar"></label>
-      <select id="dist" aria-label="Distrito">${distOptions(S.dist)}</select>
-    </div>
-    <div class="trust"><span>${I('idcard')} DNI y rostro verificados</span><span>${I('doc')} Certificado Único Laboral</span><span>${I('shield')} Seguimiento de la cita</span></div>
-  </section>
-  ${online.length ? `<div class="stories" aria-label="En línea ahora">${online.slice(0,14).map(s=>`<button class="story f-${formOf(s)}" data-cat="${s.cat}" data-open="${s.id}"><span class="ring"><span>${avatar(s)}</span><i class="live">EN LÍNEA</i></span><b>${esc(s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0])}</b></button>`).join('')}</div>` : ''}
-  <div class="section-h"><h2>¿Qué necesitas?</h2></div>
-  <div class="cats">${(S.allCats || S.cat ? CATS : CATS.slice(0,8)).map(k=>`<button class="cat" data-cat="${k.id}" data-c="${k.id}" aria-pressed="${S.cat===k.id}"><span class="ic">${I(k.icon)}</span><span class="ct"><b>${k.name}</b><span class="cd">${(n=>n+(n===1?' persona':' personas'))(all.filter(s=>s.cat===k.id).length)} · ${k.desc}</span></span></button>`).join('')}</div>
-  ${S.allCats || S.cat ? '' : `<button class="btn line sm" id="allcats" style="margin-top:10px">Ver las ${CATS.length} categorías</button>`}
-  ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo '+c.name.toLowerCase()}</button>`).join('')}</div>` : ''}
-  <div class="section-h" style="margin-top:14px"><h2 style="font-size:18px">¿Quién te ayuda?</h2><small>El color de las estrellas te lo dice</small></div>
-  ${formLegend(S.form)}
-  <div class="chips">${FILTERS.map(([id,l,ic])=>`<button class="chip" data-f="${id}" aria-pressed="${f===id}">${I(ic)}${l}</button>`).join('')}<button class="chip" id="gourg">${I('bolt2')}Para hoy</button></div>
-  ${!filtering && (S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
-  ${!filtering ? `<div class="section-h"><h2>${I('trophy')} Top de la semana</h2><small>Por nota y número de reseñas</small></div>${podio(top)}
-    <div class="rank">${top.slice(3).map((s,i)=>`<button class="rk" data-cat="${s.cat}" data-open="${s.id}"><span class="num">${i+4}</span>${av(s)}<span class="rkt"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="rkb">${lvlBadge(nivel(s))}</span></span></button>`).join('')}</div>` : ''}
-  <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
-  ${list.length ? `<div class="grid">${list.slice(0, 24).map(card).join('')}</div>${list.length > 24 ? `<button class="btn line" id="vermas" style="margin:14px auto 0;display:flex">Ver las ${list.length} personas en Buscar</button>` : ''}` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
-  ${legal()}
-  ${botonPedir()}`;
-  pintarCajaPedir(); $('#gourg').onclick = () => go('urgente'); { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
-  bindPedir();
+  <section class="caja" id="caja">${cajaPedir()}</section>
+  <div id="pidebox"></div>
+  <button class="irbuscar" id="irbuscar">${I('search')}<span>Buscar por oficio o por nombre</span></button>
+  ${online.length ? `<div class="section-h"><h2>En línea ahora</h2></div><div class="enlinea">${online.slice(0,10).map(s=>`<button class="el" data-open="${s.id}"><span class="avr">${avatar(s)}<i></i></span><span><b>${esc(primerNombre(s))}</b><small>${esc(s.sub)}</small></span></button>`).join('')}</div>` : ''}
+  <div class="section-h"><h2>Por servicio</h2></div>
+  <div class="porserv">${(S.allCats ? cats : cats.slice(0,6)).map(k=>`<button class="ps" data-c="${k.id}"><b>${esc(k.name)}</b><small>${cuantos[k.id]} ${cuantos[k.id]===1?'persona':'personas'}</small></button>`).join('')}</div>
+  ${S.allCats ? '' : `<button class="link mas" id="allcats">Ver los ${CATS.length} rubros</button>`}
+  ${top.length > 2 ? `<section class="mejores"><div><h2>Los mejores de la semana</h2><p>Según su calificación y cuántas personas opinaron.</p></div>
+    <ol>${top.map((s,i)=>`<li><button data-open="${s.id}"><span class="n">${i+1}</span><span class="avr">${avatar(s)}</span><span class="t"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></span><span class="r"><b>${s.rating.toFixed(1)}</b><small>${s.n} opiniones</small></span></button></li>`).join('')}</ol></section>` : ''}
+  ${(S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
+  <div class="section-h"><h2>Personas cerca de ti</h2><small>El color de la estrella indica su formación</small></div>
+  <div class="gente">${list.slice(0, 12).map(filaServicio).join('')}</div>
+  ${list.length > 12 ? `<button class="btn line ancho" id="vermas">Ver a las ${all.length} personas</button>` : ''}
+  ${demo ? `<p class="note" style="margin-top:22px">Modo demo: <button class="link" id="urgdemo">simular una urgencia</button> para ver cómo le llega al técnico.</p>` : ''}
+  ${legal()}`;
+  bindCaja(); pintarCajaPedir();
+  { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
   { const vm = $('#vermas'); if (vm) vm.onclick = () => go('buscar'); }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
-  bindPosts($('#app'));
-  clearInterval(rotTimer); let k = 0; rotTimer = setInterval(() => { const r = $('#rot'); if (!r) return clearInterval(rotTimer); k = (k+1) % ROT.length; [...r.children].forEach((x,i)=>{ x.classList.toggle('on', i===k); if (i===k) x.removeAttribute('aria-hidden'); else x.setAttribute('aria-hidden','true'); }); }, 2400);
-  // Buscar desde Inicio te lleva a la pestaña Buscar (los resultados quedan arriba)
-  const irABuscar = () => { clearInterval(rotTimer); S.modo = 'lista'; go('buscar'); setTimeout(() => { const n = $('#q2'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 60); };
-  const q = $('#q'); q.oninput = e => { S.q = e.target.value; if (S.q.trim()) irABuscar(); };
-  q.onkeydown = e => { if (e.key === 'Enter') irABuscar(); };
-  $('#dist').onchange = e => { S.dist = e.target.value; irABuscar(); };
-  $$('.cat').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; S.q = ''; irABuscar(); });
-  $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawInicio(); });
-  $$('[data-f]').forEach(b => b.onclick = () => { S.filter = S.filter===b.dataset.f ? null : b.dataset.f; drawInicio(); });
-  { const ac = $('#allcats'); if (ac) ac.onclick = () => { S.allCats = true; drawInicio(); }; }
-  $$('[data-form]').forEach(b => b.onclick = () => { S.form = S.form===b.dataset.form ? null : b.dataset.form; drawInicio(); });
-  const cl = $('#clear'); if (cl) cl.onclick = () => { S.cat=S.sub=S.filter=null; S.q=S.dist=''; drawInicio(); };
-  bindCards();
+  { const ac = $('#allcats'); if (ac) ac.onclick = () => { S.allCats = true; const y = scrollY; drawInicio(); scrollTo(0, y); }; }
+  $('#irbuscar').onclick = () => { S.modo = 'lista'; go('buscar'); setTimeout(() => { const n = $('#q2'); if (n) n.focus(); }, 60); };
+  $$('.ps').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; S.q = ''; S.modo = 'lista'; go('buscar'); });
+  bindPosts($('#app')); bindCards();
 }
 function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">${I('book')} Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button><button class="link" data-act="portada">Conoce SaveDay</button></footer>`; }
 document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (!a) return;
@@ -272,60 +229,51 @@ async function perfil(s){
   API.addView(s.id);
   const c = catOf(s.cat); const lv = nivel(s);
   const [ct, revs, wks] = await Promise.all([API.getContact(s.providerId), API.reviews(s.providerId), API.listWorks(s.id).catch(() => [])]);
-  const pct = k => s.n ? Math.round((s.tags?.[k]||0) / s.n * 100) : 0;
   const fav = S.favs.includes(s.id);
-  openModal(`
-    ${coverHtml(s, true)}
-    <div class="pad" style="padding-top:0">
-      <div class="phead"><span class="avw f-${formOf(s)}">${avatar(s)}${s.online?'<span class="on-dot"></span>':''}</span>
-        <div style="flex:1 1 220px;min-width:0;padding-bottom:6px">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${lvlBadge(lv)}${s.online?'<span class="pill ok">En línea</span>':''}</div>
-          <h2>${esc(s.name)}${s.verified?I('verified'):''}</h2>
-          <span class="note">${esc(c.name)} · ${esc(s.sub)} · ${I('pin')} ${esc(s.dist)} · ${s.age} años</span>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px">${fstars(s,true)}${trab(s)}${formChip(s)}</div></div>
-      </div>
-      <div class="stat-row">
-        <div><b>${s.n?Math.round(s.rating/5*100)+'%':'—'}</b><span>Satisfacción (${s.n} reseñas)</span></div>
-        <div><b>${s.trabajos != null ? s.trabajos : s.n ? Math.round(s.n*1.4) : '—'}</b><span>Trabajos hechos</span></div>
-        <div><b>${s.n?pct('rapido')+'%':'—'}</b><span>Responde rápido</span></div>
-        <div><b>S/ ${s.price}</b><span>Desde, por ${esc(s.unit)}</span></div>
-      </div>
-      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="note">${I('pin')} ${distTxt(s)}</span>${s.respMin?`<span class="note">${I('clock')} Responde en ~${s.respMin} min</span>`:''}</div>
-      <h3 style="font-size:20px;margin-top:14px">${esc(s.title)}</h3>
-      <p style="margin:8px 0 0">${esc(s.desc)}</p>
+  const po = s.portada || {}, conPortada = po.foto || (po.estilo && po.estilo !== 'rubro');
+  const dato = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  const cifra = [[s.n ? s.rating.toFixed(1) : '—', s.n ? `${s.n} ${s.n === 1 ? 'reseña' : 'reseñas'}` : 'sin reseñas'], [s.trabajos != null ? s.trabajos : '—', s.trabajos === 1 ? 'trabajo' : 'trabajos'], ...(s.respMin ? [[`${s.respMin} min`, 'en responder']] : [])];
+  openModal(`<div class="perf">
+    <div class="banda b-perf"><button class="b-fav" id="pfav" aria-pressed="${fav}" aria-label="Guardar">${I('heart')}<span class="sr">${fav ? 'Guardado' : 'Guardar'}</span></button>
+      <div><h2>${esc(s.name)}</h2><p>${esc(s.sub)}${s.formacionDet ? `, ${esc(s.formacionDet)}` : `, ${FORM[formOf(s)].toLowerCase()}`}</p>${s.online ? '<p class="enl">En línea ahora</p>' : ''}</div><span class="avr">${avatar(s)}</span></div>
+    ${conPortada ? coverHtml(s, true) : ''}
+    <div class="pad">
+      <div class="cifras">${cifra.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+      <dl class="datos">${dato('Precio', `Desde S/ ${s.price} por ${esc(s.unit)} <button class="link" id="pcot">Pedir cotización</button>`)}
+        ${dato('Zona', geoOf(s) && s.dist !== 'Online' ? `${esc(s.dist)}, ${distTxt(s)}` : distTxt(s))}${dato('Atiende', [diasTxt(s.days), esc(s.hours || '')].filter(Boolean).join(', '))}
+        ${dato('Verificado', s.verified ? `DNI, rostro y antecedentes${s.culVence && daysTo(s.culVence) >= 0 ? '' : s.culVence ? '. Certificado por renovar' : ''}` : 'Revisión en curso')}
+        ${dato('Colegiatura', s.colegiatura ? esc(s.colegiatura) : '')}${dato('Empresa', s.empresa ? esc(s.empresa) : '')}${dato('Nivel', LV[lv][1])}</dl>
+      <h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
+      ${!conPortada && po.lema ? `<p><b>${esc(po.lema)}</b></p>` : ''}
       <div id="presBox" data-pid="${esc(s.providerId||'')}"></div>
-      ${s.video?`<div class="block"><h4>Video de presentación</h4><video class="video" src="${esc(s.video)}" controls playsinline></video></div>`:''}
-      ${badgesOf(s).length?`<div class="badges" style="margin-top:12px">${badgesOf(s).map(bdg).join('')}</div>`:''}
-      <div class="block"><h4>Precio y extras</h4><div class="extras">
-        <div><b>${esc(s.sub)}</b><b>S/ ${s.price} /${esc(s.unit)}</b></div>
-        ${(s.extras||[]).map(e=>`<div><span>+ ${esc(e.name)}</span><span>${e.price?soles(e.price):'Incluido'}</span></div>`).join('')}</div>
-        <span class="note">Lo pagas directamente a ${esc(s.name.split(' ')[0])} cuando coordinen.</span></div>
-      <div class="block"><h4>Disponibilidad</h4><div class="week">${DIAS.map((d,i)=>`<span class="${(s.days||[]).includes(i)?'on':''}">${d}</span>`).join('')}</div>${s.hours?`<span class="note">${I('clock')} ${esc(s.hours)}</span>`:''}</div>
-      ${s.limits ? `<div class="block"><h4>Lo que no hago</h4><div class="limits">${esc(s.limits)}</div></div>` : ''}
-      <div class="block"><h4>Verificado por SaveDay</h4><div class="trustlist">
-        <div>${I('idcard')} DNI validado</div><div>${I('face')} Rostro y prueba de vida</div>
-        ${s.sub==='Niñera'?`<div class="alert" style="margin:6px 0"><b>Cuidado de niños:</b> exigimos CUL sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
-        <div>${I('doc')} CUL sin antecedentes${s.culVence?` · vence en ${Math.max(0,daysTo(s.culVence))} días`:''}</div>
-        ${s.colegiatura?`<div>${I('verified')} ${esc(s.colegiatura)}</div>`:`<div>${I('shield')} Seguimiento de la cita</div>`}</div></div>
-      ${wks.length ? `<div class="block"><h4>Fotos de trabajos anteriores</h4><div class="hscroll thumbs">${wks.map(w=>`<figure class="wthumb">${trabajoImg(w)}<figcaption>${esc(w.title)}</figcaption></figure>`).join('')}</div></div>` : ''}
-      <div class="block"><h4>Reseñas</h4>${revs.length?'<div class="hscroll revs">'+revs.slice(0,6).map(r=>`<div class="rev"><div class="h"><b style="color:var(--fg)">${esc(r.author)}</b><span>${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)} · ${esc(r.date)}</span></div>${r.comment?esc(r.comment):''}<div class="badges">${(r.tags||[]).filter(t=>TAGS[t]).map(t=>bdg(TAGS[t])).join('')}</div>${r.respuesta?`<div class="resp"><b>Respuesta de ${esc(s.name.split(' ')[0])}</b>${esc(r.respuesta.texto)}</div>`:''}</div>`).join('')+'</div>':'<span class="note">Aún no tiene reseñas.</span>'}</div>
-      <div class="row" style="margin-top:12px"><button class="btn line sm" id="pfav" aria-pressed="${fav}">${I('heart')} <span>${fav?'Guardado':'Guardar'}</span></button><button class="btn line sm" id="prep">${I('flag')} Reportar</button></div>
+      ${s.sub==='Niñera' || s.sub==='Cuidado de niños' ?`<div class="alert"><b>Cuidado de niños:</b> exigimos certificado sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
+      ${s.video?`<h3>En video</h3><video class="video" src="${esc(s.video)}" controls playsinline></video>`:''}
+      ${(s.extras||[]).length ? `<h3>Extras</h3><dl class="datos ext">${s.extras.map(e=>`<div><dt>${esc(e.name)}</dt><dd>${e.price?soles(e.price):'Incluido'}</dd></div>`).join('')}</dl><p class="note">Le pagas directo a ${esc(primerNombre(s))}, al precio que acuerden.</p>` : ''}
+      ${s.limits ? `<h3>Lo que no hace</h3><p>${esc(s.limits)}</p>` : ''}
+      ${wks.length ? `<h3>Trabajos anteriores</h3><div class="hscroll thumbs">${wks.map(w=>`<figure class="wthumb">${trabajoImg(w)}<figcaption>${esc(w.title)}</figcaption></figure>`).join('')}</div>` : ''}
+      <h3>Lo que dicen</h3>${revs.length ? `<ul class="dicen">${revs.slice(0,6).map(r=>`<li>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}<small><b>${r.rating} de 5</b> ${esc(r.author)}, ${/^\d{4}-/.test(r.date || '') ? new Date(r.date + 'T12:00').toLocaleDateString('es-PE', { day: 'numeric', month: 'long' }) : esc(r.date)}${(r.tags||[]).filter(t=>TAGS[t]).length ? `. ${r.tags.filter(t=>TAGS[t]).map(t=>TAGS[t][1]).join(', ')}` : ''}</small>${r.respuesta?`<div class="resp"><b>Respuesta de ${esc(primerNombre(s))}</b>${esc(r.respuesta.texto)}</div>`:''}</li>`).join('')}</ul>` : '<p class="note">Aún no tiene reseñas.</p>'}
+      <button class="link" id="prep">Reportar a ${esc(primerNombre(s))}</button>
     </div>
-    <div class="cta" id="cta"></div>`, s.cat);
+    <div class="cta" id="cta"></div></div>`, s.cat);
   drawCta(s, ct); pintarPresentacion(s);
   $('#pfav').onclick = run(async () => { if (!requireLogin(() => perfil(s))) return; const on = await API.toggleFavorite(s.id); S.favs = await API.favorites(); renderNav();
-    const b = $('#pfav'); if (b) { b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Guardado' : 'Guardar'; }
+    const b = $('#pfav'); if (b) { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Quitar de guardados' : 'Guardar'); b.querySelector('span').textContent = on ? 'Guardado' : 'Guardar'; }
     toast(on ? 'Guardado en tus favoritos' : 'Quitado de guardados');
     document.querySelectorAll(`[data-fav="${s.id}"]`).forEach(x => x.setAttribute('aria-pressed', on));
     if (S.view === 'guardados') { if (on) VIEWS.guardados(); else quitarDeGuardados(s.id); } });
   $('#prep').onclick = () => { if (requireLogin(() => perfil(s))) reportar(s); };
 }
+// [1,2,3,4,5,6] → "Lunes a sábado"
+function diasTxt(ds){
+  const N = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']; const v = [1,2,3,4,5,6,0].map(d => (ds || []).includes(d)); const n = v.filter(Boolean).length;
+  if (!n) return ''; if (n === 7) return 'Todos los días'; const a = v.indexOf(true), b = v.lastIndexOf(true);
+  if (n > 2 && b - a + 1 === n) return `${N[a]} a ${N[b].toLowerCase()}`; const l = N.filter((_, i) => v[i]).map((x, i) => i ? x.toLowerCase() : x); return l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
+}
 const waLink = (num, s) => `https://wa.me/51${String(num).replace(/\D/g,'').slice(-9)}?text=${encodeURIComponent(`Hola ${s.name.replace(/^(Ps\.|Lic\.|Don)\s/,'').split(' ')[0]}, te vi en SaveDay (${s.sub}). ¿Tienes disponibilidad?`)}`;
 function drawCta(s, ct){
   const box = $('#cta'); if (!box) return;
   const mine = S.user && s.providerId === S.user.id;
-  box.innerHTML = `<div class="grow"><span class="price">S/ ${s.price}<small> /${esc(s.unit)}</small></span><br><span class="note">${I('shield')} Todo se coordina por el chat de SaveDay: tu cita queda protegida.</span></div>
-    ${mine ? '<span class="note">Este es tu anuncio.</span>' : `<div class="cta2"><button class="btn line" id="pchat">${I('chat')} Chatear</button><button class="btn line" id="pcot">${I('quote')} Pedir cotización</button><button class="btn aji" id="pbook">${I('cal')} Reservar</button></div>`}`;
+  box.innerHTML = mine ? '<span class="note">Este es tu anuncio.</span>' : `<button class="btn line" id="pchat">Chatear</button><button class="btn aji" id="pbook">Reservar</button>`;
   const pq = $('#pcot'); if (pq) pq.onclick = () => { close(); publicarNecesidad({ cat: s.cat, sub: s.sub }); };
   const pc = $('#pchat'); if (pc) pc.onclick = () => abrirChatCon(s);
   const pb = $('#pbook'); if (pb) pb.onclick = () => reservar(s);
@@ -427,10 +375,10 @@ function deckCard(s, isTop){
 VIEWS.guardados = async function(){
   S.services = await API.listServices();
   const list = S.services.filter(s => S.favs.includes(s.id));
-  $('#app').innerHTML = `<h1 style="font-size:32px">Guardados</h1><p class="lead">Las personas que te gustaron, para decidir con calma.</p>
+  $('#app').innerHTML = `<div class="page"><div class="banda"><h1>Guardados</h1></div>
     ${!S.user ? `<div class="empty">Ingresa para guardar a tus favoritos.<br><br><button class="btn" id="li">Ingresar</button></div>` :
-      list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">Aún no guardas a nadie. Toca el corazón en un perfil o desliza a la derecha en Descubrir.<br><br><button class="btn" id="dc">${I('compass')} Ir a Descubrir</button></div>`}
-    ${legal()}`;
+      list.length ? `<div class="gente uno">${list.map(filaServicio).join('')}</div>` : `<div class="empty">Aún no guardas a nadie. Toca el corazón en un perfil o desliza a la derecha en Descubrir.<br><br><button class="btn" id="dc">${I('compass')} Ir a Descubrir</button></div>`}
+    ${legal()}</div>`;
   const li = $('#li'); if (li) li.onclick = () => go('cuenta');
   const dc = $('#dc'); if (dc) dc.onclick = () => go('descubrir');
   bindCards();
@@ -649,8 +597,16 @@ function aplicarTema(t){ const r = document.documentElement; if (t === 'claro') 
 const TEMAS = [['oscuro','Oscuro'],['claro','Claro'],['sistema','Como mi celular']];
 function temaPicker(){ const cur = temaActual(); return `<div class="field" style="margin-top:18px"><span class="lbl">Modo de pantalla</span><div class="palpick">${TEMAS.map(([id,n])=>`<button type="button" data-tema="${id}" aria-pressed="${id===cur}">${n}</button>`).join('')}</div></div>`; }
 function palPicker(){ const cur = paletaActual(); return temaPicker() + `<div class="field" style="margin-top:18px"><span class="lbl">Paleta de colores</span><div class="palpick">${PALETAS.map(([id,n,a,b])=>`<button type="button" data-pal="${id}" aria-pressed="${id===cur}"><i><b style="background:${a}"></b><b style="background:${b}"></b></i>${n}</button>`).join('')}</div></div>`; }
-function accountFoot(){ return '<div id="misdirs"></div><div id="seguridad"></div><div id="cuentaExtra"></div>' + palPicker() + `<div class="row" style="margin-top:22px"><button class="btn line" id="out">${I('logout')} Cerrar sesión</button>${API.mode==='demo'?'<button class="btn line" id="rst">Reiniciar datos demo</button>':''}</div>${legal()}`; }
+const acord = (id, t, det, html) => `<details class="acc" data-acc="${id}" ${(S.acc ||= new Set()).has(id) ? 'open' : ''}><summary><b>${t}</b><small id="acc-${id}">${det || ''}</small></summary><div class="acc-in">${html}</div></details>`;
+function accountFoot(){ const u = S.user, prov = u.role === 'proveedor' || (S.services||[]).some(x => x.providerId === u.id);
+  return `<div class="ajustes">${acord('dir', 'Mis direcciones', (S.dirs||[]).map(x => esc(x.etiqueta)).slice(0, 3).join(', '), '<div id="misdirs"></div>')}
+    ${acord('seg', 'Seguridad y cuenta', u.dni ? '' : '<em>Falta tu DNI</em>', '<div id="seguridad"></div>')}
+    ${acord('rec', prov ? 'Presentación, premios e invitados' : 'Premios e invitados', '', '<div id="cuentaExtra"></div>')}
+    ${acord('ver', 'Colores y modo de pantalla', '', palPicker())}
+    <button class="ps" id="irayuda"><b>Ayuda</b><small></small></button>
+    <button class="ps" id="out"><b>Cerrar sesión</b><small></small></button>${API.mode==='demo'?'<button class="ps" id="rst"><b>Reiniciar datos demo</b><small></small></button>':''}</div>${legal()}`; }
 function bindFoot(){
+  $$('[data-acc]').forEach(d => d.ontoggle = () => S.acc[d.open ? 'add' : 'delete'](d.dataset.acc)); $('#irayuda').onclick = () => soporte();
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-pal]').forEach(b => b.onclick = () => { aplicarPaleta(b.dataset.pal); $$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Paleta ' + b.textContent.trim()); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
@@ -660,44 +616,27 @@ function bindFoot(){
 
 async function panelCliente(){
   const u = S.user; const [rep, unl] = await Promise.all([API.clientReputation(), API.myUnlocks()]);
-  $('#app').innerHTML = `<div class="page">
-    <div class="phead" style="margin:0 0 18px;align-items:center"><span class="avw" style="width:84px;height:84px;border-width:3px">${fotoU(u)}</span>
-      <div><h1 style="font-size:28px;margin:0">${esc(u.name)}</h1><span class="note">${esc(u.email)}</span><br>
-      <span class="pill ${rep.n && rep.rating < C.CLIENTE_NOTA_MIN ? 'bad' : 'ok'}" style="display:inline-flex;gap:4px;margin-top:6px">${I('star')} Tu nota como cliente: ${rep.n ? rep.rating.toFixed(1) + ` (${rep.n})` : 'aún sin calificaciones'}</span></div></div>
-    <div class="two">
-      <div class="panel" style="gap:10px"><b style="display:flex;gap:8px;align-items:center">${I('quote')} Pide cotizaciones gratis</b><span class="note">Publica lo que necesitas, compara y agenda. A los clientes no les cobramos nada.</span>
-        <div class="row"><button class="btn sm aji" id="gp">${I('send')} Pedir cotizaciones</button><button class="btn sm line" id="gpan">${I('cal')} Mis citas</button></div></div>
-    </div>
-    <div class="row accesos"><button class="btn line sm" data-ir="guardados">${I('heart')} Guardados${S.favs.length?` (${S.favs.length})`:''}</button><button class="btn line sm" data-ir="cotizaciones">${I('cal')} Panel de citas y cotizaciones</button></div>
-    <div id="misres"></div>
-    <div class="panel" style="margin-top:18px;flex-direction:row;align-items:center;flex-wrap:wrap"><div style="flex:1 1 240px"><b>¿Quieres ofrecer tus servicios?</b><br><span class="note">Publicar es gratis. Verificamos tu identidad y tu CUL.</span></div><button class="btn sm line" id="bp">Ofrecer servicios</button></div>
-    ${accountFoot()}</div>`;
   S.services = S.services.length ? S.services : await API.listServices();
-  $('#gp').onclick = () => publicarNecesidad(); { const gpn = $('#gpan'); if (gpn) gpn.onclick = () => { S.cotSeg = 'citas'; go('cotizaciones'); }; }
-  const ex = $('#ex'); if (ex) ex.onclick = () => go('inicio');
+  const [bks, needs] = await Promise.all([API.myBookings().catch(() => []), API.myNeeds().catch(() => [])]);
+  const prox = bks.filter(b => ['pendiente','confirmada','en_camino','llego'].includes(b.status)).sort((a, b) => String(a.date).localeCompare(b.date))[0]; const ab = needs.filter(n => n.status === 'abierta').length;
+  $('#app').innerHTML = `<div class="page mio">
+    <div class="banda b-perf"><div><h1>${esc(u.name)}</h1><p>${rep.n ? `${rep.rating.toFixed(1)} de 5 como cliente, según ${rep.n} ${rep.n === 1 ? 'persona' : 'personas'}` : 'Aún sin calificaciones como cliente'}</p></div><span class="avr">${fotoU(u)}</span></div>
+    ${rep.n && rep.rating < C.CLIENTE_NOTA_MIN ? `<p class="alert bad">Tu calificación está bajo ${C.CLIENTE_NOTA_MIN}. Algunas personas podrían no aceptar tus pedidos.</p>` : ''}
+    ${prox ? `<h2 class="p-tit">Tu próxima cita</h2><div class="prox"><span class="avr">${avatar(prox.other)}</span><span><b>${esc(fechaLarga(prox.date))}, ${esc(prox.slot)}</b><span>${esc(prox.other.name)}, ${esc((prox.desc || prox.other.sub || '').slice(0, 60))}</span></span></div><button class="btn aji ancho" id="vcita">Ver la cita</button>`
+      : `<h2 class="p-tit">No tienes citas pendientes</h2><button class="btn aji ancho" id="gp">Pedir cotizaciones</button>`}
+    <div class="ajustes"><button class="ps" data-ir2="pedi"><b>Mis pedidos</b><small>${ab ? `${ab} ${ab === 1 ? 'abierto' : 'abiertos'}` : ''}</small></button>
+      <button class="ps" data-ir2="citas"><b>Mis citas</b><small>${bks.length || ''}</small></button>
+      <button class="ps" data-ir2="guardados"><b>Guardados</b><small>${S.favs.length ? `${S.favs.length} ${S.favs.length === 1 ? 'persona' : 'personas'}` : ''}</small></button>
+      <button class="ps" id="bp"><b class="am">Quiero ofrecer mis servicios</b><small></small></button></div>
+    ${accountFoot()}</div>`;
+  { const g = $('#gp'); if (g) g.onclick = () => publicarNecesidad(); const v = $('#vcita'); if (v) v.onclick = () => { S.cotSeg = 'citas'; S.citaAbierta = prox.id; go('cotizaciones'); }; }
+  $$('[data-ir2]').forEach(b => b.onclick = () => { if (b.dataset.ir2 === 'guardados') return go('guardados'); S.cotSeg = b.dataset.ir2; go('cotizaciones'); });
   $$('[data-ver]').forEach(b => b.onclick = () => perfil(S.services.find(s => s.id === b.dataset.ver)));
   $$('[data-rv]').forEach(b => b.onclick = () => calificar(S.services.find(s => s.id === b.dataset.rv)));
   $('#bp').onclick = () => panelProveedor();
   bindFoot();
-  pintarReservasYSolicitudes(false);
 }
-async function pintarReservasYSolicitudes(soyProv){
-  const box = $('#misres'); if (!box) return;
-  $$('[data-ir]').forEach(b => b.onclick = () => { S.cotSeg = null; go(b.dataset.ir); });
-  { const ks = $('#kpisaldo'); if (ks) ks.onclick = () => go('planes'); }
-  const [bks, needs] = await Promise.all([API.myBookings(), soyProv ? API.openNeeds() : API.myNeeds()]);
-  const est = new Proxy({ pendiente:['','Por confirmar'], confirmada:['ok','Confirmada'], en_camino:['ok','En camino'], llego:['ok','Llegó'], terminada:['ok','Terminada'], rechazada:['bad','No disponible'], cancelada:['bad','Cancelada'], hecha:['ok','Realizada'] }, { get: (o, k) => o[k] || ['', String(k)] });
-  box.innerHTML = `<div class="section-h"><h2>${I('cal')} ${soyProv ? 'Reservas de mis clientes' : 'Mis reservas'}</h2></div>
-    ${bks.length ? `<div class="list">${bks.map(b=>`<div class="row-item">${av(b.other)}<div class="info"><b>${esc(b.other.name)}</b> <span class="pill ${est[b.status][0]}">${est[b.status][1]}</span><br><span class="note">${esc(fechaLarga(b.date))} · ${esc(b.slot)} · ${soles(b.total)}</span></div><button class="btn sm ghost" data-rcid="${b.chatId}">${I('chat')} Chat</button></div>`).join('')}</div>` : `<div class="empty">${soyProv ? 'Cuando un cliente reserve, aparecerá aquí.' : 'Aún no reservas. Desde un perfil toca “Reservar servicio”.'}</div>`}
-    <div class="section-h"><h2>${I('send')} ${soyProv ? 'Solicitudes cerca de ti' : 'Mis solicitudes'}</h2>${soyProv ? '' : '<button class="link" id="nueva">Publicar necesidad</button>'}</div>
-    ${needs.length ? `<div class="list">${needs.map(n=>`<div class="row-item" data-cat="${n.cat}"><span class="ic-round">${I((catOf(n.cat)||{}).icon||'send')}</span><div class="info"><b>${esc(n.sub)}</b> ${n.urgent?'<span class="pill bad">Urgente</span>':''}<br><span class="note">${esc(n.desc)}</span><br><span class="note">${esc(n.dist)} · ${esc(n.budget)} · ${esc(n.when)}${soyProv?'':` · ${n.quotes||0} ${n.quotes===1?'cotización':'cotizaciones'}`}</span></div>
-      ${soyProv ? `<button class="btn sm aji" data-cot="${n.id}">${I('quote')} Cotizar</button>` : `<button class="btn sm ghost" data-vern="${n.id}">${I('quote')} Ver cotizaciones</button>`}</div>`).join('')}</div>` : `<div class="empty">${soyProv ? 'No hay solicitudes abiertas en tu categoría ahora.' : 'Publica lo que necesitas y recibe cotizaciones.'}</div>`}`;
-  box.querySelectorAll('[data-rcid]').forEach(b => b.onclick = () => abrirChat(b.dataset.rcid));
-  box.querySelectorAll('[data-vern]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.vern; (S.cotSeg = 'pedi', go('cotizaciones')); });
-  box.querySelectorAll('[data-cot]').forEach(b => b.onclick = run(async () => { const id = await API.chatForNeed(b.dataset.cot); await abrirChat(id); formCotizacion(id, () => abrirChat(id)); }));
-  const nv = $('#nueva'); if (nv) nv.onclick = () => publicarNecesidad();
-  if (soyProv) pintarProvExtra().then(pintarResenas);
-}
+
 function trusted(v){ try { if (v) localStorage.setItem('saveday.trusted', JSON.stringify(v)); return JSON.parse(localStorage.getItem('saveday.trusted')) || {}; } catch (e) { return v || {}; } }
 
 // ---------------- Panel del proveedor ----------------
@@ -713,7 +652,8 @@ async function panelProveedor(){
   ] : [];
   const culD = s0.culVence ? daysTo(s0.culVence) : null;
   $('#app').innerHTML = `<div class="page">
-    <h1>Mi panel</h1><p class="lead">Publicar y cotizar es gratis. Solo cuando confirmas una cita retenemos el ${Math.round((C.COMISION||.07)*100)}% del monto acordado, y se cobra al terminar el trabajo.</p>
+    <div class="banda b-perf"><div><h1>${esc(S.user.name)}</h1><p>${mine.length ? `${esc(s0.sub)}, nivel ${LV[lv][1].toLowerCase()}` : 'Publicar y cotizar es gratis'}</p></div><span class="avr">${fotoU(S.user)}</span></div>
+    ${mine.length ? '' : `<p class="lead">Solo cuando confirmas una cita retenemos el ${Math.round((C.COMISION||.07)*100)} % del monto acordado, y se cobra al terminar el trabajo.</p>`}
     <div id="vbox"></div>
     ${mine.length ? `
     <div class="level-card ${lv==='oro'?'oro':''}"><div style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center">${I(LV[lv][0]).replace('class="i"','class="i" style="width:38px;height:38px"')}</div>
@@ -722,14 +662,13 @@ async function panelProveedor(){
     ${reqs.length && lv!=='oro' ? `<div class="panel prog" style="margin-top:12px">${reqs.map(([l,a,b,t])=>`<div class="row"><span>${l}</span><b>${t}</b><div class="bar"><i class="${a>=b?'done':''}" style="width:${Math.min(100,(b?a/b:0)*100)}%"></i></div></div>`).join('')}</div>` : ''}
     <div class="kpis" style="margin-top:12px">
       <div class="kpi"><b>${mine.reduce((a,s)=>a+(s.views||0),0)}</b><span>Visitas a tu perfil</span></div>
-      <div class="kpi" id="kpisaldo" style="cursor:pointer"><b>${soles((S.wallet||{}).saldo||0)}</b><span>Saldo · recargar</span></div>
+      <button class="kpi" id="kpisaldo"><b>${soles((S.wallet||{}).saldo||0)}</b><span>Saldo. Recargar</span></button>
       <div class="kpi"><b>${s0.n?s0.rating.toFixed(1):'—'}</b><span>Nota (${s0.n} reseñas)</span></div>
       <div class="kpi"><b style="color:${culD!==null&&culD<15?'var(--bad)':'inherit'}">${culD===null?'—':Math.max(0,culD)+' d'}</b><span>Para que venza tu CUL</span></div>
     </div>
     ${culD !== null && culD < 15 ? `<div class="alert bad" style="margin-top:10px">Tu CUL vence ${culD<=0?'hoy':'en '+culD+' días'}. Descarga uno nuevo en empleosperu.gob.pe y súbelo para no perder la insignia "CUL vigente".</div>` : ''}
-    <div class="row accesos"><button class="btn line sm" data-ir="guardados">${I('heart')} Guardados${S.favs.length?` (${S.favs.length})`:''}</button><button class="btn line sm" data-ir="cotizaciones">${I('cal')} Panel de citas y cotizaciones</button></div>
-    <div id="misres"></div>
-    <div id="provExtra"></div>
+    <div class="ajustes"><button class="ps" data-ir="cotizaciones"><b>Mis citas y pedidos por cotizar</b><small></small></button><button class="ps" data-ir="guardados"><b>Guardados</b><small>${S.favs.length || ''}</small></button>
+      ${acord('zon', 'Zonas y horario', '', '<div id="provExtra"></div>')}</div>
     <div class="section-h"><h2>Mis anuncios</h2><button class="link" id="pubw2">${I('img')} Publicar un trabajo</button></div>
     <div class="list">${mine.map(s=>`<div class="row-item" data-cat="${s.cat}">${av(s)}<div class="info"><b>${esc(s.title)}</b><br><span class="note">${esc(s.sub)} · S/ ${s.price}/${esc(s.unit)} · ${s.views||0} visitas</span><br>
       <span class="pill ${s.active?'ok':'warn'}">${s.active?'Publicado':'Esperando verificación'}</span> <button class="btn sm line" data-portada="${s.id}">${I('img')} Portada</button> ${s.boosted?'<span class="pill bad">Boost activo</span>':''} ${s.featured?'<span class="pill m">Destacado</span>':''}</div>
@@ -744,7 +683,7 @@ async function panelProveedor(){
   $$('[data-rc]').forEach(b => b.onclick = () => calificarCliente(fans.find(f => f.id === b.dataset.rc)));
   bindFoot();
   { const pw = $('#pubw2'); if (pw) pw.onclick = publicarTrabajo; }
-  if (mine.length) pintarReservasYSolicitudes(true);
+  if (mine.length) { $$('[data-ir]').forEach(b => b.onclick = () => { S.cotSeg = null; go(b.dataset.ir); }); $('#kpisaldo').onclick = () => go('planes'); pintarProvExtra().then(pintarResenas); }
 }
 function calificarCliente(f){
   openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">¿Cómo fue ${esc(f.name.split(' ')[0])} como cliente?</h2>
@@ -1211,45 +1150,43 @@ function resultados(){
   if (F.has('video')) list = list.filter(s => s.video);
   if (F.has('oro')) list = list.filter(s => nivel(s) === 'oro');
   if (F.has('exp')) list = list.filter(s => (s.trabajos || 0) >= 50);
-  list.sort(F.has('barato') ? (a,b) => a.price - b.price || d(a) - d(b) : F.has('cerca') ? (a,b) => d(a) - d(b) : (a,b) => score(b) - score(a));
+  const o = S.ordB || 'rec';
+  list.sort(o === 'precio' || F.has('barato') ? (a,b) => a.price - b.price || d(a) - d(b) : o === 'cerca' || F.has('cerca') ? (a,b) => d(a) - d(b) : o === 'nota' ? (a,b) => (b.n ? b.rating : 0) - (a.n ? a.rating : 0) || b.n - a.n : (a,b) => score(b) - score(a));
   return list;
 }
 function filaServicio(s){
-  return `<article class="lcard" data-cat="${s.cat}">
-    <button class="lhead" data-open="${s.id}"><span class="avw f-${formOf(s)}">${avatar(s)}${s.online?'<span class="on-dot"></span>':''}</span>
-      <span class="lmeta"><b>${esc(s.name)} ${s.verified?I('verified'):''}</b><small>${esc(s.sub)}</small>${fstars(s)}${trab(s)}</span></button>
-    <div class="linfo"><span>${I('key')} Desde <b>S/ ${s.price}</b>/${esc(s.unit)}</span><span>${I('pin')} ${distTxt(s)}</span>${s.respMin?`<span>${I('clock')} ~${s.respMin} min</span>`:''}</div>
-    <div class="badges">${formChip(s)}<span class="bdg okc">${I('verified')}DNI y antecedentes</span>${nivel(s)==='oro'?lvlBadge('oro'):''}</div>
-    <div class="lact"><button class="btn line sm" data-open="${s.id}">Ver perfil</button><button class="btn sm" data-chat="${s.id}">${I('chat')} Chatear</button></div>
-  </article>`;
+  const f = formOf(s), u = String(s.unit || '');
+  return `<article class="fila"><button data-open="${s.id}"><span class="avr">${avatar(s)}${s.online ? '<i title="En línea"></i>' : ''}</span>
+    <span class="t"><b>${esc(s.name)}${s.verified ? I('verified') : ''}</b><span>${esc(s.sub)}, ${distTxt(s)}</span><small>${FORM[f]}${s.formacionDet ? `, ${esc(s.formacionDet)}` : ''}</small>
+      <span class="e"><i class="est f-${f}">★</i><b>${s.n ? s.rating.toFixed(1) : 'Nuevo'}</b> ${s.trabajos ? `${s.trabajos} ${s.trabajos === 1 ? 'trabajo' : 'trabajos'}` : ''}${s.boosted || s.featured ? '<em>Anuncio</em>' : ''}</span></span>
+    <span class="p"><b>S/ ${s.price}</b><small>por ${esc(u)}</small></span></button></article>`;
 }
 function drawBuscar(){
-  const firma = [S.q, S.cat, S.sub, S.dist, S.form, [...(S.fb || [])].join()].join('|'); if (firma !== S.firmaB) { S.lim = 30; S.firmaB = firma; }
+  const firma = [S.ordB, S.q, S.cat, S.sub, S.dist, S.form, [...(S.fb || [])].join()].join('|'); if (firma !== S.firmaB) { S.lim = 30; S.firmaB = firma; }
   const list = resultados();
   const c = S.cat && catOf(S.cat);
   const counts = id => S.services.filter(s => s.active && s.cat === id).length;
+  const vacio = !S.cat && !S.q && !S.dist, mapa = S.modo === 'mapa';
   $('#app').innerHTML = `<div class="page wide">
-    <div class="topbar"><h1>${c ? esc(c.name) : 'Buscar'}</h1>
-      <div class="seg" role="group" aria-label="Vista"><button data-modo="lista" aria-pressed="${S.modo!=='mapa'}">${I('list')} Lista</button><button data-modo="mapa" aria-pressed="${S.modo==='mapa'}">${I('map')} Mapa</button></div></div>
-    <div class="search solid" role="search"><label class="q">${I('search')}<input id="q2" placeholder="Buscar servicios o personas (gasfitería, limpieza, pintura…)" value="${esc(S.q)}" aria-label="Buscar"></label>
-      <button type="button" class="ubtn" id="miub" aria-pressed="${!!S.locReal}" title="${S.locReal ? 'Dejar de usar mi ubicación' : 'Usar mi ubicación'}">${I('pin')} <span>${S.locReal ? 'Cerca de ti' : 'Mi ubicación'}</span>${S.locReal ? I('x') : ''}</button>
-      <select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></div>
-    <div class="frow">${filtrosMenu()}</div>
-    <div class="chips">${FORM_K.map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i></i>${FORM_PL[f]}</button>`).join('')}
-      ${S.cat?`<button class="chip" id="quitacat">${I('x')} Quitar categoría</button>`:''}</div>
-    ${!S.cat && !S.q && !S.dist ? `<div class="section-h"><h2>Categorías</h2></div><div class="tiles">${CATS.map(k=>`<button class="tile" data-cat="${k.id}" data-c="${k.id}"><span class="ic">${I(k.icon)}</span><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
-    ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
-    ${S.modo === 'mapa' ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div><div class="section-h"><h2>${list.length} cerca de ti</h2></div><div class="hscroll">${list.slice(0,12).map(s=>`<div class="hcard">${filaServicio(s)}</div>`).join('')}</div>`
-      : `<div class="section-h"><h2>${list.length} ${list.length===1?'resultado':'resultados'}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
-         ${S.cercaDe ? `<p class="note cerca">${I('pin')} Aún no hay personas en ${esc(S.cercaDe)} para esta búsqueda. Te mostramos las más cercanas (hasta 25 km).</p>` : ''}
-         ${list.length ? `<div class="lgrid">${list.slice(0, S.lim || 30).map(filaServicio).join('')}</div>${list.length > (S.lim || 30) ? `<button class="btn line" id="masres" style="margin:14px auto 0;display:flex">Ver más (${list.length - (S.lim || 30)} restantes)</button>` : ''}` : '<div class="empty">No hay resultados. Prueba otra palabra, otro distrito o quita filtros.</div>'}`}
+    <div class="banda b-buscar"><div class="b-l1"><h1>${c ? esc(c.name) : 'Buscar'}</h1><button class="blink" data-modo="${mapa ? 'lista' : 'mapa'}">${mapa ? 'Ver la lista' : 'Ver en el mapa'}</button></div>
+      <label class="b-q">${I('search')}<input id="q2" placeholder="Gasfitero, manicure, clases…" value="${esc(S.q)}" aria-label="Buscar servicios o personas" autocomplete="off"></label>
+      <div class="b-l2"><label>Cerca de <select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></label><button type="button" class="blink" id="miub" aria-pressed="${!!S.locReal}">${S.locReal ? 'Quitar mi ubicación' : 'Usar mi ubicación'}</button></div></div>
+    <div class="ordenar"><div class="tabs-line" role="group" aria-label="Ordenar">${[['rec', 'Sugeridos'], ['cerca', 'Más cerca'], ['precio', 'Precio'], ['nota', 'Calificación']].map(([k, n]) => `<button data-ordb="${k}" aria-pressed="${(S.ordB || 'rec') === k}">${n}</button>`).join('')}</div>${filtrosMenu()}</div>
+    ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}<button class="chip" id="quitacat">${I('x')} Quitar rubro</button></div>` : ''}
+    ${vacio && !mapa ? `<div class="porserv">${CATS.map(k=>`<button class="ps rubro" data-c="${k.id}"><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
+    <div class="chips formas" role="group" aria-label="Formación">${FORM_K.map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i class="est f-${f}">★</i>${FORM_PL[f]}</button>`).join('')}</div>
+    ${mapa ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div>` : ''}
+    <div class="section-h"><h2>${list.length} ${list.length===1?'persona':'personas'}${mapa ? ' en el mapa' : ''}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
+    ${S.cercaDe ? `<p class="note cerca">Aún no hay personas en ${esc(S.cercaDe)} para esta búsqueda. Te mostramos las más cercanas, hasta 25 km.</p>` : ''}
+    ${list.length ? `<div class="gente">${list.slice(0, S.lim || 30).map(filaServicio).join('')}</div>${list.length > (S.lim || 30) ? `<button class="btn line ancho" id="masres">Ver ${list.length - (S.lim || 30)} más</button>` : ''}` : '<div class="empty">No encontramos a nadie. Prueba otra palabra, otro distrito o quita filtros.</div>'}
   </div>`;
+  $$('[data-ordb]').forEach(b => b.onclick = () => { S.ordB = b.dataset.ordb; drawBuscar(); });
   const q = $('#q2'); q.oninput = e => { S.q = e.target.value; const p = q.selectionStart; drawBuscar(); const n = $('#q2'); n.focus(); n.setSelectionRange(p,p); };
   $('#dist2').onchange = e => { S.dist = e.target.value; drawBuscar(); };
   $$('[data-modo]').forEach(b => b.onclick = () => { S.modo = b.dataset.modo; drawBuscar(); });
   $$('[data-form]').forEach(b => b.onclick = () => { S.form = S.form===b.dataset.form ? null : b.dataset.form; drawBuscar(); });
   bindFiltros(drawBuscar);
-  $$('.tile').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; drawBuscar(); });
+  $$('.rubro').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; drawBuscar(); });
   $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawBuscar(); });
   const qc = $('#quitacat'); if (qc) qc.onclick = () => { S.cat = S.sub = null; drawBuscar(); };
   $('#miub').onclick = () => { if (S.locReal) { S.locReal = false; S.loc = null; S.locDist = null; toast('Ya no usamos tu ubicación'); drawBuscar(); } else pedirUbicacion(drawBuscar); };
@@ -1334,18 +1271,6 @@ function publicarTrabajo(){
 }
 
 // ---------- Chat con protección y cotizaciones ----------
-VIEWS.mensajes = async function(){
-  if (!S.user) { $('#app').innerHTML = `<div class="page"><h1>Mensajes</h1><div class="empty">Inicia sesión para chatear con quien ofrece el servicio y recibir cotizaciones.<br><br><button class="btn" id="li">Ingresar</button></div></div>`; $('#li').onclick = () => go('cuenta'); return; }
-  const chats = await API.listChats();
-  if (!S.services.length) S.services = await API.listServices();
-  $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>Mensajes</h1><div class="row" style="gap:8px"><button class="btn sm line" id="missol">${I('quote')} Mis solicitudes</button><button class="btn sm line" id="pubn">${I('plus')} Pedir cotizaciones</button></div></div>
-    <div class="alert">${I('shield')} Todo se coordina por aquí: ocultamos teléfonos (aunque los escriban en letras o separados), correos y usuarios de otras apps. Así tu cita y tu pago quedan protegidos.</div>
-    ${chats.length ? `<div class="list">${chats.map(c=>`<button class="row-item chatrow" data-cid="${c.id}">${av(c.other)}<div class="info"><b>${esc(c.other.name)}</b> ${c.unread?`<span class="pill">${c.unread}</span>`:''}<br><span class="note">${esc(c.last||'')}</span></div><span class="note">${esc(c.when||'')}</span></button>`).join('')}</div>`
-      : '<div class="empty">Aún no tienes conversaciones. Escribe a alguien desde su perfil o publica lo que necesitas para recibir cotizaciones.</div>'}</div>`;
-  $$('[data-cid]').forEach(b => b.onclick = () => abrirChat(b.dataset.cid));
-  $('#pubn').onclick = () => publicarNecesidad(); $('#missol').onclick = () => (S.cotSeg = 'pedi', go('cotizaciones'));
-  renderNav();
-};
 async function abrirChatCon(s, texto){
   if (!s) return;
   if (!requireLogin(() => abrirChatCon(s, texto), 'Inicia sesión para chatear')) return;
@@ -1356,13 +1281,13 @@ async function abrirChat(id, borrador){
   const c = await API.getChat(id); if (!c) return; S.unread = null; renderNav();   // al abrir el chat se marcan como leídos: actualiza el contador
   const soyProv = c.iAmProvider; const s = S.services.find(x => x.id === c.serviceId);
   openModal(`<div class="chat">
-    <header class="chathd"><button class="iconbtn" id="cback" aria-label="Volver">${I('back')}</button>${av(c.other)}<div style="flex:1;min-width:0"><b>${esc(c.other.name)}</b><br><span class="note">${esc(c.other.sub||'')}${c.urgent?' · <b style="color:var(--bad)">Urgente</b>':''}</span></div>
-      ${!soyProv && s ? `<button class="btn sm line" id="cperf">Perfil</button>` : ''}<button class="iconbtn" id="cblk" title="Bloquear" aria-label="Bloquear a esta persona">${I('x')}</button></header>
+    <header class="chathd"><button class="iconbtn" id="cback" aria-label="Volver">${I('back')}</button><button class="chq" id="cperf" ${!soyProv && s ? 'title="Ver perfil"' : 'disabled'}>${av(c.other)}<span><b>${esc(c.other.name)}</b><span class="note">${s && s.online && !soyProv ? '<span class="enl">En línea</span>' : esc(c.other.sub||'')}${c.urgent?' · <b style="color:var(--bad)">Urgente</b>':''}</span></span></button>
+      <button class="link" id="cblk" aria-label="Bloquear a esta persona">Bloquear</button></header>
     <div class="msgs" id="msgs"></div>
     <div class="chatfoot">
       <div class="row" style="gap:6px;flex-wrap:wrap">${soyProv ? `<button class="chip" id="cquote">${I('quote')} Enviar cotización</button>` : `<button class="chip" id="cbook">${I('cal')} Reservar</button>`}
         ${soyProv ? `<button class="chip" id="cpide">${I('img')} Pedir fotos</button>` : ''}</div>
-      <form class="send" id="sendf"><label class="iconbtn attach" title="Adjuntar foto" aria-label="Adjuntar foto">${I('img')}<input type="file" id="mfoto" accept="image/*" multiple hidden></label><input id="mtxt" autocomplete="off" placeholder="Escribe un mensaje…" aria-label="Mensaje" value="${esc(borrador||'')}"><button class="btn" aria-label="Enviar">${I('send')}</button></form>
+      <form class="send" id="sendf"><label class="iconbtn attach" title="Adjuntar foto" aria-label="Adjuntar foto">${I('cam')}<input type="file" id="mfoto" accept="image/*" multiple hidden></label><input id="mtxt" autocomplete="off" placeholder="Escribe un mensaje…" aria-label="Mensaje" value="${esc(borrador||'')}"><button class="btn" aria-label="Enviar">${I('send')}</button></form>
       <span class="note" id="mwarn">${soyProv ? '' : 'Adjunta fotos del problema para recibir una cotización más exacta.'}</span></div></div>`);
   const pintar = async () => {
     const cc = await API.getChat(id); const box = $('#msgs'); if (!box) return clearInterval(chatPoll);
@@ -1403,10 +1328,11 @@ function burbuja(m, c){
     // Si este precio sale de una propuesta ya aceptada, no se vuelve a negociar: solo queda agendar
     const acordado = q.acordado || (c.msgs || []).some(x => x.kind === 'counter' && x.data && x.data.status === 'aceptada' && +x.data.amount === +q.amount && (x.ts || 0) <= (m.ts || Infinity));
     const est = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Aceptada'], rechazada: ['bad', 'No aceptada'], reemplazada: ['', 'Precio anterior'] }[q.status] || ['', q.status];
-    return `<div class="bub ${mine?'mio':''} card-q ${viejo?'viejo':''}"><span class="lbl">${I('quote')} ${acordado ? 'Precio acordado' : q.prev ? 'Nuevo precio' : 'Cotización'}</span><b class="amt">${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b><p>${esc(q.detail||'')}</p>
-      ${q.status === 'pendiente' && !c.iAmProvider ? `<div class="row wrap"><button class="btn sm aji" data-accept="${m.id}" data-amount="${q.amount}">${I('cal')} ${acordado ? 'Agendar' : 'Aceptar y agendar'}</button>${acordado ? '' : `<button class="btn sm line" data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button class="btn sm ghost" data-reject="${m.id}">No, gracias</button>`}</div>`
-        : q.status === 'pendiente' && c.iAmProvider ? `<div class="row wrap"><span class="pill">Esperando respuesta</span><button class="btn sm line" data-cprice="${m.id}" data-amount="${q.amount}">Cambiar precio</button></div>`
-        : `<span class="pill ${est[0]}">${est[1]}</span>`}</div>`; }
+    const quien = mine ? 'Tu cotización' : `${esc(primerNombre(c.other))} te cotiza`;
+    return `<div class="coti ${viejo?'viejo':''}"><div class="coti-h"><span>${acordado ? 'Precio acordado' : q.prev ? (mine ? 'Tu nuevo precio' : 'Nuevo precio') : quien}</span><b class="amt">${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b></div>${q.detail ? `<p>${esc(q.detail)}</p>` : ''}
+      ${q.status === 'pendiente' && !c.iAmProvider ? `<button class="btn aji" data-accept="${m.id}" data-amount="${q.amount}">${acordado ? 'Agendar' : 'Aceptar y agendar'}</button>${acordado ? '' : `<div class="coti-o"><button data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button data-reject="${m.id}">No, gracias</button></div>`}`
+        : q.status === 'pendiente' && c.iAmProvider ? `<div class="coti-o"><span>Esperando respuesta</span><button data-cprice="${m.id}" data-amount="${q.amount}">Cambiar precio</button></div>`
+        : `<small class="${est[0]}">${est[1]}</small>`}</div>`; }
   if (m.kind === 'counter') { const q = m.data;
     const est = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Aceptada'], rechazada: ['bad', 'No aceptada'], reemplazada: ['', 'Reemplazada'], respondida: ['', 'Respondida con otro precio'] }[q.status] || ['', q.status];
     return `<div class="bub ${mine?'mio':''} card-q contra"><span class="lbl">${I('key')} ${mine ? 'Propusiste otro precio' : 'Te proponen otro precio'}</span><b class="amt">${soles(q.amount)}</b>${q.note ? `<p>${esc(q.note)}</p>` : ''}
@@ -1454,7 +1380,7 @@ function verFoto(u){
 // ---------- Publicar necesidad (recibe cotizaciones) ----------
 function publicarNecesidad(pre = {}){
   if (!requireLogin(() => publicarNecesidad(pre), 'Inicia sesión para pedir cotizaciones')) return;
-  const d = { cat: pre.cat || null, sub: pre.sub || null, desc: pre.desc || '', fotos: [], audio: null, when: pre.urgente ? 'hoy' : 'semana', date: '', slot: 'Cualquier hora', hora: null, addr: '', budgetAmt: '',
+  const d = { cat: pre.cat || null, sub: pre.sub || null, desc: pre.desc || '', fotos: pre.fotos || [], audio: pre.audio || null, when: pre.urgente ? 'hoy' : 'semana', date: '', slot: 'Cualquier hora', hora: null, addr: '', budgetAmt: '',
     dist: S.locDist || distGuardado() || (S.user && S.user.dist) || (S.dist && !S.dist.startsWith('@') ? S.dist : 'Miraflores'), budget: 'A convenir',
     lat: S.loc && S.locReal ? S.loc[0] : null, lng: S.loc && S.locReal ? S.loc[1] : null, origen: S.locDist ? 'gps' : distGuardado() ? 'guardado' : 'perfil' };
   { const p0 = (S.dirs || [])[0]; if (p0 && !pre.dist) { usarDir(d, p0); d.origen = 'pin'; } }
@@ -1633,23 +1559,46 @@ function ejemploNecesidad(sub){
 }
 
 // ---------- Caja de "Pedir cotizaciones" en Inicio ----------
+const primerNombre = s => String(s.name || '').replace(/^(Ps\.|Lic\.|Don)\s/, '').split(' ')[0];
+// Caja única: lo urgente primero; "Planifícalo" cambia el botón a cotizaciones
 function cajaPedir(){
-  return `<div class="pide grande"><span class="pide-ic">${I('quote')}</span><div class="pide-tx"><b>Pide cotizaciones y elige la mejor</b><span>Cuenta qué necesitas y te cotizan personas verificadas cerca de ti. Compara precios, reseñas y tiempos de llegada.</span></div>
-    <button class="btn aji big" id="gopub">${I('send')} Pedir cotizaciones</button></div>`;
+  const hayUrg = UCF().TIPOS.length > 0; const p = S.pide ||= { modo: 'urg', txt: '', fotos: [], audio: null }; if (!hayUrg) p.modo = 'plan';
+  const u = p.modo === 'urg', n = u ? enLineaUrg() : 0;
+  return `<div class="caja-tx"><h1>¿Qué tienes<br>que resolver?</h1>
+    ${hayUrg ? `<div class="modo" role="group" aria-label="¿Para cuándo?"><button data-modop="urg" aria-pressed="${u}">${I('bolt')} Es urgente</button><button data-modop="plan" aria-pressed="${!u}">Planifícalo</button></div>` : ''}
+    <form class="caja-f ${u ? 'urg' : ''}" id="cajaf"><div class="caja-q"><input id="cajaq" maxlength="300" autocomplete="off" aria-label="Cuenta qué necesitas" placeholder="${u ? 'Se rompió el caño…' : 'Quiero pintar mi sala…'}" value="${esc(p.txt)}">
+        <button type="button" id="cajamic" class="${p.audio ? 'on' : ''}" aria-label="${p.audio ? 'Nota de voz lista. Grabar otra' : 'Grabar nota de voz'}">${I('mic')}</button>
+        <label class="${p.fotos.length ? 'on' : ''}" aria-label="Agregar foto" tabindex="0">${I('cam')}<input type="file" id="cajafoto" accept="image/*" hidden></label></div>
+      <button class="caja-b">${u ? 'Buscar a alguien ahora' : 'Pedir cotizaciones'}</button></form>
+    <p>${p.audio || p.fotos.length ? `${[p.audio ? 'Nota de voz lista' : '', p.fotos.length ? `${p.fotos.length} ${p.fotos.length === 1 ? 'foto' : 'fotos'}` : ''].filter(Boolean).join(' y ')}. <button type="button" class="link" id="cajaquita">Quitar</button>` : u ? (n ? `${n} ${n === 1 ? 'técnico' : 'técnicos'} en línea para gasfitería, luz y cerrajería.` : 'Buscamos a alguien cerca de ti.') : 'Elige día y hora. Recibes hasta 5 cotizaciones.'}</p></div>
+    <img class="caja-foto" src="img/p-fuga.jpg" width="1200" height="1500" alt="" loading="lazy">`;
+}
+// Adivina el servicio por lo que escribió la persona ("quiero pintar mi sala" → Pintores)
+function adivinaServicio(txt){
+  const ws = sinTildes(txt).split(/[^a-z0-9]+/).filter(w => w.length > 3 && !STOP.has(w)); let mejor = null, max = 0;
+  CATS.forEach(k => k.subs.forEach(sub => { const h = sinTildes(sub), n = ws.filter(w => coincideCon(h, w)).length; if (n > max) { max = n; mejor = { cat: k.id, sub }; } }));
+  if (mejor) return mejor; const u = detectarUrgencia(txt); return u ? { cat: u.cat, sub: u.sub } : null;
+}
+function bindCaja(){
+  const c = $('#caja'); if (!c) return; const p = S.pide; const q = $('#cajaq');
+  const otra = () => { p.txt = $('#cajaq').value; c.innerHTML = cajaPedir(); bindCaja(); };
+  c.querySelectorAll('[data-modop]').forEach(b => b.onclick = () => { p.modo = b.dataset.modop; otra(); c.querySelector(`[data-modop="${p.modo}"]`).focus({ preventScroll: true }); });
+  q.oninput = () => { p.txt = q.value; };
+  $('#cajamic').onclick = () => grabarNota(a => { p.audio = a; otra(); });
+  $('#cajafoto').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (p.fotos.length >= 3) return toast('Máximo 3 fotos'); p.fotos.push(await achicarFoto(f)); otra(); });
+  const lb = c.querySelector('.caja-q label'); lb.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#cajafoto').click(); } };
+  { const x = $('#cajaquita'); if (x) x.onclick = () => { p.fotos = []; p.audio = null; otra(); }; }
+  $('#cajaf').onsubmit = e => { e.preventDefault(); const { modo, fotos, audio } = p, txt = q.value.trim(); S.pide = { modo, txt: '', fotos: [], audio: null };
+    if (modo === 'urg') { S.urg = { txt, tipo: detectarUrgencia(txt), manual: false, fotos, audio, dist: null, lat: null, lng: null }; return go('urgente'); }
+    publicarNecesidad({ ...(txt ? adivinaServicio(txt) || {} : {}), desc: txt, fotos, audio }); };
 }
 async function pintarCajaPedir(){
-  const bind = () => { const b = $('#gopub'); if (b) b.onclick = () => publicarNecesidad(); $$('[data-solv]').forEach(x => x.onclick = () => { S.solAbierta = x.dataset.solv; (S.cotSeg = 'pedi', go('cotizaciones')); }); };
-  bind(); if (!S.user) return;
-  const un = S.unread || await contarNoLeidos() || {};
-  if (un.cotMePiden) { const box = $('#pidebox'); if (box) { box.innerHTML = `<div class="pide grande activa"><span class="ic-round">${I('bolt2')}</span><div class="pide-tx"><b>${un.cotMePiden === 1 ? '1 cliente espera tu cotización' : `${un.cotMePiden} clientes esperan tu cotización`}</b>
-    <span>Solicitudes nuevas de tu rubro. Las primeras 5 cotizaciones son las que el cliente compara.</span></div><button class="btn aji big" id="vercotp">Cotizar ahora</button></div>`; $('#vercotp').onclick = () => { S.cotSeg = 'mepiden'; S.mpSub = 'nuevas'; go('cotizaciones'); }; } return; }
+  if (!S.user) return;
+  const un = S.unread || await contarNoLeidos() || {}; const pon = (t, d, b, f) => { const box = $('#pidebox'); if (!box) return; box.innerHTML = `<div class="aviso"><span><b>${t}</b><small>${d}</small></span><button class="btn sm aji">${b}</button></div>`; box.querySelector('button').onclick = f; };
+  if (un.cotMePiden) return pon(un.cotMePiden === 1 ? '1 cliente espera tu precio' : `${un.cotMePiden} clientes esperan tu precio`, 'Se comparan las primeras 5 cotizaciones.', 'Cotizar', () => { S.cotSeg = 'mepiden'; S.mpSub = 'nuevas'; go('cotizaciones'); });
   let abiertas = []; try { abiertas = (await API.myNeeds()).filter(n => n.status === 'abierta'); } catch (e) {}
-  const box = $('#pidebox'); if (!box || !abiertas.length) return;
-  const n = abiertas[0];
-  box.innerHTML = `<div class="pide grande activa" data-cat="${n.cat}"><span class="ic-round">${I((catOf(n.cat)||{}).icon||'send')}</span><div class="pide-tx"><b>Tu solicitud: ${esc(n.sub)}</b>
-    <span>${n.quotes ? `<b class="ok-t">${n.quotes} ${n.quotes===1?'cotización':'cotizaciones'}</b> para comparar` : 'Esperando cotizaciones…'} · ${esc(n.dist)}${abiertas.length > 1 ? ` · y ${abiertas.length-1} más` : ''}</span></div>
-    <button class="btn big ${n.quotes?'aji':'line'}" data-solv="${n.id}">${n.quotes ? 'Comparar' : 'Ver'}</button></div>`;
-  bind();
+  if (!abiertas.length) return; const n = abiertas.find(x => x.quotes) || abiertas[0];
+  pon(`Tu pedido de ${esc(n.sub.toLowerCase())}`, `${n.quotes ? `${n.quotes} ${n.quotes === 1 ? 'cotización' : 'cotizaciones'} para comparar` : 'Esperando cotizaciones'}${abiertas.length > 1 ? `. Tienes ${abiertas.length} pedidos abiertos` : ''}`, n.quotes ? 'Comparar' : 'Ver', () => { S.solAbierta = n.id; S.cotSeg = 'pedi'; go('cotizaciones'); });
 }
 
 // ---------- Mis solicitudes: comparar cotizaciones y elegir ----------
@@ -1662,53 +1611,48 @@ async function drawPedi(){
     const needs = await API.myNeeds(); const sel = needs.find(n => n.id === S.solAbierta) || needs.find(n => n.status === 'abierta') || needs[0];
     const svc0 = id => S.services.find(x => x.id === id) || {};
     const qs = (sel ? await API.needQuotes(sel.id) : []).map(q => { const s = svc0(q.serviceId); return { ...q, puede: sel.hora == null ? null : puedeA(s, sel.hora, sel.date), online: !!s.online }; });
-    const orden = S.qOrden || 'rec';
-    qs.sort((a, b) => orden === 'precio' ? a.amount - b.amount : orden === 'nota' ? ((svc0(b.serviceId).rating || 0) - (svc0(a.serviceId).rating || 0)) || (a.amount - b.amount) : ((b.puede === true) - (a.puede === true)) || (b.online - a.online) || (a.amount - b.amount));
-    const est = n => n.status === 'abierta' ? (n.quotes ? ['ok', 'Recibiendo cotizaciones'] : ['', 'Esperando cotizaciones']) : n.chosenChat ? ['ok', 'Elegiste una propuesta'] : ['bad', 'Cerrada'];
+    const orden = S.qOrden || 'rec'; const kmA = q => { const a = sel.lat != null ? [sel.lat, sel.lng] : GEO[sel.dist], b = geoOf(svc0(q.serviceId)); return a && b ? kmEntre(a, b) : 9999; };
+    qs.sort((a, b) => orden === 'precio' ? a.amount - b.amount : orden === 'nota' ? ((svc0(b.serviceId).rating || 0) - (svc0(a.serviceId).rating || 0)) || (a.amount - b.amount) : orden === 'cerca' ? kmA(a) - kmA(b) : ((b.puede === true) - (a.puede === true)) || (b.online - a.online) || (a.amount - b.amount));
     const svc = id => S.services.find(x => x.id === id) || {};
     const min = qs.length ? Math.min(...qs.map(q => q.amount)) : 0;
     API.markQuotesSeen && API.markQuotesSeen();
-    $('#app').innerHTML = `<div class="page">${cabCot()}<button class="link" id="nuevasol" hidden></button>
-      ${needs.length > 1 ? `<div class="sol-tabs" role="tablist">${[['abiertas', 'Activas', needs.filter(n => n.status === 'abierta').length], ['cerradas', 'Cerradas', needs.filter(n => n.status !== 'abierta').length]].map(([k, t, n]) => `<button role="tab" data-soltab="${k}" aria-selected="${(S.solTab || 'abiertas') === k}">${t} <span>${n}</span></button>`).join('')}</div>
-        <div class="sol-list">${needs.filter(n => (S.solTab || 'abiertas') === 'abiertas' ? n.status === 'abierta' : n.status !== 'abierta').map(n => { const k = catOf(n.cat) || {}; return `<button class="sol-item ${sel && n.id === sel.id ? 'on' : ''}" data-sol="${n.id}" data-c="${n.cat}">
-          <span class="ic">${I(k.icon || 'send')}</span><span class="si-tx"><b>${esc(n.sub)}</b><small>${esc(n.when || '')}${n.dist ? ' · ' + esc(n.dist) : ''}</small></span>
-          <span class="si-n">${n.status === 'abierta' ? (n.quotes ? `<em>${n.quotes}</em> ${n.quotes === 1 ? 'cotización' : 'cotizaciones'}` : 'Esperando') : n.chosenChat ? 'Elegida' : 'Cerrada'}</span></button>`; }).join('') || '<p class="note">Nada por aquí.</p>'}</div>` : ''}
-      ${sel ? `      <div class="solmini" data-cat="${sel.cat}">
-        <div class="sm-top"><span class="ic">${I((catOf(sel.cat)||{}).icon||'send')}</span>
-          <div class="sm-tx"><b>${esc(sel.sub)}</b><small>${esc(sel.when)}${sel.slot && sel.slot!=='Cualquier hora' ? ' · ' + esc(sel.slot) : ''} · ${esc(sel.dist)}</small></div>
-          <span class="pill ${est(sel)[0]}">${est(sel)[1]}</span></div>
-        <details class="sm-det"><summary>Ver detalle de la solicitud</summary>
-          <div class="solbody">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="Foto de la solicitud">` : ''}<p>${esc(sel.desc||'')}</p></div>${notaVoz(sel.audioUrl)}
-          <p class="note">${I('pin')} ${esc(sel.dist)}${sel.addr ? ' · ' + esc(sel.addr) : ''} · Presupuesto: ${esc(sel.budget||'A convenir')}</p>
-          ${sel.status === 'abierta' ? `<button class="btn sm line" id="cerrarsol">${I('x')} Cancelar solicitud</button>` : ''}</details>
-      </div>
-      <div class="section-h qhead"><h2>${qs.length ? `${qs.length} ${qs.length === 1 ? 'cotización' : 'cotizaciones'}` : 'Cotizaciones'}</h2>${qs.length > 1 ? `<select id="qord" class="qord" aria-label="Ordenar cotizaciones"><option value="rec" ${orden==='rec'?'selected':''}>Recomendadas (pueden a esa hora, en línea)</option><option value="precio" ${orden==='precio'?'selected':''}>Menor precio</option><option value="nota" ${orden==='nota'?'selected':''}>Mejor calificación</option></select>` : ''}</div>
-      ${qs.length > 1 && orden === 'rec' ? `<p class="note qnota" style="margin:-4px 0 10px">Primero quienes pueden ${sel.hora != null ? 'a las ' + esc(horaTxt(sel.hora)) : 'cuando pediste'} y están en línea.</p>` : ''}
-      ${qs.length ? `<div class="qlist">${qs.map(q => { const s = svc(q.serviceId); const elegida = sel.chosenChat === q.chatId;
-        return `<article class="qrow ${elegida?'elegida':''}" data-cat="${s.cat||sel.cat}">
-          <div class="q-izq"><button class="lhead" data-open="${s.id||''}"><span class="avw f-${formOf(s)}">${avatar(s)}</span><span class="lmeta"><b>${esc(s.name||'')} ${s.verified?I('verified'):''}</b>
-            <small class="qver">${s.verified ? `${I('check')} Verificado · DNI y antecedentes` : 'Verificación en curso'}</small>${s.rating?fstars(s):''}${trab(s)}</span></button>
-            <span class="qsub">${esc(s.sub||'')}</span></div>
-          <div class="q-mid"><div class="qbadges">${q.puede === true ? `<span class="pill ok">${I('check')} Puede a las ${esc(horaTxt(sel.hora))}</span>` : q.puede === false ? `<span class="pill">Su horario no incluye las ${esc(horaTxt(sel.hora))}</span>` : ''}${q.online ? '<span class="pill ok"><i class="on-dot2"></i> En línea</span>' : ''}${q.prev ? '<span class="pill">Precio negociado</span>' : ''}</div>
-            <p>${esc(q.detail||'')}</p>
-            ${q.counter && q.counter.status === 'pendiente' ? `<div class="negocia">${I('key')} Propusiste <b>${soles(q.counter.amount)}</b> · esperando respuesta</div>` : q.counter && q.counter.status === 'rechazada' ? `<div class="negocia">No aceptó ${soles(q.counter.amount)}. Puedes proponer otro precio.</div>` : ''}
-            <div class="linfo">${s.dist ? `<span>${I('pin')} ${kmDesde(sel.dist, s)}</span>` : ''}${s.respMin?`<span>${I('clock')} Responde en ~${s.respMin} min</span>`:''}</div></div>
-          <div class="q-der"><div class="qprecio"><b>${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b><small>Servicio completo</small>${q.amount===min && qs.length>1 ? '<span class="pill ok">Más económica</span>' : ''}${elegida ? '<span class="pill ok">Elegida</span>' : ''}</div>
-            <div class="lact"><button class="btn line sm" data-qchat="${q.chatId}">${I('chat')} Preguntar</button>
-            ${sel.status === 'abierta' && !(q.counter && q.counter.status === 'pendiente') ? `<button class="btn line sm" data-negociar="${q.chatId}" data-amt="${q.amount}">Proponer monto</button>` : ''}
-            ${sel.status === 'abierta' ? `<button class="btn sm aji" data-elegir="${q.chatId}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir cotización</button>` : elegida ? `<button class="btn sm aji" data-reserva="${q.chatId}" data-amt="${q.amount}" data-svc="${s.id||''}">${I('cal')} Reservar</button>` : ''}</div></div>
-        </article>`; }).join('')}</div>`
-        : sel.status === 'abierta' ? `<div class="empty esperando"><span class="dots"><i></i><i></i><i></i></span><b>Avisamos a personas verificadas de ${esc(sel.sub.toLowerCase())} cerca de ${esc(sel.dist)}.</b><br>Normalmente las primeras cotizaciones llegan en minutos. Te avisaremos con la campana.</div>` : '<div class="empty">Esta solicitud no recibió cotizaciones.</div>'}
-`
-      : `<div class="empty">Aún no has pedido cotizaciones.<br>Cuenta qué necesitas y te cotizan personas verificadas.<br><br><button class="btn aji" id="nuevasol2">${I('send')} Pedir cotizaciones</button></div>`}
-      ${!S.soyProv ? `<div class="pide" style="margin-top:22px"><div class="pide-tx"><b>¿Tú ofreces un servicio?</b><span>Publica tu anuncio y recibe aquí las solicitudes de clientes para enviarles tu cotización.</span></div><button class="btn line" id="serprov">Publicar mi anuncio</button></div>` : ''}
+    const elegidaQ = sel && sel.chosenChat, ab = qs.some(q => q.chatId === S.qAb) ? S.qAb : elegidaQ && qs.some(q => q.chatId === elegidaQ) ? elegidaQ : (qs[0] || {}).chatId;
+    const titulo = !sel ? 'Tus pedidos' : elegidaQ ? 'Ya elegiste' : sel.status !== 'abierta' ? 'Pedido cerrado' : qs.length ? `Tienes ${NUM[qs.length] || qs.length} ${qs.length === 1 ? 'cotización' : 'cotizaciones'}` : 'Esperando cotizaciones';
+    const frase = sel ? [sel.desc || sel.sub, [sel.when, sel.slot && sel.slot !== 'Cualquier hora' ? sel.slot : '', sel.dist].filter(Boolean).join(', ')] : null;
+    const lista = needs.filter(n => (S.solTab || 'abiertas') === 'abiertas' ? n.status === 'abierta' : n.status !== 'abierta');
+    $('#app').innerHTML = `<div class="page">${cabCot(titulo, frase ? `<p class="b-frase">${esc(frase[0].length > 110 ? frase[0].slice(0, 107) + '…' : frase[0])}<br>${esc(frase[1])}</p>` : '')}
+      ${needs.length > 1 ? `<details class="cambia" ${S.solVer ? 'open' : ''}><summary>Ver mis ${needs.length} pedidos</summary>
+        <div class="tabs-line" role="tablist">${[['abiertas', 'Abiertos', needs.filter(n => n.status === 'abierta').length], ['cerradas', 'Cerrados', needs.filter(n => n.status !== 'abierta').length]].map(([k, t, n]) => `<button role="tab" data-soltab="${k}" aria-selected="${(S.solTab || 'abiertas') === k}">${t} <span>${n}</span></button>`).join('')}</div>
+        <div class="porserv">${lista.map(n => `<button class="ps ${sel && n.id === sel.id ? 'on' : ''}" data-sol="${n.id}"><b>${esc(n.sub)}</b><small>${n.status === 'abierta' ? (n.quotes ? `${n.quotes} ${n.quotes === 1 ? 'cotización' : 'cotizaciones'}` : 'Esperando') : n.chosenChat ? 'Elegida' : 'Cerrada'}</small></button>`).join('') || '<p class="note">Nada por aquí.</p>'}</div></details>` : ''}
+      ${sel ? `${qs.length > 1 ? `<div class="tabs-line sub" role="group" aria-label="Ordenar cotizaciones">${[['rec', 'Sugeridas'], ['precio', 'Precio'], ['nota', 'Calificación'], ['cerca', 'Más cerca']].map(([k, n]) => `<button data-qord="${k}" aria-pressed="${orden === k}">${n}</button>`).join('')}</div>` : ''}
+      ${qs.length ? `<div class="gente uno cotis">${qs.map(q => { const s = svc(q.serviceId); const elegida = elegidaQ === q.chatId, on = q.chatId === ab;
+        const d = [s.n ? `${s.rating.toFixed(1)} de 5` : 'Nuevo', s.dist ? kmDesde(sel.dist, s) : ''].filter(Boolean).join(', ');
+        return `<article class="fila coti2 ${on ? 'on' : ''} ${elegida ? 'elegida' : ''}"><button data-qab="${q.chatId}" aria-expanded="${on}"><span class="avr">${avatar(s)}${q.online ? '<i title="En línea"></i>' : ''}</span>
+            <span class="t"><b>${esc(s.name||'')}${s.verified?I('verified'):''}</b><span>${d}</span>${elegida ? '<small class="ok">Elegida</small>' : q.amount===min && qs.length>1 ? '<small class="ok">La de menor precio</small>' : ''}</span>
+            <span class="p g"><b>${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b></span></button>
+          ${on ? `<div class="q-det"><p>${esc(q.detail||'')}</p>
+            ${q.puede === true ? `<p class="note">Puede a las ${esc(horaTxt(sel.hora))}.</p>` : q.puede === false ? `<p class="note">Su horario no incluye las ${esc(horaTxt(sel.hora))}. Confírmalo antes de elegir.</p>` : ''}
+            ${q.counter && q.counter.status === 'pendiente' ? `<p class="note">Propusiste <b>${soles(q.counter.amount)}</b>. Esperando su respuesta.</p>` : q.counter && q.counter.status === 'rechazada' ? `<p class="note">No aceptó ${soles(q.counter.amount)}. Puedes proponer otro precio.</p>` : ''}
+            ${sel.status === 'abierta' ? `<button class="btn aji" data-elegir="${q.chatId}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir a ${esc(primerNombre(s))}</button>` : elegida ? `<button class="btn aji" data-reserva="${q.chatId}" data-amt="${q.amount}" data-svc="${s.id||''}">Reservar</button>` : ''}
+            <div class="dos"><button class="btn line" data-qchat="${q.chatId}">Preguntar</button>${sel.status === 'abierta' && !(q.counter && q.counter.status === 'pendiente') ? `<button class="btn line" data-negociar="${q.chatId}" data-amt="${q.amount}">Proponer monto</button>` : ''}</div>
+            <button class="link" data-open="${s.id||''}">Ver el perfil de ${esc(primerNombre(s))}</button></div>` : ''}</article>`; }).join('')}</div>`
+        : sel.status === 'abierta' ? `<div class="empty esperando"><b>Avisamos a personas verificadas de ${esc(sel.sub.toLowerCase())} cerca de ${esc(sel.dist)}.</b><br>Te avisaremos con la campana cuando llegue la primera.</div>` : '<div class="empty">Este pedido no recibió cotizaciones.</div>'}
+      <details class="cambia" ${S.solDet ? 'open' : ''} data-det><summary>Detalle del pedido</summary>
+          ${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="Foto del pedido">` : ''}<p>${esc(sel.desc||'')}</p>${notaVoz(sel.audioUrl)}
+          <p class="note">${esc(sel.sub)}. ${esc(sel.dist)}${sel.addr ? ', ' + esc(sel.addr) : ''}. Presupuesto: ${esc(sel.budget||'a convenir')}</p>
+          ${sel.status === 'abierta' ? `<button class="btn sm line" id="cerrarsol">Cancelar pedido</button>` : ''}</details>
+      <button class="btn line ancho" id="nuevasol">Pedir otra cosa</button>`
+      : `<div class="empty">Aún no has pedido cotizaciones.<br>Cuenta qué necesitas y te cotizan personas verificadas.<br><br><button class="btn aji" id="nuevasol2">Pedir cotizaciones</button></div>`}
+      ${!S.soyProv ? `<div class="aviso" style="margin-top:28px"><span><b>¿Tú ofreces un servicio?</b><small>Publica tu anuncio y recibe aquí los pedidos.</small></span><button class="btn sm line" id="serprov">Publicar</button></div>` : ''}
     </div>`;
+    $$('[data-qab]').forEach(b => b.onclick = () => { S.qAb = b.dataset.qab; pintar(); });
+    $$('details.cambia').forEach(d => d.ontoggle = () => { if ('det' in d.dataset) S.solDet = d.open; else S.solVer = d.open; });
     bindCabCot(); { const sp = $('#serprov'); if (sp) sp.onclick = () => go('cuenta'); }
-    const nv = () => publicarNecesidad(); $('#nuevasol').onclick = nv; { const b = $('#nuevasol2'); if (b) b.onclick = nv; }
-    $$('[data-sol]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.sol; pintar(); });
+    const nv = () => publicarNecesidad(); { const b = $('#nuevasol'); if (b) b.onclick = nv; } { const b = $('#nuevasol2'); if (b) b.onclick = nv; }
+    $$('[data-sol]').forEach(b => b.onclick = () => { S.solAbierta = b.dataset.sol; S.qAb = null; S.solVer = false; pintar(); });
     $$('[data-soltab]').forEach(b => b.onclick = () => { S.solTab = b.dataset.soltab; const n = needs.find(x => (S.solTab === 'abiertas') === (x.status === 'abierta')); if (n) S.solAbierta = n.id; pintar(); });
     $$('[data-qchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.qchat));
-    $$('[data-qord]').forEach(b => b.onclick = () => { S.qOrden = b.dataset.qord; pintar(); }); { const o = $('#qord'); if (o) o.onchange = () => { S.qOrden = o.value; pintar(); }; }
+    $$('[data-qord]').forEach(b => b.onclick = () => { S.qOrden = b.dataset.qord; S.qAb = null; pintar(); });
     $$('[data-negociar]').forEach(b => b.onclick = () => propuestaPrecio({ chatId: b.dataset.negociar, actual: +b.dataset.amt, soyProv: false, despues: () => pintar() }));
     $$('[data-elegir]').forEach(b => b.onclick = run(async () => {
       const s = svc(b.dataset.svc);
@@ -1730,24 +1674,22 @@ async function drawMePiden(){
     const lista = sub === 'nuevas' ? nuevas : enviadas;
     const estQ = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Elegida'], elegida: ['ok', '¡Te eligieron!'], 'no elegida': ['bad', 'Eligieron otra'] };
     $('#app').innerHTML = `<div class="page">${cabCot()}
-      ${nuevas.length ? `<div class="aviso-prov">${I('bell')}<div><b>${nuevas.length === 1 ? 'Hay 1 cliente esperando tu cotización' : `Hay ${nuevas.length} clientes esperando tu cotización`}</b><span>Cada solicitud recibe hasta 5 cotizaciones: las que llegan primero tienen más chance.</span></div></div>` : ''}
-      ${lista.length ? `<div class="needlist">${lista.map(n => { const c = catOf(n.cat) || {}; const cupo = Math.max(0, n.maxQuotes - n.quotesCount); const q = n.myQuote;
+      <h2 class="p-tit">${sub === 'nuevas' ? (nuevas.length === 1 ? '1 persona espera tu precio' : nuevas.length ? `${nuevas.length} personas esperan tu precio` : 'Sin pedidos por ahora') : 'Tus cotizaciones enviadas'}</h2>
+      ${lista.length ? `<div class="needlist">${lista.map(n => { const cupo = Math.max(0, n.maxQuotes - n.quotesCount); const q = n.myQuote; const nom = (n.clientInfo.name||'Cliente').split(' ');
         const mio = S.services.find(x => S.user && x.providerId === S.user.id && x.cat === n.cat); const pu = n.hora != null && mio ? puedeA(mio, n.hora, n.date) : null;
-        return `<article class="needcard" data-cat="${n.cat}">
-          <header>${av(n.clientInfo)}<div style="flex:1;min-width:0"><b>${esc((n.clientInfo.name||'Cliente').split(' ')[0])} ${esc(((n.clientInfo.name||'').split(' ')[1]||'').slice(0,1))}${(n.clientInfo.name||'').includes(' ')?'.':''}</b> ${n.nueva?'<span class="pill ok">Nueva</span>':''} ${n.urgent?'<span class="pill bad">Urgente</span>':''}
-            <br><span class="note">${esc(n.sub)} · hace ${esc(n.when2)}</span></div></header>
-          <p>${esc(n.desc)}</p>
-          ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto de la solicitud"></button>`).join('')}</div>` : ''}${notaVoz(n.audioUrl)}
-          <div class="linfo"><span>${I('pin')} ${esc(n.dist)}${n.km!=null?(n.km < 1 ? ' · en tu zona' : ` · a ${n.km} km de ti`):''}</span><span>${I('cal')} ${esc(n.when)}${n.horaExacta ? ' · ' + esc(horaTxtMin(n.horaExacta)) : n.slot&&n.slot!=='Cualquier hora'?' · '+esc(n.slot):''}</span><span>${I('key')} Presupuesto: ${esc(n.budget||'A convenir')}</span></div>
-          ${pu === true ? `<div class="qbadges"><span class="pill ok">${I('check')} Está dentro de tu horario</span></div>` : pu === false ? `<div class="qbadges"><span class="pill bad">Fuera de tu horario: confirma si puedes</span></div>` : ''}
-          ${!q ? `<div class="cupo"><div class="cupobar"><i style="width:${Math.min(100, n.quotesCount / n.maxQuotes * 100)}%"></i></div><span>${n.quotesCount} de ${n.maxQuotes} cotizaciones · ${cupo ? `quedan ${cupo}` : 'completa'}</span></div>` : ''}
+        return `<article class="needcard ${n.urgent ? 'urg' : ''}"><div class="n-cab"><div class="n-tx"><b>${esc(n.desc)}</b>
+            <span>${esc(n.dist)}${n.km!=null?(n.km < 1 ? ', en tu zona' : `, a ${n.km} km`):''}. ${esc(n.when)}${n.horaExacta ? ', ' + esc(horaTxtMin(n.horaExacta)) : n.slot&&n.slot!=='Cualquier hora'&&n.slot!=='Ahora'?', '+esc(n.slot):''}</span>
+            <strong>${n.urgent ? 'Urgente. ' : ''}${esc(n.budget && !/convenir/i.test(n.budget) ? n.budget : 'A convenir')}</strong>
+            <small>${esc(nom[0])}${nom[1] ? ' ' + esc(nom[1][0]) + '.' : ''}, ${esc(n.sub.toLowerCase())}, hace ${esc(n.when2)}${!q && n.status === 'abierta' ? `. ${cupo ? `Va${n.quotesCount === 1 ? '' : 'n'} ${n.quotesCount} de ${n.maxQuotes} cotizaciones` : 'Ya tiene sus ' + n.maxQuotes + ' cotizaciones'}` : ''}</small></div>
+          ${!q && n.status === 'abierta' && cupo ? `<div class="lact"><button class="btn ${n.urgent ? 'rojo' : 'aji'}" data-npcot="${n.id}">Cotizar</button></div>` : q ? `<span class="n-precio">${soles(q.amount)}</span>` : ''}</div>
+          ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto del pedido"></button>`).join('')}</div>` : ''}${notaVoz(n.audioUrl)}
+          ${pu === false ? `<p class="note">Está fuera de tu horario. Confirma si puedes.</p>` : ''}
           <div class="qslot" id="qs-${n.id}"></div>
-          ${q ? `<div class="miq"><span>Tu cotización: <b>${soles(q.amount)}</b></span><span class="pill ${estQ[q.status][0]}">${estQ[q.status][1]}</span></div>
-              ${q.counter && q.counter.status === 'pendiente' ? `<div class="negocia">${I('key')} El cliente propone <b>${soles(q.counter.amount)}</b>. Respóndele en el chat.</div>` : ''}
-              <div class="lact">${q.status === 'pendiente' ? `<button class="btn sm line" data-npprecio="${q.chatId}" data-amt="${q.amount}">Cambiar precio</button>` : ''}<button class="btn sm ${q.status==='elegida' || (q.counter && q.counter.status === 'pendiente')?'aji':'line'}" data-npchat="${q.chatId}">${I('chat')} ${q.status==='elegida'?'Coordinar en el chat':q.counter && q.counter.status === 'pendiente' ? 'Responder propuesta' : 'Ver chat'}</button></div>`
-            : n.status === 'abierta' && cupo ? `<div class="lact"><button class="btn line sm" data-npreg="${n.id}">${I('chat')} Preguntar</button><button class="btn sm aji" data-npcot="${n.id}">${I('quote')} Enviar cotización</button></div>` : '<span class="note">Ya no recibe cotizaciones.</span>'}
+          ${q ? `<p class="n-est ${estQ[q.status][0]}">${estQ[q.status][1]}${q.counter && q.counter.status === 'pendiente' ? `. El cliente propone <b>${soles(q.counter.amount)}</b>` : ''}</p>
+              <div class="dos">${q.status === 'pendiente' ? `<button class="btn line" data-npprecio="${q.chatId}" data-amt="${q.amount}">Cambiar precio</button>` : ''}<button class="btn ${q.status==='elegida' || (q.counter && q.counter.status === 'pendiente')?'aji':'line'}" data-npchat="${q.chatId}">${q.status==='elegida'?'Coordinar':q.counter && q.counter.status === 'pendiente' ? 'Responder' : 'Ver chat'}</button></div>`
+            : n.status === 'abierta' && cupo ? `<button class="link" data-npreg="${n.id}">Preguntar antes de cotizar</button>` : '<span class="note">Ya no recibe cotizaciones.</span>'}
         </article>`; }).join('')}</div>`
-      : `<div class="empty">${sub === 'nuevas' ? 'No hay solicitudes nuevas en tu rubro por ahora. Te avisaremos con la campana cuando llegue una.' : 'Aún no has enviado cotizaciones.'}</div>`}
+      : `<div class="empty">${sub === 'nuevas' ? 'Te avisaremos con la campana cuando llegue un pedido de tu rubro.' : 'Aún no has enviado cotizaciones.'}</div>`}
     </div>`;
     bindCabCot(); API.markNeedsSeen && API.markNeedsSeen();
     $$('[data-mps]').forEach(b => b.onclick = () => { S.mpSub = b.dataset.mps; pintar(); });
@@ -1785,18 +1727,6 @@ const URGENCIAS = [
   ['construccion', 'Electricista', 'bolt', 'Corto circuito', 'Electricistas para tableros y cables'],
   ['transporte', null, 'truck', 'Mudanza hoy', 'Ayudantes y carga en el día']
 ];
-VIEWS.urgencias = async function(){
-  S.services = await API.listServices();
-  const cerca = (cat, sub) => S.services.filter(s => s.active && s.cat === cat && (!sub || s.sub === sub)).sort((a,b) => (b.online - a.online) || ((kmEntre(miLugar(), geoOf(a)||[0,0])) - kmEntre(miLugar(), geoOf(b)||[0,0])));
-  $('#app').innerHTML = `<div class="page"><div class="topbar"><h1>${I('sos')} Urgencias hoy</h1></div>
-    <p class="lead">Personas verificadas que pueden ir hoy. Las que están en línea aparecen primero.</p>
-    <div class="urg">${URGENCIAS.map(([cat, sub, ic, t, d]) => { const l = cerca(cat, sub).slice(0, 3);
-      return `<div class="ucard" data-cat="${cat}"><div class="uh"><span class="ic">${I(ic)}</span><div><b>${t}</b><br><span class="note">${d}</span></div></div>
-        ${l.map(s=>`<div class="urow">${av(s)}<div style="flex:1;min-width:0"><b>${esc(s.name)}</b><br><span class="note">${s.online?'<b style="color:var(--ok)">En línea</b> · ':''}${distTxt(s)}${s.respMin?` · responde en ~${s.respMin} min`:''}</span></div><button class="btn sm aji" data-urg="${s.id}" data-t="${esc(t)}">Contactar ya</button></div>`).join('') || '<span class="note">Nadie disponible ahora.</span>'}
-        <button class="btn sm line" data-pubu="${cat}" data-sub="${esc(sub||'')}" style="margin-top:8px">Publicar urgencia y recibir cotizaciones</button></div>`; }).join('')}</div></div>`;
-  $$('[data-urg]').forEach(b => b.onclick = () => abrirChatCon(S.services.find(s => s.id === b.dataset.urg), `Hola, es urgente: ${b.dataset.t.toLowerCase()}. ¿Puedes venir hoy?`));
-  $$('[data-pubu]').forEach(b => b.onclick = () => publicarNecesidad({ cat: b.dataset.pubu, sub: b.dataset.sub || undefined, urgente: true }));
-};
 
 // ---------- Notificaciones ----------
 async function abrirNotis(){
@@ -1807,12 +1737,6 @@ async function abrirNotis(){
   await API.markNotificationsRead(); renderNav();
 }
 
-// ---------- Podio del Top de la semana ----------
-function podio(top){
-  const [a, b, c] = top; if (!a) return '';
-  const col = (s, pos) => s ? `<button class="pod p${pos}" data-cat="${s.cat}" data-open="${s.id}"><span class="medal">${pos}</span><span class="avw f-${formOf(s)}">${avatar(s)}</span><b>${esc(s.name.replace(/^(Ps\.|Lic\.)\s/,'').split(' ').slice(0,2).join(' '))}</b><small>${esc(s.sub)}</small>${fstars(s)}<span class="base"></span></button>` : '';
-  return `<div class="podio">${col(b,2)}${col(a,1)}${col(c,3)}</div>`;
-}
 // ==== /v6 ====
 
 // ==== v11: comisión con saldo, citas con seguimiento, cancelación y panel ====
@@ -1907,15 +1831,13 @@ async function contarPanel(){
     pedi: needs.filter(n => n.status === 'abierta').length, pediTot: needs.length, accion: bks.filter(b => (b.iAmProvider && b.status === 'pendiente') || (b.status === 'terminada' && !b.rated)).length };
   return S.panel;
 }
-function cabCot(){
-  const p = S.panel || {}, u = S.unread || {};
-  const T = [['citas', 'cal', 'Citas', p.citas, p.accion ? `${p.accion} por atender` : p.citas ? 'activas' : 'sin citas activas'],
-    ...(S.soyProv ? [['mepiden', 'bolt2', 'Por cotizar', p.mepiden, u.cotMePiden ? `${u.cotMePiden} nuevas` : 'solicitudes de tu rubro'], ['enviadas', 'send', 'Mis cotizaciones', p.enviadas, 'esperando respuesta']] : []),
-    ['pedi', 'quote', 'Lo que pedí', p.pedi, u.cotPedi ? `${u.cotPedi} cotizaciones nuevas` : 'solicitudes abiertas']];
-  return `<div class="topbar"><h1>Panel</h1><div class="row" style="gap:8px">${S.soyProv ? `<button class="btn sm line" id="irsaldo">${I('key')} Saldo ${soles((S.wallet||{}).saldo||0)}</button>` : ''}<button class="btn sm aji" id="pnueva">${I('plus')} Pedir cotizaciones</button></div></div>
-    <div class="pfil" role="tablist" aria-label="Filtrar el panel">${T.map(([k, ic, l, n, sub]) => { const nuevo = (k === 'pedi' && u.cotPedi) || (k === 'mepiden' && u.cotMePiden) || (k === 'citas' && p.accion);
-      const num = k === 'pedi' && u.cotPedi ? u.cotPedi : k === 'mepiden' && u.cotMePiden ? u.cotMePiden : k === 'citas' && p.accion ? p.accion : n;
-      return `<button role="tab" class="pf" data-cseg="${k}" aria-selected="${S.cotSeg===k}" title="${esc(sub)}">${l}${num ? ` <span class="${nuevo ? 'nuevo' : ''}">${num}</span>` : ''}</button>`; }).join('')}</div>`;
+const NUM = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco'];
+function cabCot(titulo, detalle = ''){
+  const p = S.panel || {}, u = S.unread || {}, prov = S.soyProv && ['mepiden', 'enviadas'].includes(S.cotSeg);
+  const T = [['citas', 'Citas', p.accion || p.citas, p.accion], ...(S.soyProv ? [['mepiden', 'Por cotizar', p.mepiden, u.cotMePiden], ['enviadas', 'Mis cotizaciones', p.enviadas]] : []), ['pedi', S.soyProv ? 'Lo que pedí' : 'Mis pedidos', u.cotPedi || p.pedi, u.cotPedi]];
+  return `<div class="banda">${prov ? `<h1>Hola, ${esc(primerNombre(S.user))}</h1><div class="b-saldo"><span>Tu saldo<b>${soles((S.wallet||{}).saldo||0)}</b></span><button class="btn" id="irsaldo">Recargar</button></div>`
+      : `<h1>${titulo || 'Panel'}</h1>${detalle || `<button class="blink" id="pnueva">Pedir cotizaciones</button>`}`}</div>
+    <div class="tabs-line" role="tablist" aria-label="Secciones del panel">${T.map(([k, l, n, nuevo]) => `<button role="tab" data-cseg="${k}" aria-selected="${S.cotSeg===k}">${l}${n ? ` <span class="${nuevo ? 'nuevo' : ''}">${n}</span>` : ''}</button>`).join('')}</div>`;
 }
 function bindCabCot(){
   $$('[data-cseg]').forEach(b => b.onclick = () => { S.cotSeg = b.dataset.cseg; S.mpSub = b.dataset.cseg === 'enviadas' ? 'enviadas' : 'nuevas'; clearInterval(solPoll); clearInterval(provPoll); clearInterval(citaPoll); render(); });
@@ -1942,7 +1864,7 @@ async function drawCitas(){
     const bks = await API.myBookings(); const st = await API.userStats();
     const activas = bks.filter(b => ['pendiente','confirmada','en_camino','llego'].includes(b.status)), pasadas = bks.filter(b => !activas.includes(b));
     const tracks = {}; for (const b of activas.filter(x => ['en_camino','llego'].includes(x.status))) tracks[b.id] = await API.trackBooking(b.id);
-    $('#app').innerHTML = `<div class="page">${cabCot()}
+    $('#app').innerHTML = `<div class="page">${cabCot(activas.length ? `Tienes ${activas.length === 1 ? 'una cita' : `${NUM[activas.length] || activas.length} citas`}` : 'Tus citas')}
       <div class="mis-stats"><span>${I('check')} <b>${st.hechos + st.contratados}</b> trabajos terminados</span>
         <span>${I('x')} <b>${st.cancelaCli + st.cancelaProv}</b> cancelaciones tuyas${(st.tasaProv || st.tasaCli) ? ` (${Math.max(st.tasaProv, st.tasaCli)}%)` : ''}</span>
         ${S.soyProv && st.meta ? `<span class="meta">${I('trophy')} Te faltan <b>${st.meta.faltan}</b> para tu bono de <b>${soles(st.meta.bono)}</b></span>` : ''}</div>
@@ -2485,32 +2407,18 @@ async function pintarRendimiento(){
 // ==================== v17: página de ventajas, recompensas, presentación y Libro de Reclamaciones ====================
 function unete(){
   S.vioUnete = true;
-  const R = C.RECOMPENSAS || []; const totP = R.reduce((a, r) => a + r.monto, 0) + (C.SALDO_BIENVENIDA || 0);
-  const item = (ic, t, d) => `<li>${I(ic)}<div><b>${t}</b><span>${d}</span></div></li>`;
-  $('#app').innerHTML = `<div class="page unete">
-    <div class="u-hero"><span class="eyebrow">Gratis para empezar</span><h1>Únete a SaveDay</h1>
-      <p class="lead">Personas verificadas, citas con fecha y hora, y alguien que responde si algo sale mal.</p></div>
-    <div class="u-cols">
-      <section class="u-card"><div class="u-tag">${I('user')} Si necesitas un servicio</div>
-        <ul class="u-list">${item('face', 'Gente verificada de verdad', 'DNI, selfie con prueba de vida y certificado de antecedentes (CUL).')}
-          ${item('quote', 'Hasta 5 cotizaciones', 'Compara precios, negocia y elige sin compromiso.')}
-          ${item('cal', 'Cita con día y hora', 'Recordatorios y aviso cuando va en camino.')}
-          ${item('lock', 'Tu número no se comparte', 'Todo por el chat de la app.')}
-          ${item('shield', 'Reclamos con respuesta', 'Si no llegó o salió mal, lo revisamos en horas.')}</ul>
-        <button class="btn big" data-un="cliente">Crear cuenta para contratar</button><span class="note">Usar SaveDay no te cuesta nada.</span></section>
-      <section class="u-card pro"><div class="u-tag">${I('tool')} Si ofreces servicios</div>
-        <ul class="u-list">${item('key', 'Pagas solo si terminas el trabajo', `${Math.round((C.COMISION || .07) * 100)} % del monto, solo cuando el trabajo se cierra. Sin mensualidad ni pago por contacto.`)}
-          ${item('bell', 'Pedidos de tu zona', 'Te avisamos cuando alguien cerca necesita lo que haces.')}
-          ${item('star', 'Tu reputación crece', 'Reseñas solo de clientes reales y niveles con beneficios.')}
-          ${item('cal', 'Agenda ordenada', 'Tus horarios y zonas; nadie te agenda fuera de ellos.')}
-          ${item('gift', `Hasta S/ ${totP} de saldo de regalo`, 'Por publicar tu anuncio y completar tu perfil.')}</ul>
-        <button class="btn big aji" data-un="proveedor">Crear cuenta para trabajar</button><span class="note">Registro gratis. Te verificamos en menos de 24 h.</span></section>
-    </div>
-    <section class="u-rec"><h2>${I('gift')} Recompensas al completar tu perfil</h2>
-      <p class="note">Se pagan en saldo una sola vez por persona (por DNI). Las de verificación se pagan cuando el equipo aprueba.</p>
-      <div class="rec-grid">${[{ id: 'anuncio', monto: C.SALDO_BIENVENIDA || 10, txt: 'Publica tu primer anuncio', det: 'Con tu correo y DNI confirmados.', para: 'proveedor' }, ...R].map(r => `<div class="rec"><b>S/ ${r.monto}</b><span>${esc(r.txt)}</span><small>${r.para === 'todos' ? 'Todos' : 'Quien ofrece servicios'}</small></div>`).join('')}</div></section>
-    <p class="center"><button class="link" id="uyain">Ya tengo cuenta · Ingresar</button></p>
+  const R = C.RECOMPENSAS || [];
+  const rol = S.uneteRol || 'proveedor', pro = rol === 'proveedor', pct = Math.round((C.COMISION || .07) * 100);
+  const V = pro ? [['Pagas solo si terminas', `${pct} % del trabajo. Sin mensualidad.`], ['Te llegan pedidos de tu zona', 'Tú decides cuáles cotizar y a qué precio.'], ['Tu calificación te trae clientes', 'Solo opina quien ya trabajó contigo.'], ['Tu agenda, con tus horas', 'Nadie te reserva fuera de tu horario.']]
+    : [['No te cuesta nada', 'Solo pagas el trabajo, al precio que acordaste.'], ['Sabes quién toca tu puerta', 'Revisamos DNI, rostro y antecedentes.'], ['Hasta 5 cotizaciones', 'Comparas, negocias y eliges sin compromiso.'], ['Tu número no se comparte', 'Todo se coordina por el chat de SaveDay.']];
+  const premios = [{ monto: C.SALDO_BIENVENIDA || 10, txt: 'Publica tu primer anuncio', para: 'proveedor' }, ...R].filter(r => pro || r.para === 'todos');
+  $('#app').innerHTML = `<div class="page unete"><div class="banda"><h1>Únete a SaveDay</h1><div class="modo" role="group" aria-label="¿Qué buscas?"><button data-rol="proveedor" aria-pressed="${pro}">Quiero trabajar</button><button data-rol="cliente" aria-pressed="${!pro}">Necesito a alguien</button></div></div>
+    <ul class="ventajas">${V.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}</ul>
+    <button class="btn aji ancho" data-un="${rol}">${pro ? 'Crear cuenta para trabajar' : 'Crear cuenta para contratar'}</button>
+    ${premios.length ? `<h2 class="p-tit">Saldo de regalo por completar tu perfil</h2><dl class="premios">${premios.map(r => `<div><dt>${esc(r.txt)}</dt><dd>S/ ${r.monto}</dd></div>`).join('')}</dl><p class="note">Se paga una sola vez por persona. Los de verificación, cuando el equipo aprueba.</p>` : ''}
+    <p class="center"><button class="link" id="uyain">Ya tengo cuenta. Ingresar</button></p>
     ${legal()}</div>`;
+  $$('[data-rol]').forEach(b => b.onclick = () => { S.uneteRol = b.dataset.rol; unete(); });
   $$('[data-un]').forEach(b => b.onclick = () => login('up', b.dataset.un));
   $('#uyain').onclick = () => login('in');
 }
@@ -2743,23 +2651,21 @@ VIEWS.mensajes = async function(){
   if (!S.user) { $('#app').innerHTML = `<div class="page"><h1>Mensajes</h1><div class="empty">Inicia sesión para chatear con quien ofrece el servicio y recibir cotizaciones.<br><br><button class="btn" id="li">Ingresar</button></div></div>`; $('#li').onclick = () => go('cuenta'); return; }
   const chats = await API.listChats(); if (!S.services.length) S.services = await API.listServices();
   const f = S.chatF || 'activas', q = sinTildes(S.chatQ || '');
-  const cuenta = { activas: chats.filter(c => !cerradoChat(c)).length, noleidas: chats.filter(c => c.unread).length, cotizaciones: chats.filter(c => c.needId && !cerradoChat(c)).length, citas: chats.filter(c => c.cita && !cerradoChat(c)).length, cerradas: chats.filter(cerradoChat).length };
+  
   const L = chats.filter(c => (f === 'activas' ? !cerradoChat(c) : f === 'noleidas' ? c.unread : f === 'cotizaciones' ? c.needId && !cerradoChat(c) : f === 'citas' ? c.cita && !cerradoChat(c) : cerradoChat(c)) && (!q || sinTildes(c.other.name + ' ' + (c.other.sub || '')).includes(q)));
-  const chip = c => c.cita && ESTADO_CHAT[c.cita] ? `<span class="pill ${ESTADO_CHAT[c.cita][0]}">${ESTADO_CHAT[c.cita][1]}</span>` : /^Cotización/.test(c.last || '') ? '<span class="pill">Cotización</span>' : /^Propuesta de precio/.test(c.last || '') ? '<span class="pill">Negociando</span>' : c.needId && !cerradoChat(c) ? '<span class="pill">Solicitud</span>' : '';
-  $('#app').innerHTML = `<div class="page msgs"><div class="topbar"><h1>Mensajes</h1><div class="row" style="gap:8px"><button class="btn sm line" id="missol">${I('quote')} Mis solicitudes</button><button class="btn sm aji" id="pubn">${I('plus')} Pedir cotizaciones</button></div></div>
-    <div class="msg-tools"><label class="msg-q">${I('search')}<input id="chq" placeholder="Buscar por nombre o servicio" value="${esc(S.chatQ || '')}" aria-label="Buscar conversación"></label>
-      <div class="tabs-line" role="tablist">${[['activas', 'Activas'], ['noleidas', 'No leídas'], ['cotizaciones', 'Cotizaciones'], ['citas', 'Citas'], ['cerradas', 'Cerradas']].map(([k, n]) => `<button role="tab" data-chf="${k}" aria-selected="${f === k}">${n}${cuenta[k] ? ` <span>${cuenta[k]}</span>` : ''}</button>`).join('')}</div></div>
-    ${L.length ? `<div class="msg-list">${L.map(c => `<button class="msg-row ${c.unread ? 'nuevo' : ''} ${cerradoChat(c) ? 'cerrado' : ''}" data-cid="${c.id}">
-        <span class="msg-av">${av(c.other)}${c.online ? '<i class="on-dot2"></i>' : ''}</span>
-        <span class="msg-tx"><span class="msg-l1"><b>${esc(c.other.name)}</b><time>${esc(c.when || '')}</time></span>
-          <span class="msg-l2"><small>${esc(c.other.sub || '')}</small>${chip(c)}</span>
-          <span class="msg-l3"><span>${esc(c.last || 'Sin mensajes aún')}</span>${c.unread ? `<em aria-label="${c.unread} sin leer">${c.unread}</em>` : ''}</span></span></button>`).join('')}</div>`
-      : `<div class="empty">${f === 'activas' && !q ? 'No tienes conversaciones activas. Escribe a alguien desde su perfil o pide cotizaciones.' : 'Nada por aquí.'}</div>`}
-    <p class="note msg-nota">${I('lock')} Tu número no se comparte: ocultamos teléfonos, correos y redes en el chat.</p></div>`;
+  const que = c => { const t = c.last || 'Sin mensajes aún'; return /^Cotización: /.test(t) ? t.replace(/^Cotización: /, 'Cotización de ') : t.replace(/^📍 /, ''); };
+  const estado = c => c.cita && ESTADO_CHAT[c.cita] ? `<small class="${ESTADO_CHAT[c.cita][0]}">${ESTADO_CHAT[c.cita][1]}</small>` : c.other.sub ? `<small>${esc(c.other.sub)}</small>` : '';
+  $('#app').innerHTML = `<div class="page msgp"><div class="banda"><h1>Mensajes</h1></div>
+    <div class="tabs-line" role="tablist">${[['activas', 'Todos'], ['noleidas', 'Sin leer'], ['cotizaciones', 'Cotizaciones'], ['citas', 'Citas'], ['cerradas', 'Cerrados']].map(([k, n]) => `<button role="tab" data-chf="${k}" aria-selected="${f === k}">${n}</button>`).join('')}</div>
+    ${chats.length > 6 || q ? `<label class="msg-q">${I('search')}<input id="chq" placeholder="Buscar por nombre o servicio" value="${esc(S.chatQ || '')}" aria-label="Buscar conversación"></label>` : ''}
+    ${L.length ? `<div class="gente uno">${L.map(c => `<article class="fila chatf ${c.unread ? 'nuevo' : ''} ${cerradoChat(c) ? 'cerrado' : ''}"><button data-cid="${c.id}"><span class="avr">${avatar(c.other)}${c.online ? '<i title="En línea"></i>' : ''}</span>
+        <span class="t"><b>${esc(c.other.name)}</b><span>${esc(que(c))}</span>${estado(c)}</span><span class="p"><time>${esc(c.when || '')}</time>${c.unread ? `<em aria-label="${c.unread} sin leer">${c.unread}</em>` : ''}</span></button></article>`).join('')}</div>`
+      : `<div class="empty">${f === 'activas' && !q ? 'Aún no tienes conversaciones. Escribe a alguien desde su perfil o pide cotizaciones.<br><br><button class="btn aji" id="pubn">Pedir cotizaciones</button>' : 'Nada por aquí.'}</div>`}
+    <p class="note msg-nota">Tu número no se comparte. Todo se coordina por aquí.</p></div>`;
   $$('[data-cid]').forEach(b => b.onclick = () => abrirChat(b.dataset.cid));
   $$('[data-chf]').forEach(b => b.onclick = () => { S.chatF = b.dataset.chf; VIEWS.mensajes(); });
-  const qi = $('#chq'); qi.oninput = () => { S.chatQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { VIEWS.mensajes().then(() => { const n = $('#chq'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 250); };
-  $('#pubn').onclick = () => publicarNecesidad(); $('#missol').onclick = () => (S.cotSeg = 'pedi', go('cotizaciones'));
+  const qi = $('#chq'); if (qi) qi.oninput = () => { S.chatQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { VIEWS.mensajes().then(() => { const n = $('#chq'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 250); };
+  { const pn = $('#pubn'); if (pn) pn.onclick = () => publicarNecesidad(); }
   renderNav();
 };
 
@@ -2856,6 +2762,7 @@ async function grabarNota(listo){
   document.body.appendChild(el); setTimeout(() => el.classList.add('fuera'), 1900); setTimeout(() => el.remove(), 2500);
 })();
 // ==== v29: Búsqueda urgente ====
+P.cam = '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>';
 P.drop = '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>';
 const UCF = () => window.SAVEDAY_CONFIG.URGENTE || { TIPOS: [], DISTRITOS: [] };
 const sinTilde = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -2866,27 +2773,6 @@ const enZonaUrg = dist => { const L = UCF().DISTRITOS || []; return L.length ? L
 const esUrgAhora = n => !!n && n.urgent && /^Ahora/.test(n.when || '');
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function enLineaUrg(){ const cats = new Set(UCF().TIPOS.map(t => t.cat)); return (S.services || []).filter(s => s.active && s.online && cats.has(s.cat) && (!S.user || s.providerId !== S.user.id)).length; }
-// Botón (+) de Inicio: se despliega con "Es urgente" y "Pedir cotizaciones"
-function botonPedir(){ const urg = UCF().TIPOS.length > 0, n = urg ? enLineaUrg() : 0;
-  const demo = S.user && API.urgDemo && (S.services || []).some(s => s.providerId === S.user.id && UCF().TIPOS.some(t => t.cat === s.cat));
-  return `<div class="fabw" id="fabw"><div class="fab-velo" id="fabvelo" hidden></div>
-    <div class="fab-menu" id="fabmenu" hidden>
-      ${demo ? `<button class="fab-op" id="urgdemo"><span class="fab-ic">${I('bell')}</span><span><b>Probar una urgencia</b><small>Así le llega al técnico (demo)</small></span></button>` : ''}
-      <button class="fab-op" id="fabcot"><span class="fab-ic">${I('quote')}</span><span><b>Pedir cotizaciones</b><small>Compara hasta 5 y elige con calma</small></span></button>
-      ${urg ? `<button class="fab-op urg" id="gourg2"><span class="fab-ic">${I('bolt')}</span><span><b>Es urgente</b><small>${n ? `${n} ${n === 1 ? 'técnico en línea' : 'técnicos en línea'} ahora` : 'Buscamos a alguien cerca ahora'}</small></span></button>` : ''}
-    </div>
-    <button class="fab" id="fab" aria-expanded="false" aria-controls="fabmenu">${I('plus')}<span>Pedir ayuda</span></button></div>`; }
-function bindPedir(){
-  const w = $('#fabw'), f = $('#fab'), m = $('#fabmenu'); if (!w) return;
-  const abrir = si => { w.classList.toggle('on', si); m.hidden = $('#fabvelo').hidden = !si; f.setAttribute('aria-expanded', si); f.querySelector('span').textContent = si ? 'Cerrar' : 'Pedir ayuda'; if (si) m.lastElementChild.focus({ preventScroll: true }); };
-  f.onclick = () => $('#gourg2') ? abrir(m.hidden) : publicarNecesidad();
-  $('#fabvelo').onclick = () => abrir(false);
-  w.onkeydown = e => { if (e.key === 'Escape' && !m.hidden) { abrir(false); f.focus(); } };
-  $('#fabcot').onclick = () => { abrir(false); publicarNecesidad(); };
-  const u = $('#gourg2'); if (u) u.onclick = () => go('urgente');
-  const d = $('#urgdemo'); if (d) d.addEventListener('click', () => abrir(false));
-}
-
 VIEWS.urgente = async function(){
   if (!S.user) { toast('Inicia sesión para pedir ayuda urgente'); S.after = () => go('urgente'); return go('cuenta'); }
   if (!(S.services || []).length) S.services = await API.listServices();
@@ -2898,14 +2784,12 @@ VIEWS.urgente = async function(){
     const piloto = enZonaUrg(d.dist === 'Surco' ? 'Santiago de Surco' : d.dist);
     const t = d.tipo; const cnt = t ? (S.services || []).filter(s => s.active && s.online && s.cat === t.cat && s.providerId !== S.user.id).length : 0;
     $('#app').innerHTML = `<div class="page urgp">
-      <div class="urg-top"><button class="iconbtn" id="ubk" aria-label="Volver">${I('back')}</button><span class="urg-tag">${I('bolt')} Urgente</span></div>
-      <h1 class="urg-h">¿Qué pasó?</h1>
-      <p class="lead">Cuéntalo en una frase o con tu voz. Nosotros buscamos al especialista.</p>
+      <div class="banda roja"><button class="blink" id="ubk">Volver</button><h1>¿Qué pasó?</h1><p>Cuéntalo en una frase o con tu voz. Nosotros buscamos al especialista.</p></div>
       <div class="urg-box"><label class="sr" for="utx">Describe tu urgencia</label>
         <textarea id="utx" rows="3" maxlength="300" placeholder="Ej.: Se rompió el caño debajo del lavadero y sale mucha agua">${esc(d.txt)}</textarea>
         <div class="urg-tools"><span id="utipo">${t ? `<span class="urg-ok">${I('check')} ${esc(t.sub === 'Apertura de cerraduras con autorización' ? 'Cerrajería' : t.sub)} · ${esc(t.t.toLowerCase())}</span>` : '<span class="note">Elige abajo qué pasó</span>'}</span><span style="flex:1"></span>
           <button class="urg-r${d.audio ? ' on' : ''}" id="umic" aria-label="${d.audio ? 'Nota de voz lista. Grabar otra' : 'Grabar nota de voz'}">${I('mic')}</button>
-          <label class="urg-r${d.fotos.length ? ' on' : ''}" aria-label="Agregar foto">${I('img')}<input type="file" accept="image/*" id="ufo" hidden></label></div>
+          <label class="urg-r${d.fotos.length ? ' on' : ''}" aria-label="Agregar foto">${I('cam')}<input type="file" accept="image/*" id="ufo" hidden></label></div>
         ${d.fotos.length || d.audio ? `<p class="note" style="margin:6px 0 0">${d.fotos.length ? `${d.fotos.length} foto${d.fotos.length > 1 ? 's' : ''}` : ''}${d.fotos.length && d.audio ? ' · ' : ''}${d.audio ? 'Nota de voz lista' : ''}</p>` : ''}
       </div>
       <div class="urg-tipos" role="group" aria-label="Tipo de urgencia">${C.TIPOS.map(x => `<button class="urg-tipo" data-ut="${x.id}" aria-pressed="${t && t.id === x.id}">${I(x.ic)}<b>${esc(x.t)}</b></button>`).join('')}</div>
@@ -2950,56 +2834,31 @@ VIEWS.urgente = async function(){
 };
 VIEWS.urgencias = VIEWS.urgente;
 
-let urgPoll, urgReloj, mapaUrg;
+let urgPoll, urgReloj;
 VIEWS.urgbusca = async function(){
   const id = S.urgId; if (!id) return go('urgente');
   clearInterval(urgPoll); clearInterval(urgReloj);
   if (!(S.services || []).length) S.services = await API.listServices();
   const C = UCF(); let firma = '', st = null, aceptando = false;
   const svc = sid => (S.services || []).find(s => s.id === sid) || { name: 'Proveedor', sub: '', rating: 0, n: 0 };
-  const ini = s => esc((s.name || '?').replace(/^(Ps\.|Lic\.|Don)\s/, '').split(' ').slice(0, 2).map(x => x[0]).join(''));
   const fin = () => { clearInterval(urgPoll); clearInterval(urgReloj); };
-  // Mapa real debajo de las ondas: tú al centro, el radio de búsqueda y quienes están en línea cerca
-  const radar = () => `<div class="urg-radar"><div class="urg-map" id="umap"></div><span class="onda" aria-hidden="true"></span><span class="onda o2" aria-hidden="true"></span><span class="yo" aria-hidden="true">${I('pin')}</span></div>`;
-  const pintarMapaUrg = async st => { const box = $('#umap'); if (!box) return; const n = st.need;
-    const c = n.lat != null ? [n.lat, n.lng] : (GEO[n.dist] || miLugar()); const km = n.radio || UCF().RADIO_KM || 8;
-    try { const L = await cargarLeaflet(); if (!$('#umap') || box !== $('#umap')) return;
-      if (mapaUrg) { try { mapaUrg.remove(); } catch (e) {} }
-      const m = mapaUrg = L.map(box, { zoomControl: false, attributionControl: true, dragging: true, scrollWheelZoom: false, zoomSnap: 0.1 }); m.setView(c, 12);
-      const KEY = (window.SAVEDAY_CONFIG || {}).MAPTILER_KEY; box.classList.add('osm-dark');
-      if (KEY) { box.classList.remove('osm-dark'); L.tileLayer(`https://api.maptiler.com/maps/streets-v2-dark/256/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(KEY)}`, { maxZoom: 19, attribution: '&copy; MapTiler &copy; OpenStreetMap' }).addTo(m); }
-      else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
-      const zona = L.circle(c, { radius: km * 1000, color: '#FFD952', weight: 1.5, dashArray: '6 6', fillColor: '#FFD952', fillOpacity: .06 }).addTo(m);
-      m.fitBounds(zona.getBounds(), { padding: [8, 8] });
-      (st.cerca || []).map(svc).forEach(s => { const g = geoOf(s); if (!g) return;
-        L.marker(g, { icon: L.divIcon({ className: 'urg-pt', html: `<span>${ini(s)}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] }), keyboard: false }).addTo(m).bindTooltip(`${esc(s.name)} · en línea`); });
-    } catch (e) { console.warn('mapa urgencia', e); box.classList.add('sin'); } };
+  const quien = sub => ({ 'gasfitería': 'gasfitero', 'electricista': 'electricista' })[String(sub || '').toLowerCase()] || 'cerrajero';
   const tarjeta = (q, k) => { const s = svc(q.serviceId); const km = geoOf(s) ? kmEntre(miLugar(), geoOf(s)) : null;
     const nota = String(q.detail || '').replace(/^Urgencia: llego en \d+ min\.\s*/i, '');
-    return `<article class="urg-card${k === 0 ? ' primero' : ''}"><header>${av(s)}<div style="flex:1;min-width:0"><b>${esc(s.name)} ${s.verified !== false ? I('verified') : ''}</b><small>${esc(s.sub)}${s.n ? ` · ★ ${s.rating} (${s.n})` : ''}${s.jobs ? ` · ${s.jobs} trabajos` : ''}</small></div>${k === 0 ? '<span class="pill ok">Primero</span>' : ''}</header>
-      <div class="urg-datos"><div><b>${q.eta ? q.eta + ' min' : '—'}</b><span>llega en</span></div><div><b>${km == null ? '—' : km < 10 ? km.toFixed(1) + ' km' : Math.round(km) + ' km'}</b><span>de ti</span></div><div class="pr"><b>S/ ${q.amount}</b><span>con recargo</span></div></div>
-      ${nota ? `<p class="urg-nota">“${esc(nota)}”</p>` : ''}
-      <div class="urg-acc"><button class="btn line" data-upreg="${q.chatId}">Preguntar</button><button class="btn ${k === 0 ? 'aji' : 'line fuerte'}" data-uacep="${k}">${k === 0 ? 'Aceptar y que venga' : 'Aceptar'}</button></div></article>`; };
+    return `<article class="u-ofe"><div class="u-l"><button class="avr" data-open="${s.id || ''}" aria-label="Ver perfil de ${esc(s.name)}">${avatar(s)}</button><span class="t"><b>${esc(primerNombre(s))} puede ir</b><span>${q.eta ? `Llega en ${q.eta} min` : 'Coordina la hora'}${km == null ? '' : `, a ${km < 10 ? km.toFixed(1) : Math.round(km)} km`}</span><small>${s.n ? `${s.rating.toFixed(1)} de 5, ${s.n} reseñas` : 'Nuevo en SaveDay'}</small></span><b class="amt">S/ ${q.amount}</b></div>
+      ${nota ? `<p>${esc(nota)}</p>` : ''}<button class="btn aji" data-uacep="${k}">Aceptar y que venga</button><button class="link" data-upreg="${q.chatId}">Preguntarle algo antes</button></article>`; };
   const pintar = () => { if (!st) return; const n = st.need; const t0 = n.ts; const espera = Date.now() - t0 > (C.ESPERA_MIN || 5) * 60e3;
     const qs = (st.quotes || []).filter(q => q.status === 'pendiente' || q.status == null).sort((a, b) => (a.eta || 99) - (b.eta || 99) || a.amount - b.amount);
     if (n.status !== 'abierta' || !esUrgAhora(n)) { fin(); toast(n.status !== 'abierta' ? 'Esta urgencia ya está cerrada' : 'La pasamos a solicitud normal'); S.cotSeg = 'pedi'; S.solAbierta = n.id; return go('cotizaciones'); }
-    if (!qs.length) {
-      $('#app').innerHTML = `<div class="urg-oscuro"><div class="urg-top"><span class="urg-tag rojo">${I('bolt')} Urgente</span><span style="flex:1"></span><b id="ureloj">${mmss(Date.now() - t0)}</b></div>
-        ${radar()}
-        <h1>Buscando ${esc((n.sub || '').toLowerCase() === 'gasfitería' ? 'gasfiteros' : (n.sub || '').toLowerCase() === 'electricista' ? 'electricistas' : 'cerrajeros')} cerca de ti</h1>
-        <p class="urg-sub">Avisamos solo a personas verificadas que están en línea y a menos de ${n.radio || C.RADIO_KM} km de ${esc(n.dist)}</p>
-        <div class="urg-cnt"><div><b>${st.avisados}</b><span>avisados</span></div>${st.vieron != null ? `<div><b>${st.vieron}</b><span>lo vieron</span></div>` : ''}<div><b class="v">0</b><span>respuestas</span></div></div>
-        ${espera ? `<div class="urg-nadie"><b>Aún nadie pudo ir.</b><span>Puedes ampliar la zona o dejarla como solicitud normal para recibir cotizaciones.</span>
-          ${(n.radio || C.RADIO_KM) < C.RADIO_MAX_KM ? `<button class="btn aji" id="uamp">Ampliar a ${C.RADIO_MAX_KM} km</button>` : ''}<button class="btn line claro" id="unor">Convertir en solicitud normal</button></div>`
-          : `<p class="urg-sub peq">Si en ${C.ESPERA_MIN} minutos nadie responde, te damos opciones.</p>`}
-        <button class="link claro" id="ucan">Cancelar búsqueda</button></div>`;
-      pintarMapaUrg(st);
-    } else {
-      $('#app').innerHTML = `<div class="page urgp"><div class="urg-top"><span class="urg-tag">${I('bolt')} Urgente</span><span class="note" style="flex:1">${esc(n.sub)} · buscando hace <b id="ureloj">${mmss(Date.now() - t0)}</b> · ${st.avisados} avisados</span></div>
-        <h1 class="urg-h">${qs.length === 1 ? '1 puede ir ahora' : `${qs.length} pueden ir ahora`}</h1>
-        ${qs.map(tarjeta).join('')}
-        <div class="urg-mas"><i></i><span>Siguen llegando respuestas. Elige cuando quieras: el precio ya incluye el recargo por urgencia.</span></div>
-        <button class="link" id="ucan" style="display:block;margin:14px auto">Cancelar búsqueda</button></div>`;
+    const fila = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
+    $('#app').innerHTML = `<div class="page buscando ${qs.length ? 'con' : ''}"><div class="banda roja"><div class="b-l2"><span>${esc((n.desc || n.sub).slice(0, 60))}</span><button class="blink" id="ucan">Cancelar</button></div>
+        <h1>${qs.length ? (qs.length === 1 ? 'Alguien puede ir ahora' : `${qs.length} personas pueden ir`) : `Buscando ${quien(n.sub)} cerca de ti`}</h1><b class="reloj" id="ureloj" role="timer">${mmss(Date.now() - t0)}</b>
+        <dl>${fila(`Avisados a menos de ${n.radio || C.RADIO_KM} km`, st.avisados)}${st.vieron != null ? fila('Ya lo vieron', st.vieron) : ''}${fila('Pueden ir', qs.length)}</dl></div>
+      ${qs.length ? `${qs.map(tarjeta).join('')}<p class="note">El precio ya incluye el recargo por urgencia. Pagas al terminar.</p>`
+        : espera ? `<div class="u-nadie"><h2>Aún nadie pudo ir</h2><p>Amplía la zona o déjala como pedido normal para recibir cotizaciones.</p>${(n.radio || C.RADIO_KM) < C.RADIO_MAX_KM ? `<button class="btn aji ancho" id="uamp">Buscar hasta ${C.RADIO_MAX_KM} km</button>` : ''}<button class="btn line ancho" id="unor">Dejarla como pedido normal</button></div>`
+        : `<p class="note">Avisamos solo a personas verificadas y en línea. Si en ${C.ESPERA_MIN} minutos nadie responde, te damos opciones.</p>`}</div>`;
+    bindCards();
+    if (qs.length) {
       $$('[data-upreg]').forEach(b => b.onclick = () => { fin(); abrirChat(b.dataset.upreg); });
       $$('[data-uacep]').forEach(b => b.onclick = run(async () => { const q = qs[+b.dataset.uacep]; const s = svc(q.serviceId);
         if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar; puedes seguir su llegada en la cita.`, 'Sí, que venga'))) return;
@@ -3145,9 +3004,10 @@ VIEWS.portada = async function(){
   <section class="pt-hero">
     <div class="pt-nav"><span class="pt-logo">${logo}</span>${API.mode === 'demo' ? '<span class="pt-demo">Versión demo</span>' : ''}<button class="pt-link" data-pt="trabajar">Quiero trabajar</button><button class="pt-link" data-pt="entrar">Ingresar</button></div>
     <div class="pt-h">
-      <h1>¿Qué tienes<br>que resolver<br>hoy?</h1>
-      <p>Cuéntalo una vez y recibe hasta cinco cotizaciones de gente verificada.</p>
-      <div class="pt-acc"><button class="pt-btn" data-pt="pedir">Pedir cotizaciones</button><button class="pt-btn linea" data-pt="ver">Ver quién hay cerca</button></div>
+      <h1>¿Qué tienes<br>que resolver?</h1>
+      <p>Gente verificada cerca de ti, para ahora mismo o para cuando te acomode.</p>
+      <div class="pt-acc"><button class="pt-btn roja" data-pt="urgente">${I('bolt')} Es urgente</button><button class="pt-btn" data-pt="pedir">Planifícalo</button></div>
+      <button class="pt-link pt-ver" data-pt="ver">Ver quién hay cerca</button>
     </div>
     <img class="pt-foto" src="img/p-fuga.jpg" width="1200" height="1500" alt="Tubería de bronce con una fuga de agua" fetchpriority="high">
   </section>
@@ -3191,7 +3051,7 @@ VIEWS.portada = async function(){
   <footer class="pt-pie"><div class="pt-in"><div class="pt-cierre"><span class="pt-gran">${logo}</span><button class="pt-btn" data-pt="pedir">Pedir cotizaciones</button></div>
     <div class="pt-legal"><span>Lima, Perú</span>${API.mode === 'demo' ? '<span>Versión demo con personas de ejemplo</span>' : ''}<button class="pt-link" data-legal="terminos">Términos</button><button class="pt-link" data-legal="privacidad">Datos personales</button><button class="pt-link" data-act="reclamo">Libro de Reclamaciones</button><a class="pt-link" href="https://unsplash.com/license" target="_blank" rel="noopener">Fotos: Unsplash</a></div></div></footer>
   </div>`;
-  const irA = { pedir: () => publicarNecesidad(), ver: () => go('inicio'), entrar: () => go('cuenta'), trabajar: () => { go('cuenta'); setTimeout(() => unete(), 0); } };
+  const irA = { urgente: () => go('urgente'), pedir: () => publicarNecesidad(), ver: () => go('inicio'), entrar: () => go('cuenta'), trabajar: () => { go('cuenta'); setTimeout(() => unete(), 0); } };
   $$('[data-pt]').forEach(b => b.onclick = () => irA[b.dataset.pt]());
   const marco = [...$$('.pt-marco img')], filas = [...$$('[data-ped]')];
   const foto = i => { marco.forEach((m, k) => m.classList.toggle('on', k === i)); filas.forEach((f, k) => f.classList.toggle('on', k === i)); };
