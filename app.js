@@ -174,7 +174,7 @@ function bindCards(root = document){
 }
 const FILTERS = [['online','En línea ahora','eye'],['oro','Nivel Oro','crown'],['rapido','Responde rápido','bolt'],['top','Mejor valorados','star'],['barato','Más económicos','key'],['video','Con video','play']];
 VIEWS.inicio = async function(){
-  S.q = ''; S.cat = S.sub = null; S.dist = '';   // la búsqueda vive en la pestaña Buscar
+  S.q = ''; S.cat = S.sub = null; S.dist = ''; S.verTodos = false;   // la búsqueda vive en la pestaña Buscar
   [S.services, S.works] = await Promise.all([API.listServices(), API.listWorks().catch(() => [])]);
   drawInicio();
 };
@@ -184,34 +184,33 @@ function drawInicio(){
   const cerca = all.filter(s => km(s) <= 25).sort((a,b) => score(b) - score(a));
   const list = cerca.length ? cerca : [...all].sort((a,b) => km(a) - km(b));
   const online = all.filter(s => s.online).sort((a,b) => score(b) - score(a));
-  const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 5);
+  const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 3);
   const cuantos = Object.fromEntries(CATS.map(k => [k.id, all.filter(s => s.cat === k.id).length]));
   const cats = [...CATS].sort((a,b) => cuantos[b.id] - cuantos[a.id]);
   const demo = S.user && API.urgDemo && all.some(s => s.providerId === S.user.id && UCF().TIPOS.some(t => t.cat === s.cat));
   $('#app').innerHTML = `
   <section class="caja" id="caja">${cajaPedir()}</section>
   <div id="pidebox"></div>
-  <button class="irbuscar" id="irbuscar">${I('search')}<span>Buscar por oficio o por nombre</span></button>
-  ${online.length ? `<div class="section-h"><h2>En línea ahora</h2></div><div class="enlinea">${online.slice(0,10).map(s=>`<button class="el" data-open="${s.id}"><span class="avr">${avatar(s)}<i></i></span><span><b>${esc(primerNombre(s))}</b><small>${esc(s.sub)}</small></span></button>`).join('')}</div>` : ''}
-  <div class="section-h"><h2>Por servicio</h2></div>
-  <div class="porserv">${(S.allCats ? cats : cats.slice(0,6)).map(k=>`<button class="ps" data-c="${k.id}"><b>${esc(k.name)}</b><small>${cuantos[k.id]} ${cuantos[k.id]===1?'persona':'personas'}</small></button>`).join('')}</div>
+  <button class="irbuscar" id="irbuscar">${I('search')}<span>Buscar oficio o nombre</span></button>
+  <div class="rubros">${(S.allCats ? cats : cats.slice(0,6)).map(rubroFoto).join('')}</div>
   ${S.allCats ? '' : `<button class="link mas" id="allcats">Ver los ${CATS.length} rubros</button>`}
-  ${top.length > 2 ? `<section class="mejores"><div><h2>Los mejores de la semana</h2><p>Según su calificación y cuántas personas opinaron.</p></div>
-    <ol>${top.map((s,i)=>`<li><button data-open="${s.id}"><span class="n">${i+1}</span><span class="avr">${avatar(s)}</span><span class="t"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></span><span class="r"><b>${s.rating.toFixed(1)}</b><small>${s.n} opiniones</small></span></button></li>`).join('')}</ol></section>` : ''}
-  ${(S.works||[]).length ? `<div class="section-h"><h2>Trabajos de hoy</h2><button class="link" id="gowork">Ver todos</button></div><div class="hscroll works">${S.works.slice(0,8).map(w=>`<div class="hcard">${postTrabajo(w)}</div>`).join('')}</div>` : ''}
-  <div class="section-h"><h2>Personas cerca de ti</h2><small>El color de la estrella indica su formación</small></div>
-  <div class="gente">${list.slice(0, 12).map(filaServicio).join('')}</div>
-  ${list.length > 12 ? `<button class="btn line ancho" id="vermas">Ver a las ${all.length} personas</button>` : ''}
+  ${online.length ? `<div class="section-h"><h2>En línea ahora</h2></div>${filaEnLinea(online.slice(0, 8))}` : ''}
+  ${(S.works||[]).length ? `<div class="section-h"><h2>Recién hechos</h2><button class="link" id="gowork">Ver todos</button></div><div class="obras">${S.works.slice(0,8).map(w=>{ const s = S.services.find(x => x.id === w.serviceId); return `<button class="obra" data-open="${s ? s.id : ''}">${trabajoImg(w)}<span>${s ? `<span class="avr">${avatar(s)}</span>` : ''}<b>${esc(w.title)}</b></span></button>`; }).join('')}</div>` : ''}
+  ${top.length > 2 ? `<section class="mejores"><div><h2>Los mejores de la semana</h2></div>
+    <ol>${top.map((s,i)=>`<li><button data-open="${s.id}"><span class="n">${i+1}</span><span class="avr">${avatar(s)}</span><span class="t"><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></span><span class="r"><b>${s.rating.toFixed(1)}</b><small>de 5</small></span></button></li>`).join('')}</ol></section>` : ''}
+  <div class="section-h"><h2>Cerca de ti</h2></div>
+  <div class="gente">${list.slice(0, 6).map(filaServicio).join('')}</div>
+  ${list.length > 6 ? `<button class="btn line ancho" id="vermas">Ver a todos</button>` : ''}
   ${demo ? `<p class="note" style="margin-top:22px">Modo demo: <button class="link" id="urgdemo">simular una urgencia</button> para ver cómo le llega al técnico.</p>` : ''}
   ${legal()}`;
   bindCaja(); pintarCajaPedir();
   { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
-  { const vm = $('#vermas'); if (vm) vm.onclick = () => go('buscar'); }
+  { const vm = $('#vermas'); if (vm) vm.onclick = () => { S.verTodos = true; S.ordB = 'cerca'; go('buscar'); }; }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
   { const ac = $('#allcats'); if (ac) ac.onclick = () => { S.allCats = true; const y = scrollY; drawInicio(); scrollTo(0, y); }; }
   $('#irbuscar').onclick = () => { S.modo = 'lista'; go('buscar'); setTimeout(() => { const n = $('#q2'); if (n) n.focus(); }, 60); };
-  $$('.ps').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; S.q = ''; S.modo = 'lista'; go('buscar'); });
-  bindPosts($('#app')); bindCards();
+  $$('.rub').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; S.q = ''; S.modo = 'lista'; go('buscar'); });
+  bindCards();
 }
 function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">${I('book')} Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button><button class="link" data-act="portada">Conoce SaveDay</button></footer>`; }
 document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (!a) return;
@@ -585,7 +584,7 @@ function nuevaClave(){
 }
 async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
-const PALETAS = [['saveday','B · Cálida','#131416','#FFD952'],['contraste','A · Contraste','#000000','#FFF351'],['educativa','C · Educativa','#2B3647','#FDC010'],['social','D · Social','#151400','#FAE305'],['rojonegro','E · Rojo y negro','#0E0E10','#E10600'],['rojoblanco','F · Rojo y blanco','#FFFFFF','#D90429'],['marron','G · Blanco y marrón','#FFFFFF','#7A4A2A'],['cafe','H · Café y crema','#2A1D15','#C89B6D'],['marino','I · Azul marino y blanco','#FFFFFF','#14306B'],['dorado','J · Negro y dorado','#0D0D0D','#C9A227'],['verde','K · Verde y crema','#F6F1E6','#1F6B4A'],['terracota','L · Terracota y arena','#FBF6EF','#C2552D']];
+const PALETAS = [['saveday','B · Cálida','#131416','#FFD952'], ['azul','Azul','#1C21A8','#4160E3'],['contraste','A · Contraste','#000000','#FFF351'],['educativa','C · Educativa','#2B3647','#FDC010'],['social','D · Social','#151400','#FAE305'],['rojonegro','E · Rojo y negro','#0E0E10','#E10600'],['rojoblanco','F · Rojo y blanco','#FFFFFF','#D90429'],['marron','G · Blanco y marrón','#FFFFFF','#7A4A2A'],['cafe','H · Café y crema','#2A1D15','#C89B6D'],['marino','I · Azul marino y blanco','#FFFFFF','#14306B'],['dorado','J · Negro y dorado','#0D0D0D','#C9A227'],['verde','K · Verde y crema','#F6F1E6','#1F6B4A'],['terracota','L · Terracota y arena','#FBF6EF','#C2552D']];
 function paletaActual(){ let v; try { v = localStorage.getItem('saveday.paleta'); } catch (e) {} return PALETAS.some(p => p[0] === v) ? v : (C.PALETA || 'saveday'); }
 function aplicarPaleta(id){ document.documentElement.dataset.palette = id; const FIJO = { rojonegro: 'oscuro', cafe: 'oscuro', dorado: 'oscuro', rojoblanco: 'claro', marron: 'claro', marino: 'claro', verde: 'claro', terracota: 'claro' }; if (FIJO[id]) { try { aplicarTema(FIJO[id]); } catch (e) {} } try { localStorage.setItem('saveday.paleta', id); } catch (e) {} }
 function temaActual(){ try { return localStorage.getItem('saveday.tema') || 'oscuro'; } catch (e) { return 'oscuro'; } }
@@ -1151,34 +1150,36 @@ function resultados(){
   if (F.has('oro')) list = list.filter(s => nivel(s) === 'oro');
   if (F.has('exp')) list = list.filter(s => (s.trabajos || 0) >= 50);
   const o = S.ordB || 'rec';
-  list.sort(o === 'precio' || F.has('barato') ? (a,b) => a.price - b.price || d(a) - d(b) : o === 'cerca' || F.has('cerca') ? (a,b) => d(a) - d(b) : o === 'nota' ? (a,b) => (b.n ? b.rating : 0) - (a.n ? a.rating : 0) || b.n - a.n : (a,b) => score(b) - score(a));
+  list.sort(o === 'precio' || F.has('barato') ? (a,b) => a.price - b.price || d(a) - d(b) : o === 'cerca' || F.has('cerca') ? (a,b) => d(a) - d(b) : o === 'nota' ? (a,b) => (b.n ? b.rating : 0) - (a.n ? a.rating : 0) || b.n - a.n : (a,b) => (S.dist ? 0 : (d(a) > 25) - (d(b) > 25)) || score(b) - score(a));
   return list;
 }
+const CORTO = { hogar: 'Limpieza', belleza: 'Belleza', cocina: 'Cocina', construccion: 'Reparaciones', educacion: 'Clases', eventos: 'Eventos', salud: 'Salud', mandados: 'Mandados', transporte: 'Cargas', automotriz: 'Autos', manualidades: 'Manualidades', costura: 'Costura', cerrajeria: 'Cerrajería', reciclaje: 'Reciclaje' };
+const rubroFoto = k => `<button class="rub" data-c="${k.id}" aria-label="${esc(k.name)}"><img src="img/c-${k.id}.jpg" width="480" height="316" alt="" loading="lazy"><b>${CORTO[k.id] || esc(k.name)}</b></button>`;
+const filaEnLinea = l => `<div class="enlinea">${l.map(s => `<button class="el" data-open="${s.id}"><span class="avr">${avatar(s)}<i></i></span><b>${esc(primerNombre(s))}</b><small>${CORTO[s.cat] || esc(s.sub)}</small></button>`).join('')}</div>`;
 function filaServicio(s){
-  const f = formOf(s), u = String(s.unit || '');
   return `<article class="fila"><button data-open="${s.id}"><span class="avr">${avatar(s)}${s.online ? '<i title="En línea"></i>' : ''}</span>
-    <span class="t"><b>${esc(s.name)}${s.verified ? I('verified') : ''}</b><span>${esc(s.sub)}, ${distTxt(s)}</span><small>${FORM[f]}${s.formacionDet ? `, ${esc(s.formacionDet)}` : ''}</small>
-      <span class="e"><i class="est f-${f}">★</i><b>${s.n ? s.rating.toFixed(1) : 'Nuevo'}</b> ${s.trabajos ? `${s.trabajos} ${s.trabajos === 1 ? 'trabajo' : 'trabajos'}` : ''}${s.boosted || s.featured ? '<em>Anuncio</em>' : ''}</span></span>
-    <span class="p"><b>S/ ${s.price}</b><small>por ${esc(u)}</small></span></button></article>`;
+    <span class="t"><b>${esc(s.name)}</b><span>${s.boosted || s.featured ? 'Anuncio, ' : ''}${esc(s.sub)}</span></span>
+    <span class="p"><b>S/ ${s.price}</b><small><i class="est f-${formOf(s)}" title="${FORM[formOf(s)]}">★</i> ${s.n ? s.rating.toFixed(1) : 'Nuevo'}<span>${distTxt(s).replace('a menos de', 'menos de').replace(/^a /, '')}</span></small></span></button></article>`;
 }
 function drawBuscar(){
-  const firma = [S.ordB, S.q, S.cat, S.sub, S.dist, S.form, [...(S.fb || [])].join()].join('|'); if (firma !== S.firmaB) { S.lim = 30; S.firmaB = firma; }
+  const firma = [S.ordB, S.q, S.cat, S.sub, S.dist, S.form, [...(S.fb || [])].join()].join('|'); if (firma !== S.firmaB) { S.lim = 20; S.firmaB = firma; }
   const list = resultados();
   const c = S.cat && catOf(S.cat);
   const counts = id => S.services.filter(s => s.active && s.cat === id).length;
-  const vacio = !S.cat && !S.q && !S.dist, mapa = S.modo === 'mapa';
+  const mapa = S.modo === 'mapa', vacio = !mapa && !S.cat && !S.q && !S.dist && !S.form && !(S.fb && S.fb.size) && !S.verTodos;
   $('#app').innerHTML = `<div class="page wide">
-    <div class="banda b-buscar"><div class="b-l1"><h1>${c ? esc(c.name) : 'Buscar'}</h1><button class="blink" data-modo="${mapa ? 'lista' : 'mapa'}">${mapa ? 'Ver la lista' : 'Ver en el mapa'}</button></div>
+    <div class="banda b-buscar"><div class="b-l1"><h1>${c ? CORTO[c.id] : 'Buscar'}</h1><button class="blink" data-modo="${mapa ? 'lista' : 'mapa'}">${mapa ? 'Lista' : 'Mapa'}</button></div>
       <label class="b-q">${I('search')}<input id="q2" placeholder="Gasfitero, manicure, clases…" value="${esc(S.q)}" aria-label="Buscar servicios o personas" autocomplete="off"></label>
-      <div class="b-l2"><label>Cerca de <select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></label><button type="button" class="blink" id="miub" aria-pressed="${!!S.locReal}">${S.locReal ? 'Quitar mi ubicación' : 'Usar mi ubicación'}</button></div></div>
-    <div class="ordenar"><div class="tabs-line" role="group" aria-label="Ordenar">${[['rec', 'Sugeridos'], ['cerca', 'Más cerca'], ['precio', 'Precio'], ['nota', 'Calificación']].map(([k, n]) => `<button data-ordb="${k}" aria-pressed="${(S.ordB || 'rec') === k}">${n}</button>`).join('')}</div>${filtrosMenu()}</div>
-    ${c ? `<div class="chips">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}<button class="chip" id="quitacat">${I('x')} Quitar rubro</button></div>` : ''}
-    ${vacio && !mapa ? `<div class="porserv">${CATS.map(k=>`<button class="ps rubro" data-c="${k.id}"><b>${esc(k.name)}</b><small>${counts(k.id)} ${counts(k.id)===1?'persona':'personas'}</small></button>`).join('')}</div>` : ''}
-    <div class="chips formas" role="group" aria-label="Formación">${FORM_K.map(f=>`<button class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i class="est f-${f}">★</i>${FORM_PL[f]}</button>`).join('')}</div>
+      <div class="b-l2"><label>${I('pin')}<select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></label><button type="button" class="blink" id="miub" aria-pressed="${!!S.locReal}">${S.locReal ? 'Quitar mi ubicación' : 'Cerca de mí'}</button></div></div>
+    ${vacio ? `<div class="rubros todos">${CATS.map(rubroFoto).join('')}</div>
+      <div class="section-h"><h2>En línea ahora</h2></div>${filaEnLinea(S.services.filter(s => s.active && s.online).sort((a, b) => score(b) - score(a)).slice(0, 8))}
+      <div class="dos" style="margin-top:32px"><button class="btn line" id="vertodos">Ver a todos</button><button class="btn line" id="desliza">Descubrir</button></div>`
+    : `${c ? `<div class="subs">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
+    <div class="ordenar"><div class="tabs-line" role="group" aria-label="Ordenar">${[['rec', 'Sugeridos'], ['cerca', 'Cerca'], ['precio', 'Precio'], ['nota', 'Nota']].map(([k, n]) => `<button data-ordb="${k}" aria-pressed="${(S.ordB || 'rec') === k}">${n}</button>`).join('')}</div>${filtrosMenu()}</div>
     ${mapa ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div>` : ''}
-    <div class="section-h"><h2>${list.length} ${list.length===1?'persona':'personas'}${mapa ? ' en el mapa' : ''}</h2><button class="link" id="desliza">Descubrir deslizando</button></div>
-    ${S.cercaDe ? `<p class="note cerca">Aún no hay personas en ${esc(S.cercaDe)} para esta búsqueda. Te mostramos las más cercanas, hasta 25 km.</p>` : ''}
-    ${list.length ? `<div class="gente">${list.slice(0, S.lim || 30).map(filaServicio).join('')}</div>${list.length > (S.lim || 30) ? `<button class="btn line ancho" id="masres">Ver ${list.length - (S.lim || 30)} más</button>` : ''}` : '<div class="empty">No encontramos a nadie. Prueba otra palabra, otro distrito o quita filtros.</div>'}
+    ${S.cercaDe ? `<p class="note cerca">Nadie en ${esc(S.cercaDe)} todavía. Estos son los más cercanos.</p>` : ''}
+    ${list.length ? `<div class="gente">${list.slice(0, S.lim || 20).map(filaServicio).join('')}</div>${list.length > (S.lim || 20) ? `<button class="btn line ancho" id="masres">Ver más</button>` : ''}` : '<div class="empty">No encontramos a nadie. Prueba otra palabra o quita filtros.</div>'}
+    <button class="link mas" id="volver">Ver los rubros</button>`}
   </div>`;
   $$('[data-ordb]').forEach(b => b.onclick = () => { S.ordB = b.dataset.ordb; drawBuscar(); });
   const q = $('#q2'); q.oninput = e => { S.q = e.target.value; const p = q.selectionStart; drawBuscar(); const n = $('#q2'); n.focus(); n.setSelectionRange(p,p); };
@@ -1186,12 +1187,13 @@ function drawBuscar(){
   $$('[data-modo]').forEach(b => b.onclick = () => { S.modo = b.dataset.modo; drawBuscar(); });
   $$('[data-form]').forEach(b => b.onclick = () => { S.form = S.form===b.dataset.form ? null : b.dataset.form; drawBuscar(); });
   bindFiltros(drawBuscar);
-  $$('.rubro').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; drawBuscar(); });
+  $$('.rub').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; drawBuscar(); scrollTo(0, 0); });
+  { const v = $('#vertodos'); if (v) v.onclick = () => { S.verTodos = true; drawBuscar(); scrollTo(0, 0); }; const r = $('#volver'); if (r) r.onclick = () => { S.verTodos = false; S.cat = S.sub = S.form = null; S.q = S.dist = ''; S.fb = new Set(); S.modo = 'lista'; drawBuscar(); scrollTo(0, 0); }; }
   $$('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; drawBuscar(); });
   const qc = $('#quitacat'); if (qc) qc.onclick = () => { S.cat = S.sub = null; drawBuscar(); };
   $('#miub').onclick = () => { if (S.locReal) { S.locReal = false; S.loc = null; S.locDist = null; toast('Ya no usamos tu ubicación'); drawBuscar(); } else pedirUbicacion(drawBuscar); };
   const ds = $('#desliza'); if (ds) ds.onclick = () => go('descubrir');
-  const mr = $('#masres'); if (mr) mr.onclick = () => { S.lim = (S.lim || 30) + 30; const y = scrollY; drawBuscar(); scrollTo(0, y); };
+  const mr = $('#masres'); if (mr) mr.onclick = () => { S.lim = (S.lim || 20) + 20; const y = scrollY; drawBuscar(); scrollTo(0, y); };
   bindCards(); bindChatBtns();
   if (S.modo === 'mapa') pintarMapa(list);
 }
@@ -1561,17 +1563,31 @@ function ejemploNecesidad(sub){
 // ---------- Caja de "Pedir cotizaciones" en Inicio ----------
 const primerNombre = s => String(s.name || '').replace(/^(Ps\.|Lic\.|Don)\s/, '').split(' ')[0];
 // Caja única: lo urgente primero; "Planifícalo" cambia el botón a cotizaciones
+const ESCENAS = { urg: [['Se rompió el caño…', 'p-fuga'], ['Se fue la luz…', 'p-luz'], ['Se atoró el lavadero…', 'w-plomero']],
+  plan: [['Quiero pintar mi sala…', 'w-pintura'], ['Limpieza para el sábado…', 'p-limpieza'], ['Me mudo el domingo…', 'p-mudanza'], ['Somos doce a almorzar…', 'p-comida'], ['El pantalón me queda largo…', 'p-costura']] };
+let vidaT; 
+function vidaCaja(){
+  clearTimeout(vidaT); const c = $('#caja'), q = $('#cajaq'); if (!c || !q) return; const E = ESCENAS[S.pide.modo], F = [...c.querySelectorAll('.caja-foto img')], pb = $('#cajapausa');
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; if (pb) pb.hidden = quieto; if (quieto) return;
+  let k = 0, vueltas = 0, pausa = false;
+  const escribe = (t, n, fin) => { if (!q.isConnected || pausa) return; q.placeholder = t.slice(0, n); vidaT = setTimeout(() => n < t.length ? escribe(t, n + 1, fin) : fin(), n < t.length ? 42 : 2600); };
+  const sigue = () => { if (!q.isConnected || pausa) return; if (q.value || document.activeElement === q || document.hidden) { q.placeholder = E[k][0]; vidaT = setTimeout(sigue, 2000); return; }
+    k = (k + 1) % E.length; if (!k && ++vueltas > 2) { pon(); q.placeholder = E[0][0]; if (pb) pb.hidden = true; return; } pon(); escribe(E[k][0], 1, sigue); };
+  const pon = () => F.forEach((f, i) => { if (i === k || i === (k + 1) % E.length) f.loading = 'eager'; f.classList.toggle('on', i === k); });
+  vidaT = setTimeout(sigue, 3200);
+  if (pb) pb.onclick = () => { pausa = !pausa; pb.textContent = pausa ? 'Seguir' : 'Pausar'; clearTimeout(vidaT); if (pausa) q.placeholder = E[k][0]; else sigue(); };
+}
 function cajaPedir(){
   const hayUrg = UCF().TIPOS.length > 0; const p = S.pide ||= { modo: 'urg', txt: '', fotos: [], audio: null }; if (!hayUrg) p.modo = 'plan';
   const u = p.modo === 'urg', n = u ? enLineaUrg() : 0;
   return `<div class="caja-tx"><h1>¿Qué tienes<br>que resolver?</h1>
     ${hayUrg ? `<div class="modo" role="group" aria-label="¿Para cuándo?"><button data-modop="urg" aria-pressed="${u}">${I('bolt')} Es urgente</button><button data-modop="plan" aria-pressed="${!u}">Planifícalo</button></div>` : ''}
-    <form class="caja-f ${u ? 'urg' : ''}" id="cajaf"><div class="caja-q"><input id="cajaq" maxlength="300" autocomplete="off" aria-label="Cuenta qué necesitas" placeholder="${u ? 'Se rompió el caño…' : 'Quiero pintar mi sala…'}" value="${esc(p.txt)}">
+    <form class="caja-f ${u ? 'urg' : ''}" id="cajaf"><div class="caja-q"><input id="cajaq" maxlength="300" autocomplete="off" aria-label="Cuenta qué necesitas" placeholder="${ESCENAS[p.modo][0][0]}" value="${esc(p.txt)}">
         <button type="button" id="cajamic" class="${p.audio ? 'on' : ''}" aria-label="${p.audio ? 'Nota de voz lista. Grabar otra' : 'Grabar nota de voz'}">${I('mic')}</button>
         <label class="${p.fotos.length ? 'on' : ''}" aria-label="Agregar foto" tabindex="0">${I('cam')}<input type="file" id="cajafoto" accept="image/*" hidden></label></div>
       <button class="caja-b">${u ? 'Buscar a alguien ahora' : 'Pedir cotizaciones'}</button></form>
-    <p>${p.audio || p.fotos.length ? `${[p.audio ? 'Nota de voz lista' : '', p.fotos.length ? `${p.fotos.length} ${p.fotos.length === 1 ? 'foto' : 'fotos'}` : ''].filter(Boolean).join(' y ')}. <button type="button" class="link" id="cajaquita">Quitar</button>` : u ? (n ? `${n} ${n === 1 ? 'técnico' : 'técnicos'} en línea para gasfitería, luz y cerrajería.` : 'Buscamos a alguien cerca de ti.') : 'Elige día y hora. Recibes hasta 5 cotizaciones.'}</p></div>
-    <img class="caja-foto" src="img/p-fuga.jpg" width="1200" height="1500" alt="" loading="lazy">`;
+    <p>${p.audio || p.fotos.length ? `${[p.audio ? 'Nota de voz lista' : '', p.fotos.length ? `${p.fotos.length} ${p.fotos.length === 1 ? 'foto' : 'fotos'}` : ''].filter(Boolean).join(' y ')}. <button type="button" class="link" id="cajaquita">Quitar</button>` : u ? (n ? `${n} ${n === 1 ? 'técnico' : 'técnicos'} en línea ahora` : 'Buscamos cerca de ti') : 'Recibes hasta 5 precios'}</p></div>
+    <div class="caja-foto"><div aria-hidden="true">${ESCENAS[p.modo].map(([, f], i) => `<img src="img/${f}.jpg" alt="" loading="lazy" class="${i ? '' : 'on'}">`).join('')}</div><button type="button" id="cajapausa">Pausar</button></div>`;
 }
 // Adivina el servicio por lo que escribió la persona ("quiero pintar mi sala" → Pintores)
 function adivinaServicio(txt){
@@ -1583,7 +1599,7 @@ function bindCaja(){
   const c = $('#caja'); if (!c) return; const p = S.pide; const q = $('#cajaq');
   const otra = () => { p.txt = $('#cajaq').value; c.innerHTML = cajaPedir(); bindCaja(); };
   c.querySelectorAll('[data-modop]').forEach(b => b.onclick = () => { p.modo = b.dataset.modop; otra(); c.querySelector(`[data-modop="${p.modo}"]`).focus({ preventScroll: true }); });
-  q.oninput = () => { p.txt = q.value; };
+  q.oninput = () => { p.txt = q.value; }; vidaCaja();
   $('#cajamic').onclick = () => grabarNota(a => { p.audio = a; otra(); });
   $('#cajafoto').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (p.fotos.length >= 3) return toast('Máximo 3 fotos'); p.fotos.push(await achicarFoto(f)); otra(); });
   const lb = c.querySelector('.caja-q label'); lb.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#cajafoto').click(); } };
@@ -2705,16 +2721,17 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-lega
 
 const edadDe = iso => { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return -1; const n = new Date(iso + 'T12:00'), h = new Date(); let e = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) e--; return e; };
 // Filtros de Buscar: menú desplegable, se pueden marcar varios a la vez
-const FB = [['cerca', 'pin', 'Más cerca (hasta 10 km)'], ['barato', 'key', 'Más económicos primero'], ['online', 'eye', 'En línea ahora'], ['top', 'star', 'Mejor valorados (4.7+)'], ['rapido', 'bolt', 'Responden en 15 min'], ['exp', 'check', 'Con 50+ trabajos'], ['video', 'play', 'Con video'], ['oro', 'crown', 'Nivel Oro']];
-function filtrosMenu(){ const F = S.fb || new Set();
-  return `<details class="fmenu" ${S.fbOpen ? 'open' : ''}><summary class="chip ${F.size ? 'on' : ''}">${I('list')} Filtros${F.size ? ` <span class="fcount">${F.size}</span>` : ''}</summary>
+const FB = [['cerca', 'pin', 'Más cerca (hasta 10 km)'], ['online', 'eye', 'En línea ahora'], ['top', 'star', 'Mejor valorados (4.7+)'], ['rapido', 'bolt', 'Responden en 15 min'], ['exp', 'check', 'Con 50+ trabajos'], ['video', 'play', 'Con video'], ['oro', 'crown', 'Nivel Oro']];
+function filtrosMenu(){ const F = S.fb || new Set(), nF = F.size + (S.form ? 1 : 0);
+  return `<details class="fmenu" ${S.fbOpen ? 'open' : ''}><summary class="chip ${nF ? 'on' : ''}">${I('list')} Filtros${nF ? ` <span class="fcount">${nF}</span>` : ''}</summary>
     <div class="fpanel" role="group" aria-label="Filtros">${FB.map(([k, ic, n]) => `<label class="fopt"><input type="checkbox" data-fb="${k}" ${F.has(k) ? 'checked' : ''}>${I(ic)}<span>${n}</span></label>`).join('')}
+      <div class="formas" role="group" aria-label="Formación">${FORM_K.map(f=>`<button type="button" class="chip fchip f-${f}" data-form="${f}" aria-pressed="${S.form===f}"><i class="est f-${f}">★</i>${FORM_PL[f]}</button>`).join('')}</div>
       <div class="fpie"><button type="button" class="link" id="fbclr">Limpiar</button><button type="button" class="btn sm aji" id="fbok">Ver resultados</button></div></div></details>`; }
 function bindFiltros(redibujar){
   const m = $('.fmenu'); if (!m) return; m.ontoggle = () => { S.fbOpen = m.open; };
   $$('[data-fb]').forEach(c => c.onchange = () => { const F = S.fb ||= new Set(); c.checked ? F.add(c.dataset.fb) : F.delete(c.dataset.fb); const n = m.querySelector('summary'); n.classList.toggle('on', F.size > 0); n.innerHTML = `${I('list')} Filtros${F.size ? ` <span class="fcount">${F.size}</span>` : ''}`; });
   $('#fbok').onclick = () => { S.fbOpen = false; redibujar(); };
-  $('#fbclr').onclick = () => { S.fb = new Set(); S.fbOpen = false; redibujar(); };
+  $('#fbclr').onclick = () => { S.fb = new Set(); S.form = null; S.fbOpen = false; redibujar(); };
 }
 // ==================== v22: fecha escrita con calendario, nota de voz, splash ====================
 const isoDeTxt = t => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim()); if (!m) return ''; const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; const dt = new Date(iso + 'T12:00'); return isNaN(dt) || dt.getDate() !== +m[1] ? '' : iso; };
