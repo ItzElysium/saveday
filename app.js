@@ -185,15 +185,12 @@ function drawInicio(){
   const list = cerca.length ? cerca : [...all].sort((a,b) => km(a) - km(b));
   const online = all.filter(s => s.online).sort((a,b) => score(b) - score(a));
   const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 3);
-  const cuantos = Object.fromEntries(CATS.map(k => [k.id, all.filter(s => s.cat === k.id).length]));
-  const cats = [...CATS].sort((a,b) => cuantos[b.id] - cuantos[a.id]);
   const demo = S.user && API.urgDemo && all.some(s => s.providerId === S.user.id && UCF().TIPOS.some(t => t.cat === s.cat));
   $('#app').innerHTML = `
   <section class="caja" id="caja">${cajaPedir()}</section>
   <div id="pidebox"></div>
   <button class="irbuscar" id="irbuscar">${I('search')}<span>Buscar oficio o nombre</span></button>
-  <div class="rubros">${(S.allCats ? cats : cats.slice(0,6)).map(rubroFoto).join('')}</div>
-  ${S.allCats ? '' : `<button class="link mas" id="allcats">Ver los ${CATS.length} rubros</button>`}
+  <div class="rubros">${CATS.map(rubroBtn).join('')}</div>
   ${online.length ? `<div class="section-h"><h2>En línea ahora</h2></div>${filaEnLinea(online.slice(0, 8))}` : ''}
   ${(S.works||[]).length ? `<div class="section-h"><h2>Recién hechos</h2><button class="link" id="gowork">Ver todos</button></div><div class="obras">${S.works.slice(0,8).map(w=>{ const s = S.services.find(x => x.id === w.serviceId); return `<button class="obra" data-open="${s ? s.id : ''}">${trabajoImg(w)}<span>${s ? `<span class="avr">${avatar(s)}</span>` : ''}<b>${esc(w.title)}</b></span></button>`; }).join('')}</div>` : ''}
   ${top.length > 2 ? `<section class="mejores"><div><h2>Los mejores de la semana</h2></div>
@@ -207,7 +204,6 @@ function drawInicio(){
   { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
   { const vm = $('#vermas'); if (vm) vm.onclick = () => { S.verTodos = true; S.ordB = 'cerca'; go('buscar'); }; }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
-  { const ac = $('#allcats'); if (ac) ac.onclick = () => { S.allCats = true; const y = scrollY; drawInicio(); scrollTo(0, y); }; }
   $('#irbuscar').onclick = () => { S.modo = 'lista'; go('buscar'); setTimeout(() => { const n = $('#q2'); if (n) n.focus(); }, 60); };
   $$('.rub').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; S.q = ''; S.modo = 'lista'; go('buscar'); });
   bindCards();
@@ -1154,7 +1150,23 @@ function resultados(){
   return list;
 }
 const CORTO = { hogar: 'Limpieza', belleza: 'Belleza', cocina: 'Cocina', construccion: 'Reparaciones', educacion: 'Clases', eventos: 'Eventos', salud: 'Salud', mandados: 'Mandados', transporte: 'Cargas', automotriz: 'Autos', manualidades: 'Manualidades', costura: 'Costura', cerrajeria: 'Cerrajería', reciclaje: 'Reciclaje' };
-const rubroFoto = k => `<button class="rub" data-c="${k.id}" aria-label="${esc(k.name)}"><img src="img/c-${k.id}.jpg" width="480" height="316" alt="" loading="lazy"><b>${CORTO[k.id] || esc(k.name)}</b></button>`;
+// Íconos de rubro: un solo trazo, mismo grosor, para reconocerlos de un vistazo
+const RUBRO_IC = {
+  hogar: '<path d="M19.5 3.5 13 10M9.5 9.5l5 5M9.5 9.5C7 10.500 4.500 13 3.500 17l3.500 3.500C11 19.500 13.500 17 14.500 14.500M6.500 15.500l2 2"/>',
+  belleza: '<circle cx="6" cy="6.500" r="2.500"/><circle cx="6" cy="17.500" r="2.500"/><path d="M8.200 8 20 17M8.200 16 20 7"/>',
+  cocina: '<path d="M4 10.500h16V16a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10.500h20M9 7c0-1.500 1.500-1.500 1.500-3M13.500 7c0-1.500 1.500-1.500 1.500-3"/>',
+  construccion: '<path d="M20 7.500a4.500 4.500 0 0 1-6 5.300L7.300 19.500a2 2 0 0 1-2.800-2.800L11.200 10a4.500 4.500 0 0 1 5.300-6L13.800 6.700l.6 2.900 2.900.6z"/>',
+  educacion: '<path d="M12 6.500C10 5 7 4.500 3.500 4.500v13c3.500 0 6.500.500 8.500 2 2-1.500 5-2 8.500-2v-13c-3.500 0-6.500.500-8.500 2zM12 6.500v13"/>',
+  eventos: '<path d="M8 3h8l-.8 6.500a3.200 3.200 0 0 1-6.400 0zM12 12.700V20M8.500 20.500h7M8.400 7h7.200"/>',
+  salud: '<path d="M12 20S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11-8.500 11zM12 9.500v5M9.500 12h5"/>',
+  mandados: '<path d="M5 8h14l-1 12.500H6zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
+  transporte: '<path d="M3.500 8 12 3.500 20.500 8v8.500L12 21l-8.500-4.500zM3.500 8l8.500 4.500L20.500 8M12 12.500V21M7.800 5.700l8.500 4.500"/>',
+  automotriz: '<path d="M3 16.500v-4l2.500-1L7.500 7h9l2.500 4.500 2 1v4zM5.500 11.500h13.500M6 16.500v2M18 16.500v2M6.500 14h1.500M16 14h1.500"/>',
+  manualidades: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.500-2.200-.600-1.500.300-2.800 2-2.800H18c1.600 0 2.500-1.300 2.500-3.500 0-4.700-3.800-8.500-8.500-8.500z"/><path d="M8 9.500h.01M12.500 7.500h.01M16.500 10h.01M7.500 14h.01" stroke-width="2.400"/>',
+  costura: '<path d="M7 4h10M7 20h10M8.500 4v16M15.500 4v16M8.500 8l7 2M8.500 12l7 2M8.500 16l7 2"/>',
+  cerrajeria: '<circle cx="8" cy="8" r="4.500"/><path d="m11.200 11.200 9.300 9.300M16.500 16.500l2.500-2.500M19 19l1.500-1.500"/>',
+  reciclaje: '<path d="M8.800 8.500 12 3.500l3.200 5M12.500 3.500l4.700 7.700M17.800 13l3 5h-7M20.800 18l-2.600 0M10 18H3.200l3.500-6M3.200 18l1.200-2"/>' };
+const rubroBtn = k => `<button class="rub" data-c="${k.id}" aria-label="${esc(k.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RUBRO_IC[k.id] || ''}</svg><b>${CORTO[k.id] || esc(k.name)}</b></button>`;
 const filaEnLinea = l => `<div class="enlinea">${l.map(s => `<button class="el" data-open="${s.id}"><span class="avr">${avatar(s)}<i></i></span><b>${esc(primerNombre(s))}</b><small>${CORTO[s.cat] || esc(s.sub)}</small></button>`).join('')}</div>`;
 function filaServicio(s){
   return `<article class="fila"><button data-open="${s.id}"><span class="avr">${avatar(s)}${s.online ? '<i title="En línea"></i>' : ''}</span>
@@ -1171,7 +1183,7 @@ function drawBuscar(){
     <div class="banda b-buscar"><div class="b-l1"><h1>${c ? CORTO[c.id] : 'Buscar'}</h1><button class="blink" data-modo="${mapa ? 'lista' : 'mapa'}">${mapa ? 'Lista' : 'Mapa'}</button></div>
       <label class="b-q">${I('search')}<input id="q2" placeholder="Gasfitero, manicure, clases…" value="${esc(S.q)}" aria-label="Buscar servicios o personas" autocomplete="off"></label>
       <div class="b-l2"><label>${I('pin')}<select id="dist2" aria-label="Distrito">${distOptions(S.dist)}</select></label><button type="button" class="blink" id="miub" aria-pressed="${!!S.locReal}">${S.locReal ? 'Quitar mi ubicación' : 'Cerca de mí'}</button></div></div>
-    ${vacio ? `<div class="rubros todos">${CATS.map(rubroFoto).join('')}</div>
+    ${vacio ? `<div class="rubros">${CATS.map(rubroBtn).join('')}</div>
       <div class="section-h"><h2>En línea ahora</h2></div>${filaEnLinea(S.services.filter(s => s.active && s.online).sort((a, b) => score(b) - score(a)).slice(0, 8))}
       <div class="dos" style="margin-top:32px"><button class="btn line" id="vertodos">Ver a todos</button><button class="btn line" id="desliza">Descubrir</button></div>`
     : `${c ? `<div class="subs">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
