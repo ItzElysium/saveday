@@ -1759,3 +1759,4 @@ nav.tabs button[data-view="urgente"]:hover{filter:brightness(1.1)}
 @media (min-width:761px) and (max-width:1060px){.tag-demo,.wallet .lbl2,nav.tabs button[data-view="guardados"]{display:none}.caja-f{flex-direction:column}.caja-q{flex:none}.porserv{grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs button{padding:8px 9px;font-size:14px}nav.tabs button svg.i{display:none}nav.tabs button[data-view="urgente"] svg.i{display:block}}
 @media (max-width:350px){.b-perf .avr{width:84px;height:84px}.modo button{font-size:15px;padding-inline:6px}}
 @media (forced-colors:active){.modo button[aria-pressed="true"]{outline:3px solid}}
+@media (min-width:761px) and (max-width:900px){.wallet .k,#themeBtn{display:none}.wallet{padding-left:11px}header.top .wrap{gap:8px}nav.tabs button{padding-inline:7px}nav.tabs button[data-view="urgente"]{padding-inline:12px;margin-inline:3px}}
