@@ -212,7 +212,6 @@ function drawInicio(){
   const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 8);
   const c = S.cat && catOf(S.cat);
   $('#app').innerHTML = `
-  ${botonUrgente()}
   <div id="pidebox" class="arriba">${cajaPedir()}</div>
   <section class="hero">
     <h1>Personas verificadas para <span class="rot" id="rot">${ROT.map((t,i)=>`<span class="${i?'':'on'}"${i?' aria-hidden="true"':''}>${t}</span>`).join('')}</span></h1>
@@ -237,9 +236,9 @@ function drawInicio(){
   <div class="section-h"><h2>${filtering ? `${list.length} ${list.length===1?'resultado':'resultados'}` : 'Todos'}</h2>${filtering?'<button class="link" id="clear">Quitar filtros</button>':''}</div>
   ${list.length ? `<div class="grid">${list.slice(0, 24).map(card).join('')}</div>${list.length > 24 ? `<button class="btn line" id="vermas" style="margin:14px auto 0;display:flex">Ver las ${list.length} personas en Buscar</button>` : ''}` : `<div class="empty">No hay resultados con esos filtros. Prueba otro distrito o quita la búsqueda.</div>`}
   ${legal()}
-  <button class="fab" id="fab" aria-label="Publicar necesidad">${I('plus')}<span>Publicar</span></button>`;
-  pintarCajaPedir(); $('#gourg').onclick = () => go('urgente'); { const u2 = $('#gourg2'); if (u2) u2.onclick = () => go('urgente'); } { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
-  $('#fab').onclick = () => publicarNecesidad();
+  ${botonPedir()}`;
+  pintarCajaPedir(); $('#gourg').onclick = () => go('urgente'); { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
+  bindPedir();
   { const vm = $('#vermas'); if (vm) vm.onclick = () => go('buscar'); }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
   bindPosts($('#app'));
@@ -2867,10 +2866,26 @@ const enZonaUrg = dist => { const L = UCF().DISTRITOS || []; return L.length ? L
 const esUrgAhora = n => !!n && n.urgent && /^Ahora/.test(n.when || '');
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function enLineaUrg(){ const cats = new Set(UCF().TIPOS.map(t => t.cat)); return (S.services || []).filter(s => s.active && s.online && cats.has(s.cat) && (!S.user || s.providerId !== S.user.id)).length; }
-function botonUrgente(){ if (!UCF().TIPOS.length) return ''; const n = enLineaUrg();
-  return `<button class="urg-cta" id="gourg2"><span class="urg-cta-ic">${I('bolt')}</span><span class="urg-cta-tx"><b>¿Es urgente?</b><span>Te conectamos ahora con alguien verificado y en línea cerca de ti</span></span>${I('back', 'i urg-flecha')}</button>
-  ${S.user && API.urgDemo && (S.services || []).some(s => s.providerId === S.user.id && UCF().TIPOS.some(t => t.cat === s.cat)) ? `<button class="link" id="urgdemo" style="margin:0 4px 8px">Probar cómo le llega una urgencia al técnico (demo)</button>` : ''}
-  ${n ? `<p class="urg-online"><i></i><span><b>${n} ${n === 1 ? 'técnico en línea' : 'técnicos en línea'}</b> para gasfitería, electricidad y cerrajería</span></p>` : ''}`; }
+// Botón (+) de Inicio: se despliega con "Es urgente" y "Pedir cotizaciones"
+function botonPedir(){ const urg = UCF().TIPOS.length > 0, n = urg ? enLineaUrg() : 0;
+  const demo = S.user && API.urgDemo && (S.services || []).some(s => s.providerId === S.user.id && UCF().TIPOS.some(t => t.cat === s.cat));
+  return `<div class="fabw" id="fabw"><div class="fab-velo" id="fabvelo" hidden></div>
+    <div class="fab-menu" id="fabmenu" hidden>
+      ${demo ? `<button class="fab-op" id="urgdemo"><span class="fab-ic">${I('bell')}</span><span><b>Probar una urgencia</b><small>Así le llega al técnico (demo)</small></span></button>` : ''}
+      <button class="fab-op" id="fabcot"><span class="fab-ic">${I('quote')}</span><span><b>Pedir cotizaciones</b><small>Compara hasta 5 y elige con calma</small></span></button>
+      ${urg ? `<button class="fab-op urg" id="gourg2"><span class="fab-ic">${I('bolt')}</span><span><b>Es urgente</b><small>${n ? `${n} ${n === 1 ? 'técnico en línea' : 'técnicos en línea'} ahora` : 'Buscamos a alguien cerca ahora'}</small></span></button>` : ''}
+    </div>
+    <button class="fab" id="fab" aria-expanded="false" aria-controls="fabmenu">${I('plus')}<span>Pedir ayuda</span></button></div>`; }
+function bindPedir(){
+  const w = $('#fabw'), f = $('#fab'), m = $('#fabmenu'); if (!w) return;
+  const abrir = si => { w.classList.toggle('on', si); m.hidden = $('#fabvelo').hidden = !si; f.setAttribute('aria-expanded', si); f.querySelector('span').textContent = si ? 'Cerrar' : 'Pedir ayuda'; if (si) m.lastElementChild.focus({ preventScroll: true }); };
+  f.onclick = () => $('#gourg2') ? abrir(m.hidden) : publicarNecesidad();
+  $('#fabvelo').onclick = () => abrir(false);
+  w.onkeydown = e => { if (e.key === 'Escape' && !m.hidden) { abrir(false); f.focus(); } };
+  $('#fabcot').onclick = () => { abrir(false); publicarNecesidad(); };
+  const u = $('#gourg2'); if (u) u.onclick = () => go('urgente');
+  const d = $('#urgdemo'); if (d) d.addEventListener('click', () => abrir(false));
+}
 
 VIEWS.urgente = async function(){
   if (!S.user) { toast('Inicia sesión para pedir ayuda urgente'); S.after = () => go('urgente'); return go('cuenta'); }
