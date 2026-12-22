@@ -611,7 +611,7 @@
     async createNeed(n) { const u = need();
       const fotos = (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3).map(url => { const k = uid(); fotoGuardar(k, url); return k; });
       const nd = { id: uid(), clientId: u.id, cat: n.cat, sub: n.sub, desc: n.desc, budget: n.budget, when: n.when, date: n.date || null, slot: n.slot || '', whenKey: n.whenKey || null, urgent: !!n.urgent, dist: n.dist, lat: n.lat || null, lng: n.lng || null,
-        fotoKeys: fotos, fotoKey: fotos[0] || null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0, chosenChat: null };
+        fotoKeys: fotos, fotoKey: fotos[0] || null, audioKey: n.audio ? (k => (fotoGuardar(k, n.audio), k))(uid()) : null, ts: Date.now(), status: 'abierta', quotes: 0, chosenChat: null };
       DB.needs.unshift(nd);
       DB.services.filter(s => s.cat === n.cat && s.providerId !== u.id && !esSeed(s.providerId)).forEach(s => notificar(s.providerId, { icon: 'quote', title: `Nueva solicitud: ${n.sub}`, text: `${n.dist} · ${n.when}. Envía tu cotización`, needId: nd.id }));
       save();
@@ -634,7 +634,7 @@
       return nd.id; },
     async myNeeds() { const u = need();
       return DB.needs.filter(n => n.clientId === u.id).map(n => ({ ...n, quotes: DB.chats.filter(c => c.needId === n.id && c.msgs.some(m => m.kind === 'quote')).length,
-        foto: fotoLeer({ key: n.fotoKey }) })); },
+        foto: fotoLeer({ key: n.fotoKey }), audioUrl: n.audioKey ? fotoLeer({ key: n.audioKey }) : null })); },
     async needQuotes(needId) { const u = need();
       return DB.chats.filter(c => c.needId === needId && c.clientId === u.id).map(c => { const q = [...c.msgs].reverse().find(m => m.kind === 'quote'); if (!q) return null;
         return { chatId: c.id, msgId: q.id, serviceId: c.serviceId, amount: q.data.amount, detail: q.data.detail, status: q.data.status, when: cuando(q.ts) }; }).filter(Boolean)
@@ -657,7 +657,7 @@
         const q = mio && [...mio.msgs].reverse().find(m => m.kind === 'quote');
         const g = GEO_DEMO[n.dist]; const km = base && g ? Math.round(Math.hypot((base[0]-g[0]) * 111, (base[1]-g[1]) * 108) * 10) / 10 : null;
         return { ...n, clientInfo: n.clientInfo || personaCliente(n.clientId), quotesCount: chats.filter(c => c.msgs.some(m => m.kind === 'quote')).length + (n.otherQuotes || 0), maxQuotes: 5,
-          fotos: [...(n.fotoSrc || []), ...(n.fotoKeys || (n.fotoKey ? [n.fotoKey] : [])).map(k => fotoLeer({ key: k }))].filter(Boolean), km, nueva: n.ts > visto && !mio,
+          fotos: [...(n.fotoSrc || []), ...(n.fotoKeys || (n.fotoKey ? [n.fotoKey] : [])).map(k => fotoLeer({ key: k }))].filter(Boolean), audioUrl: n.audioKey ? fotoLeer({ key: n.audioKey }) : null, km, nueva: n.ts > visto && !mio,
           when2: hace(n.ts), myQuote: q ? { amount: q.data.amount, detail: q.data.detail, status: n.chosenChat ? (n.chosenChat === mio.id ? 'elegida' : 'no elegida') : q.data.status === 'rechazada' ? 'no elegida' : 'pendiente', chatId: mio.id } : null,
           chatId: mio ? mio.id : null };
       }).sort((a, b) => (b.status === 'abierta') - (a.status === 'abierta') || b.ts - a.ts); },

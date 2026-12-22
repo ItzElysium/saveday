@@ -162,7 +162,7 @@ function go(v){ S.view = v; renderNav(); render(); window.scrollTo(0, 0); }
 function requireLogin(next, msg){ if (S.user) return true; S.after = next; close(); go('cuenta'); toast(msg || 'Inicia sesión para continuar'); return false; }
 const VIEWS = {};
 let rotTimer;
-async function render(){ clearInterval(rotTimer); await VIEWS[S.view](); avisoCorreo(); }
+async function render(){ clearInterval(rotTimer); document.body.classList.toggle('en-portada', S.view === 'portada'); await VIEWS[S.view](); avisoCorreo(); }
 
 // ---------------- Inicio ----------------
 function card(s){
@@ -257,9 +257,9 @@ function drawInicio(){
   const cl = $('#clear'); if (cl) cl.onclick = () => { S.cat=S.sub=S.filter=null; S.q=S.dist=''; drawInicio(); };
   bindCards();
 }
-function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">${I('book')} Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button></footer>`; }
+function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">${I('book')} Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button><button class="link" data-act="portada">Conoce SaveDay</button></footer>`; }
 document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (!a) return;
-  if (a.dataset.act === 'reclamo') reclamo(); if (a.dataset.act === 'seguridad') go('seguridad'); });
+  if (a.dataset.act === 'reclamo') reclamo(); if (a.dataset.act === 'seguridad') go('seguridad'); if (a.dataset.act === 'portada') go('portada'); });
 
 // ---------------- Modal ----------------
 function openModal(html, cat){ $('#modal').innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" ${cat?`data-cat="${cat}"`:''}><button class="x" aria-label="Cerrar">${I('x')}</button>${html}</div></div>`;
@@ -1679,7 +1679,7 @@ async function drawPedi(){
           <div class="sm-tx"><b>${esc(sel.sub)}</b><small>${esc(sel.when)}${sel.slot && sel.slot!=='Cualquier hora' ? ' · ' + esc(sel.slot) : ''} · ${esc(sel.dist)}</small></div>
           <span class="pill ${est(sel)[0]}">${est(sel)[1]}</span></div>
         <details class="sm-det"><summary>Ver detalle de la solicitud</summary>
-          <div class="solbody">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="Foto de la solicitud">` : ''}<p>${esc(sel.desc||'')}</p></div>
+          <div class="solbody">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="Foto de la solicitud">` : ''}<p>${esc(sel.desc||'')}</p></div>${notaVoz(sel.audioUrl)}
           <p class="note">${I('pin')} ${esc(sel.dist)}${sel.addr ? ' · ' + esc(sel.addr) : ''} · Presupuesto: ${esc(sel.budget||'A convenir')}</p>
           ${sel.status === 'abierta' ? `<button class="btn sm line" id="cerrarsol">${I('x')} Cancelar solicitud</button>` : ''}</details>
       </div>
@@ -1738,7 +1738,7 @@ async function drawMePiden(){
           <header>${av(n.clientInfo)}<div style="flex:1;min-width:0"><b>${esc((n.clientInfo.name||'Cliente').split(' ')[0])} ${esc(((n.clientInfo.name||'').split(' ')[1]||'').slice(0,1))}${(n.clientInfo.name||'').includes(' ')?'.':''}</b> ${n.nueva?'<span class="pill ok">Nueva</span>':''} ${n.urgent?'<span class="pill bad">Urgente</span>':''}
             <br><span class="note">${esc(n.sub)} · hace ${esc(n.when2)}</span></div></header>
           <p>${esc(n.desc)}</p>
-          ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto de la solicitud"></button>`).join('')}</div>` : ''}
+          ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto de la solicitud"></button>`).join('')}</div>` : ''}${notaVoz(n.audioUrl)}
           <div class="linfo"><span>${I('pin')} ${esc(n.dist)}${n.km!=null?(n.km < 1 ? ' · en tu zona' : ` · a ${n.km} km de ti`):''}</span><span>${I('cal')} ${esc(n.when)}${n.horaExacta ? ' · ' + esc(horaTxtMin(n.horaExacta)) : n.slot&&n.slot!=='Cualquier hora'?' · '+esc(n.slot):''}</span><span>${I('key')} Presupuesto: ${esc(n.budget||'A convenir')}</span></div>
           ${pu === true ? `<div class="qbadges"><span class="pill ok">${I('check')} Está dentro de tu horario</span></div>` : pu === false ? `<div class="qbadges"><span class="pill bad">Fuera de tu horario: confirma si puedes</span></div>` : ''}
           ${!q ? `<div class="cupo"><div class="cupobar"><i style="width:${Math.min(100, n.quotesCount / n.maxQuotes * 100)}%"></i></div><span>${n.quotesCount} de ${n.maxQuotes} cotizaciones · ${cupo ? `quedan ${cupo}` : 'completa'}</span></div>` : ''}
@@ -2217,7 +2217,7 @@ $('#home').onclick = () => { S.cat = S.sub = S.filter = null; S.q = S.dist = '';
 $('#wallet').onclick = () => go('planes');
 window.addEventListener('saveday:auth', () => refreshUser());
 (() => { const q = new URLSearchParams(location.search).get('paleta'); if (q && PALETAS.some(p => p[0] === q)) aplicarPaleta(q); else document.documentElement.dataset.palette = paletaActual(); })();
-(async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); render(); recordar(); setInterval(recordar, 60e3); })();
+(async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); if (tocaPortada()) S.view = 'portada'; render(); recordar(); setInterval(recordar, 60e3); })();
 async function recordar(){ if (!S.user || !API.runReminders || API.mode !== 'demo') return; try { const n = await API.runReminders(); if (n) renderNav(); } catch (e) {} }
 // Botón de tema en la barra superior
 (() => { const b = document.getElementById('themeBtn'); if (!b) return; aplicarTema(temaActual()); b.onclick = () => { const r = document.documentElement; const oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); aplicarTema(oscuro ? 'claro' : 'oscuro'); }; })();
@@ -3023,7 +3023,7 @@ function alertaUrgente(n, s){
   const pinta = () => { el.innerHTML = `<div class="ua-in"><div class="urg-top"><span class="urg-tag blanco">${I('bolt')} Pedido urgente</span><span style="flex:1"></span><span class="ua-sub">Ahora</span></div>
     <div class="ua-cab"><div class="ua-reloj"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36" class="f"/><circle cx="42" cy="42" r="36" class="r" id="uarc" stroke-dasharray="226" stroke-dashoffset="0" transform="rotate(-90 42 42)"/></svg><b id="uas">${seg} s</b></div>
       <div><h1 id="ualt">${esc(n.sub)}</h1><span class="ua-sub">${esc(n.dist)}${n.km != null ? (n.km < 1 ? " · a menos de 1 km" : ` · a ${n.km} km de ti`) : ''}</span></div></div>
-    <div class="ua-desc">“${esc(n.desc || '')}”<div class="ua-chips">${(n.fotos || []).length ? `<span>${n.fotos.length} foto${n.fotos.length > 1 ? 's' : ''}</span>` : ''}<span>${esc(nom)}${ci.rating ? ` · ★ ${ci.rating}` : ''}</span></div></div>
+    <div class="ua-desc">“${esc(n.desc || '')}”<div class="ua-chips">${(n.fotos || []).length ? `<span>${n.fotos.length} foto${n.fotos.length > 1 ? 's' : ''}</span>` : ''}<span>${esc(nom)}${ci.rating ? ` · ★ ${ci.rating}` : ''}</span></div>${notaVoz(n.audioUrl)}</div>
     <div class="ua-precio"><span class="note">Tu precio</span>
       <div class="ua-step"><button class="btn line" id="uamen" aria-label="Bajar precio">−</button><b>S/ ${monto}</b><button class="btn line" id="uamas" aria-label="Subir precio">+</button></div>
       <div class="ua-calc"><span>Tu tarifa S/ ${base} + urgencia ${Math.round((C.RECARGO || .2) * 100)} %</span><b>Recibes S/ ${Math.round(monto * (1 - com))}</b></div>
@@ -3101,4 +3101,92 @@ async function pintarDirecciones(){
   $$('[data-dborra]').forEach(b => b.onclick = run(async () => { const x = S.dirs.find(y => y.id === b.dataset.dborra); if (!(await confirmar(`Se borrará "${x.etiqueta}" de tus direcciones.`, 'Sí, borrar'))) return; await API.borrarDireccion(x.id); toast('Dirección borrada'); otra(); }));
 }
 // ==== /v31 ====
+// ==== v34: portada pública (lo primero que ve quien entra a la web sin cuenta) ====
+// Pedidos escritos como los diría la gente: [frase, categoría, subcategoría, foto, texto de la foto]
+const PT_PEDIDOS = [
+  ['Se rompió el caño', 'construccion', 'Gasfitería', 'fuga', 'Tubería con una fuga de agua'],
+  ['Se va la luz en la sala', 'construccion', 'Electricista', 'luz', 'Manos con guantes midiendo un tablero eléctrico'],
+  ['Nos mudamos el sábado', 'transporte', 'Ayudantes de mudanza', 'mudanza', 'Cajas de mudanza apiladas junto a plantas'],
+  ['La casa está patas arriba', 'hogar', 'Limpieza del hogar', 'limpieza', 'Mujer trapeando el piso de un cuarto'],
+  ['Vienen doce a almorzar', 'cocina', 'Cocina a domicilio', 'comida', 'Causa servida en un plato'],
+  ['El pantalón me queda largo', 'costura', 'Arreglos de ropa', 'costura', 'Tijeras, hilos y cinta métrica sobre una mesa']
+];
+// Cotizaciones de muestra para enseñar cómo se compara (van rotuladas como ejemplo)
+const PT_COTIZA = [
+  { n: 'Rosa', seed: 1207, g: 'f', age: 41, precio: 85, min: 40, nota: 4.9, det: 'Cambio de caño, incluye teflón y sellador' },
+  { n: 'Hugo', seed: 2215, g: 'm', age: 35, precio: 70, min: 90, nota: 4.6, det: 'Solo mano de obra, el caño lo pones tú' },
+  { n: 'Nilton', seed: 3321, g: 'm', age: 29, precio: 110, min: 25, nota: 4.8, det: 'Llevo el caño nuevo y lo dejo instalado' }
+];
+const PT_ORDEN = [['precio', 'Menor precio', (a, b) => a.precio - b.precio], ['min', 'Llega antes', (a, b) => a.min - b.min], ['nota', 'Mejor calificación', (a, b) => b.nota - a.nota]];
+function tocaPortada(){
+  const esApk = /SaveDayApp/i.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches;
+  return !S.user && !esApk && !/[?&](app|splash|code|error)=/.test(location.search) && !/access_token|error/.test(location.hash);
+}
+const ptTiempo = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+VIEWS.portada = async function(){
+  const com = C.COMISION || .07, pct = Math.round(com * 100);
+  const logo = $('#home').innerHTML;
+  $('#app').innerHTML = `<div class="pt">
+  <section class="pt-hero">
+    <div class="pt-nav"><span class="pt-logo">${logo}</span>${API.mode === 'demo' ? '<span class="pt-demo">Versión demo</span>' : ''}<button class="pt-link" data-pt="trabajar">Quiero trabajar</button><button class="pt-link" data-pt="entrar">Ingresar</button></div>
+    <div class="pt-h">
+      <h1>¿Qué tienes<br>que resolver<br>hoy?</h1>
+      <p>Cuéntalo una vez y recibe hasta cinco cotizaciones de gente verificada.</p>
+      <div class="pt-acc"><button class="pt-btn" data-pt="pedir">Pedir cotizaciones</button><button class="pt-btn linea" data-pt="ver">Ver quién hay cerca</button></div>
+    </div>
+    <img class="pt-foto" src="img/p-fuga.jpg" width="1200" height="1500" alt="Tubería de bronce con una fuga de agua" fetchpriority="high">
+  </section>
+
+  <section class="pt-pedidos" aria-labelledby="pt1"><div class="pt-in">
+    <div class="pt-lista"><h2 id="pt1">Pídelo como se lo dirías a un vecino</h2>
+      <ul>${PT_PEDIDOS.map(([f, , sub, img], i) => `<li><button data-ped="${i}"${i === 2 ? ' class="on"' : ''}><img src="img/p-${img}.jpg" width="960" height="1100" alt="" loading="lazy"><span><b>${f}</b><small>${esc(sub)}</small></span></button></li>`).join('')}</ul>
+      <button class="pt-link" data-pt="ver">Ver las ${CATS.length} categorías</button></div>
+    <div class="pt-marco" aria-hidden="true">${PT_PEDIDOS.map(([, , , img], i) => `<img src="img/p-${img}.jpg" width="960" height="1100" alt="" loading="lazy"${i === 2 ? ' class="on"' : ''}>`).join('')}</div>
+  </div></section>
+
+  <section class="pt-compara" aria-labelledby="pt2"><div class="pt-in">
+    <div class="pt-cab"><h2 id="pt2">Compara antes de decir que sí</h2><p>Precio, hora de llegada y calificación, lado a lado. Si algo no te cuadra, propones otro monto.</p></div>
+    <div class="pt-barra"><span>Ejemplo: cambiar un caño en Surquillo</span><div role="group" aria-label="Ordenar el ejemplo">${PT_ORDEN.map(([k, t], i) => `<button data-ord="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div></div>
+    <ol class="pt-cot" id="ptcot"></ol>
+  </div></section>
+
+  <section class="pt-quien" aria-labelledby="pt3"><div class="pt-in">
+    <h2 id="pt3">Antes de que toque tu puerta, revisamos quién es</h2>
+    <dl><div><dt>Su DNI</dt><dd>Una sola cuenta por persona. El número se guarda cifrado.</dd></div>
+      <div><dt>Su rostro</dt><dd>Una selfie en vivo que se compara con la foto del documento.</dd></div>
+      <div><dt>Sus antecedentes</dt><dd>El Certificado Único Laboral que emite el Ministerio de Trabajo.</dd></div>
+      <div><dt>Tu número, en privado</dt><dd>Todo se coordina por el chat de SaveDay. Nadie ve tu teléfono.</dd></div></dl>
+  </div></section>
+
+  <section class="pt-gana" aria-labelledby="pt4"><div class="pt-in">
+    <div><h2 id="pt4">¿Tú eres quien lo resuelve?</h2><p>Publicar es gratis. Pagas ${pct} % solo cuando terminas el trabajo.</p>
+      <button class="pt-btn" data-pt="trabajar">Ofrecer mis servicios</button></div>
+    <div class="pt-calc"><label for="ptmonto">Si cobras por el trabajo</label><output id="ptcobra" for="ptmonto"></output>
+      <input type="range" id="ptmonto" min="30" max="600" step="10" value="120">
+      <p><span>Comisión de SaveDay</span><b id="ptcom"></b></p><p class="tot"><span>Te quedan</span><b id="ptneto"></b></p></div>
+  </div></section>
+
+  <section class="pt-dudas" aria-labelledby="pt5"><div class="pt-in"><h2 id="pt5">Lo que suelen preguntar</h2><div>
+    <details><summary>¿Cuánto cuesta pedir un servicio?</summary><p>Usar SaveDay no te cuesta nada. Solo pagas el trabajo, al precio que acordaste.</p></details>
+    <details><summary>¿Y si no viene?</summary><p>Lo reportas desde la cita, hasta 72 horas después. El equipo revisa el caso, y quien falta pierde su comisión y baja en las búsquedas.</p></details>
+    <details><summary>¿Todos están verificados?</summary><p>Quien pasó la revisión lleva el sello junto a su nombre. Si todavía está en revisión, su perfil lo dice.</p></details>
+    <details><summary>¿En qué ciudades funciona?</summary><p>En Lima, el Callao y ciudades de las demás regiones. Si no hay nadie en tu distrito, te mostramos a los más cercanos.</p></details>
+  </div></div></section>
+
+  <footer class="pt-pie"><div class="pt-in"><div class="pt-cierre"><span class="pt-gran">${logo}</span><button class="pt-btn" data-pt="pedir">Pedir cotizaciones</button></div>
+    <div class="pt-legal"><span>Lima, Perú</span>${API.mode === 'demo' ? '<span>Versión demo con personas de ejemplo</span>' : ''}<button class="pt-link" data-legal="terminos">Términos</button><button class="pt-link" data-legal="privacidad">Datos personales</button><button class="pt-link" data-act="reclamo">Libro de Reclamaciones</button><a class="pt-link" href="https://unsplash.com/license" target="_blank" rel="noopener">Fotos: Unsplash</a></div></div></footer>
+  </div>`;
+  const irA = { pedir: () => publicarNecesidad(), ver: () => go('inicio'), entrar: () => go('cuenta'), trabajar: () => { go('cuenta'); setTimeout(() => unete(), 0); } };
+  $$('[data-pt]').forEach(b => b.onclick = () => irA[b.dataset.pt]());
+  const marco = [...$$('.pt-marco img')], filas = [...$$('[data-ped]')];
+  const foto = i => { marco.forEach((m, k) => m.classList.toggle('on', k === i)); filas.forEach((f, k) => f.classList.toggle('on', k === i)); };
+  filas.forEach((b, i) => { b.onmouseenter = b.onfocus = () => foto(i); b.onclick = () => { const [, cat, sub] = PT_PEDIDOS[i]; publicarNecesidad({ cat, sub }); }; });
+  const pinta = k => { const o = PT_ORDEN.find(x => x[0] === k); $$('[data-ord]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ord === k));
+    $('#ptcot').innerHTML = [...PT_COTIZA].sort(o[2]).map(q => `<li>${av(q)}<span class="pt-n"><b>${q.n}</b><small>${q.det}</small></span><span class="pt-d${k === 'nota' ? ' on' : ''}"><b>${q.nota.toFixed(1)}</b><small>de 5</small></span><span class="pt-d${k === 'min' ? ' on' : ''}"><b>${ptTiempo(q.min)}</b><small>en llegar</small></span><span class="pt-d${k === 'precio' ? ' on' : ''}"><b>S/ ${q.precio}</b><small>todo el trabajo</small></span></li>`).join(''); };
+  $$('[data-ord]').forEach(b => b.onclick = () => pinta(b.dataset.ord)); pinta('precio');
+  const r = $('#ptmonto'); const calc = () => { const m = +r.value, c = Math.round(m * com * 100) / 100; $('#ptcobra').textContent = soles(m); $('#ptcom').textContent = '− ' + soles(c); $('#ptneto').textContent = soles(m - c); }; r.oninput = calc; calc();
+};
+// Reproductor de la nota de voz de una solicitud
+const notaVoz = u => u ? `<div class="nvoz">${I('mic')}<audio controls preload="none" src="${esc(u)}" aria-label="Nota de voz del cliente"></audio></div>` : '';
+// ==== /v34 ====
 })();

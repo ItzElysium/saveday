@@ -30,3 +30,7 @@ c-reciclaje.jpg  photo-1604187351574-c75ca79f5807
 x-fuga.jpg  photo-1562159937-194305937c6a
 x-pared.jpg  photo-1669027108349-a9bea2bec1d5
 x-terma.jpg  photo-1620653713380-7a34b773fef8
+
+Portada (p-*.jpg), las mismas fotos de Unsplash en tamaño grande:
+p-fuga  photo-1562159937-194305937c6a · p-luz  photo-1758101755915-462eddc23f57 · p-mudanza  photo-1730154838368-c37b1fdebcf6
+p-limpieza  photo-1758273238415-01ec03d9ef27 · p-comida  photo-1766456127047-806cdecdc139 · p-costura  photo-1578353022142-09264fd64295

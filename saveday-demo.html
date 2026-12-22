@@ -1395,6 +1395,141 @@ button.wz-add{font:inherit;color:inherit;cursor:pointer}
 .segitem.dir .pill{white-space:nowrap}
 .segitem.dir .dir-acc{width:100%;justify-content:flex-start;padding-left:34px}
 
+/* ==== v34: portada pública. Colores fijos de la marca: no cambian con el tema ni con la paleta ==== */
+:root{--pt-mostaza:#FFD952;--pt-carbon:#131416;--pt-carbon-2:#26272B;--pt-crema:#F9F5EF;--pt-gris:#5B5648;--pt-gris-osc:#B9B4A8;--pt-raya:#DDD3C1;--pt-raya-osc:#3A3B40;--pt-nav:76px;--pt-lado:clamp(20px,4.4vw,64px)}
+body.en-portada{background:var(--pt-carbon)}
+body.en-portada header.top,body.en-portada .safebar{display:none}
+body.en-portada #app{max-width:none;padding:0}
+.pt{color:var(--pt-carbon);font-size:17px;line-height:1.5;overflow-x:clip}
+.pt h1,.pt h2{font-weight:800;letter-spacing:-.035em;overflow-wrap:break-word;min-width:0}
+.pt h2{font-size:clamp(34px,4.6vw,60px);line-height:1.02}
+.pt p{margin:0;text-wrap:pretty}
+.pt small{font-size:14px}
+.pt-in{max-width:1312px;margin:0 auto}
+.pt section,.pt-pie{padding:clamp(72px,9vw,132px) var(--pt-lado)}
+.pt :focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.pt-btn{border:2px solid var(--pt-carbon);background:var(--pt-carbon);color:var(--pt-mostaza);font-weight:700;font-size:17px;border-radius:10px;padding:14px 22px;min-height:54px}
+.pt-btn:hover{background:var(--pt-carbon-2)}
+.pt-btn:active{transform:translateY(1px)}
+.pt-btn.linea{background:none;color:var(--pt-carbon)}
+.pt-btn.linea:hover{background:var(--pt-carbon);color:var(--pt-mostaza)}
+.pt .pt-link{color:inherit;white-space:nowrap}
+.pt-link{background:none;border:0;padding:10px 0;color:inherit;font-weight:600;font-size:16px;text-decoration:none}
+.pt-link:hover{text-decoration:underline;text-underline-offset:.2em}
+.pt-logo svg{display:block;height:30px;width:auto}
+
+.pt .pt-hero{position:relative;background:var(--pt-mostaza);min-height:100svh;padding:0 var(--pt-lado);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:var(--pt-nav) 1fr;column-gap:32px}
+.pt-nav{grid-column:1;display:flex;align-items:center;gap:28px;padding-right:24px}
+.pt-demo{font-size:14px;color:var(--pt-gris);margin-right:auto}
+.pt-logo:last-of-type{margin-right:auto}
+.pt-h{grid-column:1;align-self:end;padding:24px 0 clamp(36px,6vh,72px);display:grid;gap:26px;justify-items:start}
+.pt-h h1{font-size:clamp(50px,min(8.4vw,14.5vh),132px);line-height:.92;letter-spacing:-.042em}
+.pt-h p{font-size:clamp(18px,1.6vw,22px);max-width:36ch}
+.pt-acc{display:flex;gap:12px;flex-wrap:wrap}
+.pt-foto{grid-column:2;grid-row:1/3;width:calc(100% + var(--pt-lado));height:100svh;object-fit:cover;object-position:50% 30%;background:var(--pt-carbon)}
+
+.pt-pedidos{background:var(--pt-carbon);color:var(--pt-crema)}
+.pt-pedidos .pt-in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:stretch}
+.pt-lista h2{max-width:14ch}
+.pt-lista ul{list-style:none;margin:48px 0 20px;padding:0;border-top:1px solid var(--pt-raya-osc)}
+.pt-lista li{border-bottom:1px solid var(--pt-raya-osc)}
+.pt-lista li button{width:100%;background:none;border:0;color:inherit;text-align:left;padding:17px 0;display:block}
+.pt-lista li img{display:none}
+.pt-lista li span{display:flex;align-items:baseline;justify-content:space-between;gap:20px}
+.pt-lista li b{font-family:var(--font-display);font-weight:600;font-size:clamp(22px,2.3vw,32px);line-height:1.15;letter-spacing:-.02em}
+.pt-lista li small{color:var(--pt-gris-osc);flex:none}
+@media (min-width:861px){.pt-lista li button.on b{color:var(--pt-mostaza)}}
+.pt-marco{position:relative;min-height:520px;background:var(--pt-carbon-2);overflow:hidden}
+.pt-marco img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s ease-out}
+.pt-marco img.on{opacity:1}
+
+.pt-compara{background:var(--pt-crema)}
+.pt-cab{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,6vw,96px);align-items:end}
+.pt-cab h2{max-width:13ch}
+.pt-barra{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:56px 0 16px}
+.pt-barra>span{color:var(--pt-gris)}
+.pt-barra div{display:flex;gap:4px 22px;flex-wrap:wrap}
+.pt-barra button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 0;font-weight:600;color:var(--pt-gris);min-height:44px}
+.pt-barra button:hover{color:var(--pt-carbon)}
+.pt-barra button[aria-pressed="true"]{color:var(--pt-carbon);border-color:var(--pt-carbon)}
+.pt-cot{list-style:none;margin:0;padding:0;border-top:2px solid var(--pt-carbon)}
+.pt-cot li{display:grid;grid-template-columns:64px minmax(0,1fr) 110px 150px 170px;gap:24px;align-items:center;padding:22px 0;border-bottom:1px solid var(--pt-raya)}
+.pt-cot .av{width:64px;height:64px}
+.pt-cot small{display:block;color:var(--pt-gris);line-height:1.35}
+.pt-n b{font-size:21px;font-family:var(--font-display);line-height:1.2}
+.pt-d b{display:block;font-family:var(--font-display);font-weight:600;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.pt-d.on b{font-weight:800;font-size:31px}
+
+.pt-quien{background:var(--pt-mostaza)}
+.pt-quien .pt-in{display:grid;gap:64px}
+.pt-quien h2{font-size:clamp(38px,6.6vw,92px);line-height:.97;letter-spacing:-.045em;max-width:15ch}
+.pt-quien dl{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
+.pt-quien dl div{border-top:2px solid var(--pt-carbon);padding-top:16px}
+.pt-quien dt{font-family:var(--font-display);font-weight:800;font-size:22px;letter-spacing:-.02em;margin-bottom:6px}
+.pt-quien dd{margin:0}
+
+.pt-gana{background:var(--pt-carbon) url(img/p-luz.jpg) 50% 50%/cover;position:relative;isolation:isolate;color:var(--pt-crema)}
+.pt-gana::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--pt-carbon);opacity:.8}
+.pt-gana .pt-in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(40px,6vw,96px);align-items:center}
+.pt-gana h2{max-width:11ch}
+.pt-gana .pt-in>div:first-child p{font-size:20px;margin:22px 0 30px;max-width:32ch}
+.pt-gana .pt-btn,.pt-cierre .pt-btn{background:var(--pt-mostaza);border-color:var(--pt-mostaza);color:var(--pt-carbon)}
+.pt-gana .pt-btn:hover,.pt-cierre .pt-btn:hover{background:var(--pt-crema);border-color:var(--pt-crema)}
+.pt-calc{background:var(--pt-crema);color:var(--pt-carbon);padding:32px;border-radius:10px}
+.pt-calc output{display:block;font-family:var(--font-display);font-weight:800;font-size:clamp(56px,6vw,84px);line-height:1.05;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.pt-calc input{width:100%;height:44px;margin:6px 0 14px;accent-color:var(--pt-carbon);cursor:pointer}
+.pt-calc p{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--pt-raya);font-variant-numeric:tabular-nums}
+.pt-calc .tot{font-size:22px;font-weight:700;padding-bottom:0}
+
+.pt-dudas{background:var(--pt-crema)}
+.pt-dudas .pt-in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,96px)}
+.pt-dudas h2{max-width:9ch}
+.pt-dudas details{border-bottom:1px solid var(--pt-raya)}
+.pt-dudas details:first-child{border-top:1px solid var(--pt-raya)}
+.pt-dudas summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;padding:20px 0;font-weight:700;font-size:20px;line-height:1.3}
+.pt-dudas summary::-webkit-details-marker{display:none}
+.pt-dudas summary::after{content:"+";font-weight:500;font-size:26px;line-height:1}
+.pt-dudas details[open] summary::after{content:"−"}
+.pt-dudas details p{padding:0 40px 24px 0;max-width:58ch}
+
+.pt-pie{background:var(--pt-carbon);color:var(--pt-crema);padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+.pt-cierre{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;flex-wrap:wrap}
+.pt-gran{flex:1 1 560px;color:var(--pt-mostaza);max-width:900px}
+.pt-gran svg{display:block;width:100%;height:auto}
+.pt-legal{display:flex;gap:4px 28px;flex-wrap:wrap;align-items:center;margin-top:64px;padding-top:14px;border-top:1px solid var(--pt-raya-osc);color:var(--pt-gris-osc)}
+.pt-legal .pt-link{font-size:15px;font-weight:500}
+
+@media (max-width:860px){
+  .pt .pt-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:64px auto minmax(200px,1fr)}
+  .pt-nav{gap:16px;padding-right:0}.pt-nav .pt-link{font-size:15px}.pt-demo{display:none}.pt-logo{margin-right:auto}.pt-logo svg{height:25px}
+  .pt-h{padding:22px 0 26px;gap:18px;align-self:start}
+  .pt-h h1{font-size:clamp(44px,14.6vw,88px)}
+  .pt-barra button{font-size:15px}.pt-barra div{gap:0 16px}
+  .pt-acc{width:100%}.pt-acc .pt-btn{flex:1 1 auto}
+  .pt-foto{grid-column:1;grid-row:3;width:calc(100% + 2*var(--pt-lado));margin-inline:calc(-1*var(--pt-lado));height:100%;min-height:0;max-height:none;position:relative}
+  .pt-pedidos .pt-in,.pt-cab,.pt-gana .pt-in,.pt-dudas .pt-in{grid-template-columns:minmax(0,1fr)}
+  .pt-marco{display:none}
+  .pt-lista ul{margin-top:32px}
+  .pt-lista li button{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;padding:12px 0}
+  .pt-lista li img{display:block;width:84px;height:84px;object-fit:cover}
+  .pt-lista li span{display:block}.pt-lista li small{display:block;margin-top:3px}
+  .pt-barra{margin-top:36px}
+  .pt-cot li{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px}
+  .pt-cot li .av{display:none}.pt-n{grid-column:1/-1}
+  .pt-d b,.pt-d.on b{font-size:22px}
+  .pt-quien dl{grid-template-columns:minmax(0,1fr);gap:24px}
+  .pt-quien .pt-in{gap:40px}
+  .pt-calc{padding:24px 20px}
+  .pt-gran{flex-basis:100%}.pt-cierre .pt-btn{width:100%}
+}
+@media (min-width:861px) and (max-width:1100px){.pt-quien dl{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-cot li{grid-template-columns:64px minmax(0,1fr) 80px 110px 120px;gap:16px}}
+@media (prefers-reduced-motion:reduce){.pt-marco img{transition:none}}
+
+/* Nota de voz de la solicitud */
+.nvoz{display:flex;align-items:center;gap:10px;margin:8px 0}
+.nvoz audio{flex:1;min-width:0;max-width:420px;height:40px}
+@media (max-width:380px){.pt-nav{gap:12px}.pt-nav .pt-link{font-size:14px}.pt-logo svg{height:21px}}
+
 </style>
 
 <header class="top"><div class="wrap">
@@ -1759,126 +1894,6 @@ window.SAVEDAY_CONFIG = {
   }
 
   window.BIO = { getHuman, ocrDNI, rostroDeFoto, escaneoEnVivo, similarity, decidir, camaraDisponible };
-})();
-
-// SaveDay · plantillas de correo y de resumen en PDF (las usa la app, el demo y, copiadas, la función enviar-correo)
-(function () {
-  const AMA = '#FFD952', NEG = '#131416', GRI = '#6B6B6B', FON = '#F6F3EE', LIN = '#E7E2D9';
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const soles = n => 'S/ ' + Number(n || 0).toFixed(2).replace(/\.00$/, '');
-  const URL_APP = 'https://itzelysium.github.io/saveday/';
-
-  const marca = (alto = 30) => `<span style="display:inline-block;background:${NEG};color:${AMA};font:800 ${Math.round(alto * .7)}px/1 'League Spartan',Arial,sans-serif;letter-spacing:-.5px;padding:${Math.round(alto * .2)}px ${Math.round(alto * .35)}px;border-radius:8px">SaveDay</span>`;
-  const filas = items => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:16px 0;border:1px solid ${LIN};border-radius:10px">
-    ${items.filter(x => x && x[1] != null && x[1] !== '').map(([k, v], i) => `<tr><td style="padding:10px 14px;font:13px Arial,sans-serif;color:${GRI};${i ? `border-top:1px solid ${LIN};` : ''}width:40%">${esc(k)}</td><td style="padding:10px 14px;font:600 14px Arial,sans-serif;color:${NEG};${i ? `border-top:1px solid ${LIN};` : ''}">${v}</td></tr>`).join('')}</table>`;
-  const boton = (txt, href) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:${AMA};border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:13px 26px;font:700 15px Arial,sans-serif;color:${NEG};text-decoration:none">${esc(txt)}</a></td></tr></table>`;
-  const codigo = c => `<div style="margin:18px 0;text-align:center"><span style="display:inline-block;font:800 32px/1 'Courier New',monospace;letter-spacing:10px;background:${FON};border:2px dashed ${NEG};border-radius:12px;padding:16px 22px;color:${NEG}">${esc(c)}</span></div>`;
-  const p = t => `<p style="margin:0 0 12px;font:15px/1.55 Arial,sans-serif;color:${NEG}">${t}</p>`;
-  const nota = t => `<p style="margin:12px 0 0;font:12.5px/1.5 Arial,sans-serif;color:${GRI}">${t}</p>`;
-
-  function marco({ asunto, previa, titulo, cuerpo }) {
-    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(asunto)}</title></head>
-<body style="margin:0;background:${FON}"><span style="display:none;max-height:0;overflow:hidden">${esc(previa || '')}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FON}"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid ${LIN}">
-<tr><td style="background:${AMA};padding:20px 28px">${marca(30)}</td></tr>
-<tr><td style="padding:28px">
-<h1 style="margin:0 0 14px;font:800 24px/1.2 'League Spartan',Arial,sans-serif;color:${NEG}">${titulo}</h1>
-${cuerpo}
-</td></tr>
-<tr><td style="padding:18px 28px;background:${FON};border-top:1px solid ${LIN};font:12px/1.5 Arial,sans-serif;color:${GRI}">
-Coordina todo por el chat de SaveDay: así tu cita y tu pago quedan protegidos. Nunca te pediremos tu contraseña ni códigos por teléfono.<br>
-SaveDay · Lima, Perú · <a href="${URL_APP}#reclamaciones" style="color:${GRI}">Libro de Reclamaciones</a> · Este correo se envió automáticamente, no respondas a esta dirección.
-</td></tr></table></td></tr></table></body></html>`;
-  }
-
-  const T = {
-    verificar: d => ({ asunto: `${d.codigo} es tu código para confirmar tu correo`, previa: 'Confirma tu correo para activar tu cuenta',
-      titulo: 'Confirma tu correo', cuerpo: p(`Hola ${esc(d.nombre)}, gracias por unirte a SaveDay. Escribe este código en la app para activar tu cuenta:`) + codigo(d.codigo)
-        + (d.enlace ? p('O toca el botón desde este mismo celular:') + boton('Confirmar mi correo', d.enlace) : '') + nota('El código vence en 30 minutos. Si no creaste una cuenta, ignora este correo.') }),
-    recuperar: d => ({ asunto: 'Recupera tu cuenta de SaveDay', previa: 'Código para crear una nueva contraseña',
-      titulo: 'Crea una nueva contraseña', cuerpo: p(`Hola ${esc(d.nombre)}, recibimos un pedido para cambiar la contraseña de tu cuenta.`) + codigo(d.codigo)
-        + (d.enlace ? boton('Crear nueva contraseña', d.enlace) : '') + nota('El código vence en 15 minutos y sirve una sola vez. Si no fuiste tú, ignora este correo: tu contraseña no cambia.') }),
-    bienvenida: d => ({ asunto: '¡Tu cuenta de SaveDay está lista!', previa: 'Ya puedes pedir cotizaciones y agendar',
-      titulo: `¡Bienvenido, ${esc(d.nombre)}!`, cuerpo: p('Tu correo quedó confirmado. Ya puedes pedir cotizaciones gratis, comparar precios y agendar con personas verificadas.')
-        + (d.proveedor ? p('Como ofreces servicios, verifica tu identidad (DNI, selfie y Certificado Único Laboral) para aparecer en las búsquedas. Al aprobarse te regalamos S/ 10 de saldo.') : '') + boton('Abrir SaveDay', URL_APP) }),
-    cotizacion: d => ({ asunto: `${d.proveedor} te cotizó ${soles(d.monto)} · ${d.servicio}`, previa: 'Compárala con las demás y elige',
-      titulo: d.prev ? 'Te dieron un nuevo precio' : 'Recibiste una cotización', cuerpo: p(`Hola ${esc(d.nombre)}, ${esc(d.proveedor)} respondió a tu solicitud.`)
-        + filas([['Servicio', esc(d.servicio)], ['Precio', (d.prev ? `<s style="color:${GRI};font-weight:400">${soles(d.prev)}</s> ` : '') + soles(d.monto)], ['Incluye', esc(d.detalle || '')], ['Cuándo pediste', esc(d.cuando || '')]])
-        + boton('Comparar cotizaciones', URL_APP) + nota('Puedes aceptar, proponer otro precio o preguntar en el chat. No pagues nada fuera de SaveDay.') }),
-    cotizacion_elegida: d => ({ asunto: `¡${d.cliente} eligió tu cotización!`, previa: `${d.servicio} · ${soles(d.monto)}`,
-      titulo: '¡Te eligieron!', cuerpo: p(`Hola ${esc(d.nombre)}, ${esc(d.cliente)} eligió tu cotización. Coordinen la fecha en el chat.`)
-        + filas([['Servicio', esc(d.servicio)], ['Monto acordado', soles(d.monto)], ['Distrito', esc(d.distrito || '')]]) + boton('Ir al chat', URL_APP)
-        + nota('La ubicación exacta del servicio ya está en el chat. Al confirmar la cita se retiene el 7% de comisión de tu saldo.') }),
-    cita: d => { const T2 = { solicitada: ['Nueva cita por confirmar', 'Tienes una cita nueva'], confirmada: ['Cita confirmada', 'Tu cita está confirmada'], terminada: ['Trabajo terminado', 'Resumen de tu servicio'], cancelada: ['Cita cancelada', 'Se canceló una cita'] }[d.estado] || ['Cita', 'Cita'];
-      return { asunto: `${T2[0]} · ${d.servicio} · ${d.fecha}`, previa: `${d.fecha} · ${d.franja}`, titulo: T2[1],
-        cuerpo: p(`Hola ${esc(d.nombre)}, ${d.estado === 'solicitada' ? (d.soyProv ? `${esc(d.otro)} quiere agendar contigo. Confírmala en la app.` : `enviamos tu pedido a ${esc(d.otro)}. Te avisamos cuando la confirme.`) : d.estado === 'confirmada' ? `tu cita con ${esc(d.otro)} quedó confirmada.` : d.estado === 'terminada' ? `tu servicio con ${esc(d.otro)} terminó. ¡Gracias por usar SaveDay!` : `la cita con ${esc(d.otro)} se canceló${d.motivo ? ': ' + esc(d.motivo) : ''}.`}`)
-          + filas([['N.º de cita', esc(d.codigo)], ['Servicio', esc(d.servicio)], [d.soyProv ? 'Cliente' : 'Quién te atiende', esc(d.otro)], ['Fecha', esc(d.fecha)], ['Hora', esc(d.franja)], ['Distrito', esc(d.distrito || '')], ['Dirección', d.soyProv || !d.direccion ? null : esc(d.direccion)],
-            ['Monto acordado', soles(d.monto)], d.soyProv && d.comision ? ['Comisión SaveDay (7%)', soles(d.comision) + (d.estado === 'terminada' ? ' · cobrada' : d.estado === 'cancelada' ? ' · devuelta' : ' · retenida')] : null])
-          + boton(d.estado === 'terminada' ? 'Calificar el servicio' : 'Ver la cita', URL_APP)
-          + nota(d.estado === 'terminada' ? 'Tienes 72 horas para reportar un problema desde la cita. Adjuntamos el resumen en PDF desde la app (botón "Resumen PDF").' : 'Si algo cambia, avisa por el chat. Cancelar exige un motivo y queda registrado.') }; },
-    ticket: d => ({ asunto: `Ticket #${d.numero}: ${d.asunto}`, previa: d.estado === 'resuelto' ? 'Tu caso quedó resuelto' : 'Hay una respuesta del equipo',
-      titulo: d.estado === 'resuelto' ? 'Resolvimos tu caso' : d.nuevo ? 'Recibimos tu ticket' : 'Te respondimos',
-      cuerpo: p(`Hola ${esc(d.nombre)}, ${d.nuevo ? 'recibimos tu ticket y lo atenderemos en menos de 24 horas hábiles.' : 'el equipo de SaveDay respondió tu ticket:'}`)
-        + (d.mensaje ? `<blockquote style="margin:0 0 12px;padding:12px 16px;background:${FON};border-left:4px solid ${AMA};font:14px/1.5 Arial,sans-serif;color:${NEG}">${esc(d.mensaje)}</blockquote>` : '')
-        + filas([['Ticket', '#' + esc(d.numero)], ['Asunto', esc(d.asunto)], ['Estado', esc(d.estadoTxt || d.estado)]]) + boton('Ver mi ticket', URL_APP) }),
-    libro: d => ({ asunto: `${d.respuesta ? 'Respuesta a tu' : 'Registramos tu'} ${d.tipo === 'Queja' ? 'queja' : 'reclamo'} ${d.numero}`, previa: d.respuesta ? 'El equipo de SaveDay respondió' : 'Copia de tu hoja del Libro de Reclamaciones',
-      titulo: d.respuesta ? 'Respondimos tu ' + (d.tipo === 'Queja' ? 'queja' : 'reclamo') : 'Hoja de reclamación registrada',
-      cuerpo: p(`Hola ${esc(d.nombre)}, ${d.respuesta ? 'esta es nuestra respuesta a tu hoja del Libro de Reclamaciones:' : 'registramos tu hoja en nuestro Libro de Reclamaciones virtual. Esta es tu copia.'}`)
-        + (d.respuesta ? `<blockquote style="margin:0 0 12px;padding:12px 16px;background:${FON};border-left:4px solid ${AMA};font:14px/1.5 Arial,sans-serif;color:${NEG}">${esc(d.respuesta)}</blockquote>` : '')
-        + filas([['Hoja N.º', esc(d.numero)], ['Fecha', new Date(d.ts).toLocaleDateString('es-PE')], ['Tipo', esc(d.tipo)], ['Bien contratado', esc(d.bien || 'Servicio')], ['Monto reclamado', d.monto ? 'S/ ' + esc(d.monto) : '—'], ['Detalle', esc(d.detalle)], ['Pedido', esc(d.pedido)], ['Responderemos hasta', new Date(d.vence).toLocaleDateString('es-PE')], ['Proveedor', esc((d.empresa || {}).razon || 'SaveDay') + ' · RUC ' + esc((d.empresa || {}).ruc || '')]])
-        + nota('Plazo de respuesta: máximo 15 días hábiles. Presentar un reclamo no impide acudir a otras vías ni denunciar ante Indecopi.') }),
-    reclamo: d => ({ asunto: `Tu reclamo sobre ${d.servicio} fue resuelto`, previa: d.favor === 'cliente' ? 'Se resolvió a tu favor' : 'Revisa la resolución',
-      titulo: 'Reclamo resuelto', cuerpo: p(`Hola ${esc(d.nombre)}, el equipo revisó el reclamo de la cita ${esc(d.codigo)}.`) + filas([['Resultado', d.favor === 'cliente' ? 'A favor del cliente' : 'A favor de quien atendió'], ['Nota del equipo', esc(d.nota || '')]]) + boton('Ver la cita', URL_APP) })
-,
-    nuevo_equipo: d => ({ asunto: `${d.codigo} es tu código para ingresar desde un equipo nuevo`, previa: 'Alguien intenta ingresar a tu cuenta desde un equipo nuevo',
-      titulo: 'Ingreso desde un equipo nuevo', cuerpo: p(`Hola ${esc(d.nombre)}, alguien ingresó tu contraseña desde un equipo que no reconocemos (${esc(d.cuando || '')}). Si fuiste tú, escribe este código:`) + codigo(d.codigo)
-        + nota('Si no fuiste tú, no compartas el código y cambia tu contraseña desde "¿Olvidaste tu contraseña?". El código vence en 10 minutos.') }),
-    nuevo_ingreso: d => ({ asunto: 'Nuevo ingreso a tu cuenta de SaveDay', previa: 'Si no fuiste tú, cambia tu contraseña', titulo: 'Ingresaron desde un equipo nuevo',
-      cuerpo: p(`Hola ${esc(d.nombre)}, alguien ingresó a tu cuenta desde un equipo nuevo el ${esc(d.cuando || '')}.`) + nota('Si fuiste tú, no hagas nada. Si no, cambia tu contraseña y usa "Cerrar en todos los equipos" en Perfil → Seguridad.') }),
-    clave_cambiada: d => ({ asunto: 'Tu contraseña de SaveDay cambió', previa: 'Si no fuiste tú, escríbenos', titulo: 'Tu contraseña cambió',
-      cuerpo: p(`Hola ${esc(d.nombre)}, la contraseña de tu cuenta se cambió el ${esc(d.cuando || '')}.`) + nota('Si no fuiste tú, recupera tu cuenta de inmediato y abre un ticket de seguridad desde la app.') }),
-    cuenta_eliminada: d => ({ asunto: 'Eliminamos tu cuenta de SaveDay', previa: 'Tus datos personales fueron borrados', titulo: 'Tu cuenta fue eliminada',
-      cuerpo: p(`Hola ${esc(d.nombre)}, eliminamos tu cuenta como pediste. Tus datos personales se borraron; guardamos solo lo que la ley exige (citas y pagos) de forma anónima.`) + nota('Si no pediste esto, escríbenos respondiendo desde la app de inmediato.') }),
-    empresa: d => ({ asunto: d.ok ? `${d.razon} ya es una empresa verificada` : `Revisa los datos de ${d.razon}`, previa: d.ok ? 'Ya apareces con el sello Empresa verificada' : 'Necesitamos un dato más',
-      titulo: d.ok ? '¡Empresa verificada!' : 'Necesitamos revisar tu empresa', cuerpo: p(d.ok ? `${esc(d.razon)} (RUC ${esc(d.ruc)}) ya aparece con el sello Empresa verificada.` : `No pudimos verificar ${esc(d.razon)} (RUC ${esc(d.ruc)}).`)
-        + (d.nota ? filas([['Nota del equipo', esc(d.nota)]]) : '') + boton(d.ok ? 'Ver mi perfil' : 'Corregir mis datos', URL_APP) }),
-    recordatorio_cotizaciones: d => ({ asunto: `Tienes ${d.cotizaciones} ${d.cotizaciones == 1 ? 'cotización' : 'cotizaciones'} esperando por ${d.servicio}`, previa: `Elige antes de ${d.horas} h`,
-      titulo: 'Tus cotizaciones te esperan', cuerpo: p(`Hola ${esc(d.nombre)}, recibiste ${esc(d.cotizaciones)} ${d.cotizaciones == 1 ? 'cotización' : 'cotizaciones'} para <b>${esc(d.servicio)}</b> y aún no eliges.`)
-        + p(`La solicitud vence en ${esc(d.horas)} horas. Puedes comparar, negociar el precio o cerrarla si ya no la necesitas.`) + boton('Comparar cotizaciones', URL_APP) }),
-    nuevas_solicitudes: d => ({ asunto: `${d.total} ${d.total == 1 ? 'cliente espera' : 'clientes esperan'} tu cotización`, previa: 'Las primeras 5 cotizaciones son las que el cliente compara',
-      titulo: 'Hay solicitudes que puedes cotizar', cuerpo: p(`Hola ${esc(d.nombre)}, hay ${esc(d.total)} ${d.total == 1 ? 'solicitud' : 'solicitudes'} de tu rubro en tus zonas:`)
-        + filas((d.lista || []).map(x => [x.servicio + ' · ' + x.distrito, esc((x.cuando || '') + (x.presupuesto ? ' · ' + x.presupuesto : ''))])) + boton('Cotizar ahora', URL_APP) + nota('Cambia qué avisos recibes en Perfil → Seguridad y cuenta → Avisos por correo.') }),
-    recordatorio_cita: d => ({ asunto: `Mañana: ${d.servicio} a las ${d.franja}`, previa: `${d.fecha} · ${d.distrito || ''}`, titulo: 'Tu cita es mañana',
-      cuerpo: p(`Hola ${esc(d.nombre)}, te recordamos tu cita con ${esc(d.otro)}.`) + filas([['N.º de cita', esc(d.codigo)], ['Fecha', esc(d.fecha)], ['Hora', esc(d.franja)], ['Distrito', esc(d.distrito || '')], ['Monto', soles(d.monto)]]) + boton('Ver la cita', URL_APP) + nota('Si no puedes ir, cancela con tiempo desde la app.') }),
-    cita_por_confirmar: d => ({ asunto: `Tienes una cita por confirmar · ${d.fecha}`, previa: `${d.otro} espera tu respuesta`, titulo: 'Confirma tu cita',
-      cuerpo: p(`Hola ${esc(d.nombre)}, ${esc(d.otro)} agendó contigo y aún no confirmas.`) + filas([['Fecha', esc(d.fecha)], ['Hora', esc(d.franja)], ['Monto', soles(d.monto)]]) + boton('Confirmar o rechazar', URL_APP) }),
-    solicitud_vencida: d => ({ asunto: `Tu solicitud de ${d.servicio} venció`, previa: 'Puedes volver a publicarla', titulo: 'Tu solicitud venció',
-      cuerpo: p(`Hola ${esc(d.nombre)}, pasaron 3 días y no elegiste ninguna de las ${esc(d.cotizaciones)} cotizaciones, así que cerramos la solicitud.`) + boton('Publicar de nuevo', URL_APP) })
-  };
-
-  function render(tipo, datos) { const f = T[tipo]; if (!f) throw new Error('Plantilla desconocida: ' + tipo); const r = f(datos || {}); return { asunto: r.asunto, html: marco(r) }; }
-
-  // Resumen membretado (se abre para imprimir o guardar como PDF)
-  function documento({ titulo, numero, filas: F, nota: N, partes }) {
-    const hoy = new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
-    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)} ${esc(numero)}</title>
-<style>@page{size:A4;margin:18mm}*{box-sizing:border-box}body{font:13px/1.5 Arial,sans-serif;color:${NEG};margin:0}
-.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid ${AMA};padding-bottom:14px}
-.hd small{color:${GRI};display:block;text-align:right}h1{font:800 22px 'League Spartan',Arial,sans-serif;margin:24px 0 4px}
-.sub{color:${GRI};margin:0 0 18px}table{width:100%;border-collapse:collapse}td{padding:9px 12px;border-bottom:1px solid ${LIN};vertical-align:top}
-td:first-child{color:${GRI};width:38%}td:last-child{font-weight:600}.partes{display:flex;gap:14px;margin:18px 0}.partes div{flex:1;background:${FON};border-radius:10px;padding:12px}
-.partes b{display:block;font-size:11px;color:${GRI};text-transform:uppercase;letter-spacing:.06em}.pie{margin-top:28px;padding-top:12px;border-top:1px solid ${LIN};color:${GRI};font-size:11px}
-.sello{display:inline-block;border:2px solid ${NEG};border-radius:8px;padding:4px 10px;font-weight:700;margin-top:14px}</style></head><body>
-<div class="hd">${marca(34)}<small>SaveDay · Lima, Perú<br>itzelysium.github.io/saveday<br>Emitido el ${esc(hoy)}</small></div>
-<h1>${esc(titulo)}</h1><p class="sub">N.º ${esc(numero)}</p>
-${partes ? `<div class="partes">${partes.map(([k, v]) => `<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div>` : ''}
-<table>${F.filter(x => x && x[1] != null && x[1] !== '').map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
-${N ? `<p class="sello">${esc(N)}</p>` : ''}
-<div class="pie">Documento informativo generado por SaveDay. No es un comprobante de pago electrónico (SUNAT). Los datos de contacto se comparten solo dentro de la app. Reclamos: Libro de Reclamaciones en la app.</div>
-</body></html>`;
-  }
-  window.Correo = { render, documento, soles };
 })();
 
 // API en MODO DEMO: misma interfaz que api-supabase.js; todo vive en el navegador.
@@ -2494,7 +2509,7 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
     async createNeed(n) { const u = need();
       const fotos = (n.photos || (n.photo ? [n.photo] : [])).slice(0, 3).map(url => { const k = uid(); fotoGuardar(k, url); return k; });
       const nd = { id: uid(), clientId: u.id, cat: n.cat, sub: n.sub, desc: n.desc, budget: n.budget, when: n.when, date: n.date || null, slot: n.slot || '', whenKey: n.whenKey || null, urgent: !!n.urgent, dist: n.dist, lat: n.lat || null, lng: n.lng || null,
-        fotoKeys: fotos, fotoKey: fotos[0] || null, audio: n.audio ? '(audio)' : null, ts: Date.now(), status: 'abierta', quotes: 0, chosenChat: null };
+        fotoKeys: fotos, fotoKey: fotos[0] || null, audioKey: n.audio ? (k => (fotoGuardar(k, n.audio), k))(uid()) : null, ts: Date.now(), status: 'abierta', quotes: 0, chosenChat: null };
       DB.needs.unshift(nd);
       DB.services.filter(s => s.cat === n.cat && s.providerId !== u.id && !esSeed(s.providerId)).forEach(s => notificar(s.providerId, { icon: 'quote', title: `Nueva solicitud: ${n.sub}`, text: `${n.dist} · ${n.when}. Envía tu cotización`, needId: nd.id }));
       save();
@@ -2517,7 +2532,7 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
       return nd.id; },
     async myNeeds() { const u = need();
       return DB.needs.filter(n => n.clientId === u.id).map(n => ({ ...n, quotes: DB.chats.filter(c => c.needId === n.id && c.msgs.some(m => m.kind === 'quote')).length,
-        foto: fotoLeer({ key: n.fotoKey }) })); },
+        foto: fotoLeer({ key: n.fotoKey }), audioUrl: n.audioKey ? fotoLeer({ key: n.audioKey }) : null })); },
     async needQuotes(needId) { const u = need();
       return DB.chats.filter(c => c.needId === needId && c.clientId === u.id).map(c => { const q = [...c.msgs].reverse().find(m => m.kind === 'quote'); if (!q) return null;
         return { chatId: c.id, msgId: q.id, serviceId: c.serviceId, amount: q.data.amount, detail: q.data.detail, status: q.data.status, when: cuando(q.ts) }; }).filter(Boolean)
@@ -2540,7 +2555,7 @@ ${N ? `<p class="sello">${esc(N)}</p>` : ''}
         const q = mio && [...mio.msgs].reverse().find(m => m.kind === 'quote');
         const g = GEO_DEMO[n.dist]; const km = base && g ? Math.round(Math.hypot((base[0]-g[0]) * 111, (base[1]-g[1]) * 108) * 10) / 10 : null;
         return { ...n, clientInfo: n.clientInfo || personaCliente(n.clientId), quotesCount: chats.filter(c => c.msgs.some(m => m.kind === 'quote')).length + (n.otherQuotes || 0), maxQuotes: 5,
-          fotos: [...(n.fotoSrc || []), ...(n.fotoKeys || (n.fotoKey ? [n.fotoKey] : [])).map(k => fotoLeer({ key: k }))].filter(Boolean), km, nueva: n.ts > visto && !mio,
+          fotos: [...(n.fotoSrc || []), ...(n.fotoKeys || (n.fotoKey ? [n.fotoKey] : [])).map(k => fotoLeer({ key: k }))].filter(Boolean), audioUrl: n.audioKey ? fotoLeer({ key: n.audioKey }) : null, km, nueva: n.ts > visto && !mio,
           when2: hace(n.ts), myQuote: q ? { amount: q.data.amount, detail: q.data.detail, status: n.chosenChat ? (n.chosenChat === mio.id ? 'elegida' : 'no elegida') : q.data.status === 'rechazada' ? 'no elegida' : 'pendiente', chatId: mio.id } : null,
           chatId: mio ? mio.id : null };
       }).sort((a, b) => (b.status === 'abierta') - (a.status === 'abierta') || b.ts - a.ts); },
@@ -3345,7 +3360,7 @@ function go(v){ S.view = v; renderNav(); render(); window.scrollTo(0, 0); }
 function requireLogin(next, msg){ if (S.user) return true; S.after = next; close(); go('cuenta'); toast(msg || 'Inicia sesión para continuar'); return false; }
 const VIEWS = {};
 let rotTimer;
-async function render(){ clearInterval(rotTimer); await VIEWS[S.view](); avisoCorreo(); }
+async function render(){ clearInterval(rotTimer); document.body.classList.toggle('en-portada', S.view === 'portada'); await VIEWS[S.view](); avisoCorreo(); }
 
 // ---------------- Inicio ----------------
 function card(s){
@@ -3440,9 +3455,9 @@ function drawInicio(){
   const cl = $('#clear'); if (cl) cl.onclick = () => { S.cat=S.sub=S.filter=null; S.q=S.dist=''; drawInicio(); };
   bindCards();
 }
-function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">${I('book')} Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button></footer>`; }
+function legal(){ return `<footer class="legal"><span>SaveDay · Lima, Perú</span><button class="link" data-act="reclamo">${I('book')} Libro de Reclamaciones</button><span>Datos protegidos según Ley N.º 29733</span><button class="link" data-act="seguridad">Seguridad</button><button class="link" data-act="portada">Conoce SaveDay</button></footer>`; }
 document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (!a) return;
-  if (a.dataset.act === 'reclamo') reclamo(); if (a.dataset.act === 'seguridad') go('seguridad'); });
+  if (a.dataset.act === 'reclamo') reclamo(); if (a.dataset.act === 'seguridad') go('seguridad'); if (a.dataset.act === 'portada') go('portada'); });
 
 // ---------------- Modal ----------------
 function openModal(html, cat){ $('#modal').innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" ${cat?`data-cat="${cat}"`:''}><button class="x" aria-label="Cerrar">${I('x')}</button>${html}</div></div>`;
@@ -4862,7 +4877,7 @@ async function drawPedi(){
           <div class="sm-tx"><b>${esc(sel.sub)}</b><small>${esc(sel.when)}${sel.slot && sel.slot!=='Cualquier hora' ? ' · ' + esc(sel.slot) : ''} · ${esc(sel.dist)}</small></div>
           <span class="pill ${est(sel)[0]}">${est(sel)[1]}</span></div>
         <details class="sm-det"><summary>Ver detalle de la solicitud</summary>
-          <div class="solbody">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="Foto de la solicitud">` : ''}<p>${esc(sel.desc||'')}</p></div>
+          <div class="solbody">${sel.foto ? `<img class="solimg" src="${esc(sel.foto)}" alt="Foto de la solicitud">` : ''}<p>${esc(sel.desc||'')}</p></div>${notaVoz(sel.audioUrl)}
           <p class="note">${I('pin')} ${esc(sel.dist)}${sel.addr ? ' · ' + esc(sel.addr) : ''} · Presupuesto: ${esc(sel.budget||'A convenir')}</p>
           ${sel.status === 'abierta' ? `<button class="btn sm line" id="cerrarsol">${I('x')} Cancelar solicitud</button>` : ''}</details>
       </div>
@@ -4921,7 +4936,7 @@ async function drawMePiden(){
           <header>${av(n.clientInfo)}<div style="flex:1;min-width:0"><b>${esc((n.clientInfo.name||'Cliente').split(' ')[0])} ${esc(((n.clientInfo.name||'').split(' ')[1]||'').slice(0,1))}${(n.clientInfo.name||'').includes(' ')?'.':''}</b> ${n.nueva?'<span class="pill ok">Nueva</span>':''} ${n.urgent?'<span class="pill bad">Urgente</span>':''}
             <br><span class="note">${esc(n.sub)} · hace ${esc(n.when2)}</span></div></header>
           <p>${esc(n.desc)}</p>
-          ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto de la solicitud"></button>`).join('')}</div>` : ''}
+          ${n.fotos && n.fotos.length ? `<div class="nfotos">${n.fotos.map(f=>`<button class="zoom" data-zoom="${esc(f)}"><img src="${esc(f)}" alt="Foto de la solicitud"></button>`).join('')}</div>` : ''}${notaVoz(n.audioUrl)}
           <div class="linfo"><span>${I('pin')} ${esc(n.dist)}${n.km!=null?(n.km < 1 ? ' · en tu zona' : ` · a ${n.km} km de ti`):''}</span><span>${I('cal')} ${esc(n.when)}${n.horaExacta ? ' · ' + esc(horaTxtMin(n.horaExacta)) : n.slot&&n.slot!=='Cualquier hora'?' · '+esc(n.slot):''}</span><span>${I('key')} Presupuesto: ${esc(n.budget||'A convenir')}</span></div>
           ${pu === true ? `<div class="qbadges"><span class="pill ok">${I('check')} Está dentro de tu horario</span></div>` : pu === false ? `<div class="qbadges"><span class="pill bad">Fuera de tu horario: confirma si puedes</span></div>` : ''}
           ${!q ? `<div class="cupo"><div class="cupobar"><i style="width:${Math.min(100, n.quotesCount / n.maxQuotes * 100)}%"></i></div><span>${n.quotesCount} de ${n.maxQuotes} cotizaciones · ${cupo ? `quedan ${cupo}` : 'completa'}</span></div>` : ''}
@@ -5400,7 +5415,7 @@ $('#home').onclick = () => { S.cat = S.sub = S.filter = null; S.q = S.dist = '';
 $('#wallet').onclick = () => go('planes');
 window.addEventListener('saveday:auth', () => refreshUser());
 (() => { const q = new URLSearchParams(location.search).get('paleta'); if (q && PALETAS.some(p => p[0] === q)) aplicarPaleta(q); else document.documentElement.dataset.palette = paletaActual(); })();
-(async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); render(); recordar(); setInterval(recordar, 60e3); })();
+(async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); if (tocaPortada()) S.view = 'portada'; render(); recordar(); setInterval(recordar, 60e3); })();
 async function recordar(){ if (!S.user || !API.runReminders || API.mode !== 'demo') return; try { const n = await API.runReminders(); if (n) renderNav(); } catch (e) {} }
 // Botón de tema en la barra superior
 (() => { const b = document.getElementById('themeBtn'); if (!b) return; aplicarTema(temaActual()); b.onclick = () => { const r = document.documentElement; const oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); aplicarTema(oscuro ? 'claro' : 'oscuro'); }; })();
@@ -6206,7 +6221,7 @@ function alertaUrgente(n, s){
   const pinta = () => { el.innerHTML = `<div class="ua-in"><div class="urg-top"><span class="urg-tag blanco">${I('bolt')} Pedido urgente</span><span style="flex:1"></span><span class="ua-sub">Ahora</span></div>
     <div class="ua-cab"><div class="ua-reloj"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36" class="f"/><circle cx="42" cy="42" r="36" class="r" id="uarc" stroke-dasharray="226" stroke-dashoffset="0" transform="rotate(-90 42 42)"/></svg><b id="uas">${seg} s</b></div>
       <div><h1 id="ualt">${esc(n.sub)}</h1><span class="ua-sub">${esc(n.dist)}${n.km != null ? (n.km < 1 ? " · a menos de 1 km" : ` · a ${n.km} km de ti`) : ''}</span></div></div>
-    <div class="ua-desc">“${esc(n.desc || '')}”<div class="ua-chips">${(n.fotos || []).length ? `<span>${n.fotos.length} foto${n.fotos.length > 1 ? 's' : ''}</span>` : ''}<span>${esc(nom)}${ci.rating ? ` · ★ ${ci.rating}` : ''}</span></div></div>
+    <div class="ua-desc">“${esc(n.desc || '')}”<div class="ua-chips">${(n.fotos || []).length ? `<span>${n.fotos.length} foto${n.fotos.length > 1 ? 's' : ''}</span>` : ''}<span>${esc(nom)}${ci.rating ? ` · ★ ${ci.rating}` : ''}</span></div>${notaVoz(n.audioUrl)}</div>
     <div class="ua-precio"><span class="note">Tu precio</span>
       <div class="ua-step"><button class="btn line" id="uamen" aria-label="Bajar precio">−</button><b>S/ ${monto}</b><button class="btn line" id="uamas" aria-label="Subir precio">+</button></div>
       <div class="ua-calc"><span>Tu tarifa S/ ${base} + urgencia ${Math.round((C.RECARGO || .2) * 100)} %</span><b>Recibes S/ ${Math.round(monto * (1 - com))}</b></div>
@@ -6284,6 +6299,94 @@ async function pintarDirecciones(){
   $$('[data-dborra]').forEach(b => b.onclick = run(async () => { const x = S.dirs.find(y => y.id === b.dataset.dborra); if (!(await confirmar(`Se borrará "${x.etiqueta}" de tus direcciones.`, 'Sí, borrar'))) return; await API.borrarDireccion(x.id); toast('Dirección borrada'); otra(); }));
 }
 // ==== /v31 ====
+// ==== v34: portada pública (lo primero que ve quien entra a la web sin cuenta) ====
+// Pedidos escritos como los diría la gente: [frase, categoría, subcategoría, foto, texto de la foto]
+const PT_PEDIDOS = [
+  ['Se rompió el caño', 'construccion', 'Gasfitería', 'fuga', 'Tubería con una fuga de agua'],
+  ['Se va la luz en la sala', 'construccion', 'Electricista', 'luz', 'Manos con guantes midiendo un tablero eléctrico'],
+  ['Nos mudamos el sábado', 'transporte', 'Ayudantes de mudanza', 'mudanza', 'Cajas de mudanza apiladas junto a plantas'],
+  ['La casa está patas arriba', 'hogar', 'Limpieza del hogar', 'limpieza', 'Mujer trapeando el piso de un cuarto'],
+  ['Vienen doce a almorzar', 'cocina', 'Cocina a domicilio', 'comida', 'Causa servida en un plato'],
+  ['El pantalón me queda largo', 'costura', 'Arreglos de ropa', 'costura', 'Tijeras, hilos y cinta métrica sobre una mesa']
+];
+// Cotizaciones de muestra para enseñar cómo se compara (van rotuladas como ejemplo)
+const PT_COTIZA = [
+  { n: 'Rosa', seed: 1207, g: 'f', age: 41, precio: 85, min: 40, nota: 4.9, det: 'Cambio de caño, incluye teflón y sellador' },
+  { n: 'Hugo', seed: 2215, g: 'm', age: 35, precio: 70, min: 90, nota: 4.6, det: 'Solo mano de obra, el caño lo pones tú' },
+  { n: 'Nilton', seed: 3321, g: 'm', age: 29, precio: 110, min: 25, nota: 4.8, det: 'Llevo el caño nuevo y lo dejo instalado' }
+];
+const PT_ORDEN = [['precio', 'Menor precio', (a, b) => a.precio - b.precio], ['min', 'Llega antes', (a, b) => a.min - b.min], ['nota', 'Mejor calificación', (a, b) => b.nota - a.nota]];
+function tocaPortada(){
+  const esApk = /SaveDayApp/i.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches;
+  return !S.user && !esApk && !/[?&](app|splash|code|error)=/.test(location.search) && !/access_token|error/.test(location.hash);
+}
+const ptTiempo = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+VIEWS.portada = async function(){
+  const com = C.COMISION || .07, pct = Math.round(com * 100);
+  const logo = $('#home').innerHTML;
+  $('#app').innerHTML = `<div class="pt">
+  <section class="pt-hero">
+    <div class="pt-nav"><span class="pt-logo">${logo}</span>${API.mode === 'demo' ? '<span class="pt-demo">Versión demo</span>' : ''}<button class="pt-link" data-pt="trabajar">Quiero trabajar</button><button class="pt-link" data-pt="entrar">Ingresar</button></div>
+    <div class="pt-h">
+      <h1>¿Qué tienes<br>que resolver<br>hoy?</h1>
+      <p>Cuéntalo una vez y recibe hasta cinco cotizaciones de gente verificada.</p>
+      <div class="pt-acc"><button class="pt-btn" data-pt="pedir">Pedir cotizaciones</button><button class="pt-btn linea" data-pt="ver">Ver quién hay cerca</button></div>
+    </div>
+    <img class="pt-foto" src="img/p-fuga.jpg" width="1200" height="1500" alt="Tubería de bronce con una fuga de agua" fetchpriority="high">
+  </section>
+
+  <section class="pt-pedidos" aria-labelledby="pt1"><div class="pt-in">
+    <div class="pt-lista"><h2 id="pt1">Pídelo como se lo dirías a un vecino</h2>
+      <ul>${PT_PEDIDOS.map(([f, , sub, img], i) => `<li><button data-ped="${i}"${i === 2 ? ' class="on"' : ''}><img src="img/p-${img}.jpg" width="960" height="1100" alt="" loading="lazy"><span><b>${f}</b><small>${esc(sub)}</small></span></button></li>`).join('')}</ul>
+      <button class="pt-link" data-pt="ver">Ver las ${CATS.length} categorías</button></div>
+    <div class="pt-marco" aria-hidden="true">${PT_PEDIDOS.map(([, , , img], i) => `<img src="img/p-${img}.jpg" width="960" height="1100" alt="" loading="lazy"${i === 2 ? ' class="on"' : ''}>`).join('')}</div>
+  </div></section>
+
+  <section class="pt-compara" aria-labelledby="pt2"><div class="pt-in">
+    <div class="pt-cab"><h2 id="pt2">Compara antes de decir que sí</h2><p>Precio, hora de llegada y calificación, lado a lado. Si algo no te cuadra, propones otro monto.</p></div>
+    <div class="pt-barra"><span>Ejemplo: cambiar un caño en Surquillo</span><div role="group" aria-label="Ordenar el ejemplo">${PT_ORDEN.map(([k, t], i) => `<button data-ord="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div></div>
+    <ol class="pt-cot" id="ptcot"></ol>
+  </div></section>
+
+  <section class="pt-quien" aria-labelledby="pt3"><div class="pt-in">
+    <h2 id="pt3">Antes de que toque tu puerta, revisamos quién es</h2>
+    <dl><div><dt>Su DNI</dt><dd>Una sola cuenta por persona. El número se guarda cifrado.</dd></div>
+      <div><dt>Su rostro</dt><dd>Una selfie en vivo que se compara con la foto del documento.</dd></div>
+      <div><dt>Sus antecedentes</dt><dd>El Certificado Único Laboral que emite el Ministerio de Trabajo.</dd></div>
+      <div><dt>Tu número, en privado</dt><dd>Todo se coordina por el chat de SaveDay. Nadie ve tu teléfono.</dd></div></dl>
+  </div></section>
+
+  <section class="pt-gana" aria-labelledby="pt4"><div class="pt-in">
+    <div><h2 id="pt4">¿Tú eres quien lo resuelve?</h2><p>Publicar es gratis. Pagas ${pct} % solo cuando terminas el trabajo.</p>
+      <button class="pt-btn" data-pt="trabajar">Ofrecer mis servicios</button></div>
+    <div class="pt-calc"><label for="ptmonto">Si cobras por el trabajo</label><output id="ptcobra" for="ptmonto"></output>
+      <input type="range" id="ptmonto" min="30" max="600" step="10" value="120">
+      <p><span>Comisión de SaveDay</span><b id="ptcom"></b></p><p class="tot"><span>Te quedan</span><b id="ptneto"></b></p></div>
+  </div></section>
+
+  <section class="pt-dudas" aria-labelledby="pt5"><div class="pt-in"><h2 id="pt5">Lo que suelen preguntar</h2><div>
+    <details><summary>¿Cuánto cuesta pedir un servicio?</summary><p>Usar SaveDay no te cuesta nada. Solo pagas el trabajo, al precio que acordaste.</p></details>
+    <details><summary>¿Y si no viene?</summary><p>Lo reportas desde la cita, hasta 72 horas después. El equipo revisa el caso, y quien falta pierde su comisión y baja en las búsquedas.</p></details>
+    <details><summary>¿Todos están verificados?</summary><p>Quien pasó la revisión lleva el sello junto a su nombre. Si todavía está en revisión, su perfil lo dice.</p></details>
+    <details><summary>¿En qué ciudades funciona?</summary><p>En Lima, el Callao y ciudades de las demás regiones. Si no hay nadie en tu distrito, te mostramos a los más cercanos.</p></details>
+  </div></div></section>
+
+  <footer class="pt-pie"><div class="pt-in"><div class="pt-cierre"><span class="pt-gran">${logo}</span><button class="pt-btn" data-pt="pedir">Pedir cotizaciones</button></div>
+    <div class="pt-legal"><span>Lima, Perú</span>${API.mode === 'demo' ? '<span>Versión demo con personas de ejemplo</span>' : ''}<button class="pt-link" data-legal="terminos">Términos</button><button class="pt-link" data-legal="privacidad">Datos personales</button><button class="pt-link" data-act="reclamo">Libro de Reclamaciones</button><a class="pt-link" href="https://unsplash.com/license" target="_blank" rel="noopener">Fotos: Unsplash</a></div></div></footer>
+  </div>`;
+  const irA = { pedir: () => publicarNecesidad(), ver: () => go('inicio'), entrar: () => go('cuenta'), trabajar: () => { go('cuenta'); setTimeout(() => unete(), 0); } };
+  $$('[data-pt]').forEach(b => b.onclick = () => irA[b.dataset.pt]());
+  const marco = [...$$('.pt-marco img')], filas = [...$$('[data-ped]')];
+  const foto = i => { marco.forEach((m, k) => m.classList.toggle('on', k === i)); filas.forEach((f, k) => f.classList.toggle('on', k === i)); };
+  filas.forEach((b, i) => { b.onmouseenter = b.onfocus = () => foto(i); b.onclick = () => { const [, cat, sub] = PT_PEDIDOS[i]; publicarNecesidad({ cat, sub }); }; });
+  const pinta = k => { const o = PT_ORDEN.find(x => x[0] === k); $$('[data-ord]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ord === k));
+    $('#ptcot').innerHTML = [...PT_COTIZA].sort(o[2]).map(q => `<li>${av(q)}<span class="pt-n"><b>${q.n}</b><small>${q.det}</small></span><span class="pt-d${k === 'nota' ? ' on' : ''}"><b>${q.nota.toFixed(1)}</b><small>de 5</small></span><span class="pt-d${k === 'min' ? ' on' : ''}"><b>${ptTiempo(q.min)}</b><small>en llegar</small></span><span class="pt-d${k === 'precio' ? ' on' : ''}"><b>S/ ${q.precio}</b><small>todo el trabajo</small></span></li>`).join(''); };
+  $$('[data-ord]').forEach(b => b.onclick = () => pinta(b.dataset.ord)); pinta('precio');
+  const r = $('#ptmonto'); const calc = () => { const m = +r.value, c = Math.round(m * com * 100) / 100; $('#ptcobra').textContent = soles(m); $('#ptcom').textContent = '− ' + soles(c); $('#ptneto').textContent = soles(m - c); }; r.oninput = calc; calc();
+};
+// Reproductor de la nota de voz de una solicitud
+const notaVoz = u => u ? `<div class="nvoz">${I('mic')}<audio controls preload="none" src="${esc(u)}" aria-label="Nota de voz del cliente"></audio></div>` : '';
+// ==== /v34 ====
 })();
 
 </script>

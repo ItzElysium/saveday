@@ -37,8 +37,10 @@
   async function upload(bucket, uid, name, dataUrl) {
     if (!dataUrl) return null;
     const blob = await (await fetch(dataUrl)).blob();
-    const path = `${uid}/${Date.now()}-${name}`;
-    ok(await sb.storage.from(bucket).upload(path, blob));
+    const tipo = (blob.type || '').split(';')[0];   // "audio/webm;codecs=opus" → "audio/webm": así lo compara el bucket
+    const ext = /\./.test(name) ? '' : '.' + ({ 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'image/jpeg': 'jpg' }[tipo] || tipo.split('/')[1] || 'bin');
+    const path = `${uid}/${Date.now()}-${name}${ext}`;
+    ok(await sb.storage.from(bucket).upload(path, blob, { contentType: tipo || undefined }));
     return path;
   }
 
@@ -366,9 +368,9 @@
     async myNeeds() {
       const u = await need();
       const rows = ok(await sb.from('needs').select('*, solicitud_ubicacion(lat, lng, address), conversations(id, messages(kind))').eq('client_id', u.id).order('created_at', { ascending: false }));
-      const fotos = rows.map(n => n.photo_path).filter(Boolean);
+      const fotos = rows.flatMap(n => [n.photo_path, n.audio_path]).filter(Boolean);
       const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('solicitudes').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
-      return rows.map(n => ({ ...verNeed(n, {}), slot: n.slot, date: n.need_date, hora: n.hora, addr: (n.solicitud_ubicacion || {}).address || null, budgetAmt: n.budget_amount, whenKey: n.when_key, chosenChat: n.chosen_conversation, foto: firm[n.photo_path] || null,
+      return rows.map(n => ({ ...verNeed(n, {}), slot: n.slot, date: n.need_date, hora: n.hora, addr: (n.solicitud_ubicacion || {}).address || null, budgetAmt: n.budget_amount, whenKey: n.when_key, chosenChat: n.chosen_conversation, foto: firm[n.photo_path] || null, audioUrl: firm[n.audio_path] || null,
         quotes: (n.conversations || []).filter(c => (c.messages || []).some(m => m.kind === 'quote')).length }));
     },
     async needQuotes(needId) {
@@ -383,11 +385,11 @@
     async providerNeeds() {
       await need();
       const rows = ok(await sb.rpc('solicitudes_para_mi')) || [];
-      const fotos = rows.flatMap(r => r.photos || []);
+      const fotos = rows.flatMap(r => [...(r.photos || []), r.audio]).filter(Boolean);
       const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('solicitudes').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
       return rows.map(r => ({ id: r.id, cat: r.cat, sub: r.sub, desc: r.desc, budget: r.budget, when: r.when, slot: r.slot, urgent: r.urgent, dist: r.dist, status: r.status,
         ts: new Date(r.created_at).getTime(), when2: (m => m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`)(Math.max(1, Math.round((Date.now() - new Date(r.created_at)) / 6e4))), nueva: r.nueva && !r.chat, km: r.km != null ? +r.km : null, hora: r.hora, date: r.date, budgetAmt: r.budget_amount, addr: r.address || undefined, lat: r.lat ?? undefined, lng: r.lng ?? undefined, maxQuotes: r.max || 5, quotesCount: r.quotes || 0,
-        clientInfo: { name: r.client.name, seed: r.client.seed, g: r.client.g, age: age(r.client.birth_year) }, fotos: (r.photos || []).map(p => firm[p]).filter(Boolean), chatId: r.chat,
+        clientInfo: { name: r.client.name, seed: r.client.seed, g: r.client.g, age: age(r.client.birth_year) }, fotos: (r.photos || []).map(p => firm[p]).filter(Boolean), audioUrl: firm[r.audio] || null, chatId: r.chat,
         myQuote: r.my_quote ? { amount: +r.my_quote.amount, detail: r.my_quote.detail, chatId: r.chat, counter: r.my_counter ? { amount: +r.my_counter.amount, status: r.my_counter.status } : null,
           status: r.chosen ? (r.chosen === r.chat ? 'elegida' : 'no elegida') : r.my_quote.status === 'rechazada' ? 'no elegida' : 'pendiente' } : null }));
     },

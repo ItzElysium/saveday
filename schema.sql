@@ -3013,3 +3013,57 @@ create or replace function public.usar_direccion(p_id uuid) returns void languag
   update direcciones set usos = usos + 1, usada_at = now() where id = p_id and user_id = auth.uid();
 $$;
 grant execute on function public.usar_direccion(uuid) to authenticated;
+
+-- =====================================================================
+-- v34 · Archivos: las fotos, audios y documentos viven en Storage; las tablas solo guardan la ruta (texto).
+-- 1) La nota de voz de la solicitud llega a quien cotiza. 2) Quien ya cotizó sigue viendo los archivos cuando se cierra.
+-- 3) Cada bucket limita el tamaño y el tipo de archivo.
+-- =====================================================================
+create or replace function public.solicitudes_para_mi() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(r order by (r->>'abierta')::boolean desc, (r->>'puede')::boolean desc, r->>'created_at' desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', n.id, 'cat', n.category, 'sub', n.subcategory, 'desc', n.description, 'budget', n.budget, 'budget_amount', n.budget_amount, 'when', n.when_txt, 'slot', n.slot,
+      'hora', n.hora, 'date', n.need_date, 'puede', puede_a_la_hora(auth.uid(), n.hora, n.need_date),
+      'km', (select round(min(km(a.lat, a.lng, coalesce(n.lat, b.lat), coalesce(n.lng, b.lng)))::numeric, 1) from services s join distritos a on a.nombre = s.district left join distritos b on b.nombre = n.district where s.provider_id = auth.uid()),
+      'urgent', n.urgent, 'dist', n.district, 'status', n.status, 'created_at', n.created_at, 'abierta', n.status = 'abierta',
+      'photos', (select coalesce(array_agg(f.ruta order by f.orden), '{}') from solicitud_fotos f where f.need_id = n.id and not f.oculta), 'audio', n.audio_path, 'max', n.max_quotes,
+      'client', jsonb_build_object('name', split_part(p.full_name, ' ', 1) || case when split_part(p.full_name, ' ', 2) <> '' then ' ' || left(split_part(p.full_name, ' ', 2), 1) || '.' else '' end, 'seed', p.avatar_seed, 'g', p.gender, 'birth_year', p.birth_year),
+      'quotes', (select count(*) from cotizaciones q where q.need_id = n.id and q.estado <> 'reemplazada'),
+      'nueva', n.created_at > (select needs_seen_at from profiles where id = auth.uid()),
+      'chat', mc.id, 'chosen', n.chosen_conversation,
+      'my_quote', (select m.data from messages m where m.conversation_id = mc.id and m.kind = 'quote' order by m.created_at desc limit 1),
+      'my_counter', (select m.data from messages m where m.conversation_id = mc.id and m.kind = 'counter' and m.created_at > (select max(created_at) from messages x where x.conversation_id = mc.id and x.kind = 'quote') order by m.created_at desc limit 1)) r
+    from needs n join profiles p on p.id = n.client_id
+    left join conversations mc on mc.need_id = n.id and mc.provider_id = auth.uid()
+    where n.client_id <> auth.uid()
+      and exists (select 1 from services s where s.provider_id = auth.uid() and s.category = n.category)
+      and not bloqueados_entre(n.client_id, auth.uid())
+      and (mc.id is not null or (n.status = 'abierta' and atiende_en(auth.uid(), n.district)))
+    limit 100) t;
+$$;
+
+create or replace function public.puede_ver_archivo_solicitud(p_ruta text) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from needs n
+    where (n.photo_path = p_ruta or n.audio_path = p_ruta or p_ruta = any(n.photo_paths))
+      and not bloqueados_entre(n.client_id, auth.uid())
+      and not exists (select 1 from solicitud_fotos f where f.need_id = n.id and f.ruta = p_ruta and f.oculta)
+      and ((n.status = 'abierta' and exists (select 1 from services s where s.provider_id = auth.uid() and s.category = n.category))
+        or exists (select 1 from conversations c where c.need_id = n.id and c.provider_id = auth.uid())));
+$$;
+revoke all on function public.puede_ver_archivo_solicitud(text) from public;
+grant execute on function public.puede_ver_archivo_solicitud(text) to authenticated;
+drop policy if exists "solicitudes: ver fotos si cotizo" on storage.objects;
+drop policy if exists "solicitudes: ver archivos si cotizo" on storage.objects;
+create policy "solicitudes: ver archivos si cotizo" on storage.objects for select to authenticated
+  using (bucket_id = 'solicitudes' and public.puede_ver_archivo_solicitud(name));
+
+update storage.buckets b set file_size_limit = v.lim, allowed_mime_types = v.tipos from (values
+  ('solicitudes',    8388608::bigint, array['image/jpeg','image/png','image/webp','image/heic','image/heif','audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/aac','audio/wav','audio/x-m4a','audio/3gpp','audio/amr']),
+  ('trabajos',       5242880, array['image/jpeg','image/png','image/webp']),
+  ('portadas',       5242880, array['image/jpeg','image/png','image/webp']),
+  ('reclamos',       8388608, array['image/jpeg','image/png','image/webp','image/heic','image/heif']),
+  ('verificaciones', 10485760, array['image/jpeg','image/png','image/webp','image/heic','image/heif','application/pdf']),
+  ('empresas',       10485760, array['image/jpeg','image/png','image/webp','application/pdf']),
+  ('presentacion',   52428800, array['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime']),
+  ('videos',         52428800, array['video/mp4','video/webm','video/quicktime'])
+) as v(id, lim, tipos) where b.id = v.id;
