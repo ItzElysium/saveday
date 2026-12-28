@@ -13,7 +13,7 @@ window.SAVEDAY_CONFIG = {
   // Orígenes autorizados: https://itzelysium.github.io  (y el dominio de SaveDay cuando lo tengan).
   // Con Supabase, activa también Google en Authentication › Providers con el mismo ID de cliente.
   TURNSTILE_SITE_KEY: '',   // Cloudflare Turnstile (gratis): frena registros automáticos. Vacío = sin captcha
-  GOOGLE_ACTIVO: false,     // pasa a true cuando Google esté activo en Supabase › Authentication › Providers
+  GOOGLE_ACTIVO: true,      // Google también debe estar activo en Supabase › Authentication › Providers
   GOOGLE_CLIENT_ID: '833925362362-uhapup6a7memu82spaur44tukr4gqb5m.apps.googleusercontent.com',
 
   // Planes para clientes: cantidad de contactos que pueden ver (deben coincidir con la tabla "plans")

@@ -3660,3 +3660,39 @@ create trigger t_avisos_pago after insert or update of status on public.plan_pur
 drop trigger if exists t_avisos_identidad on public.verifications;
 create trigger t_avisos_identidad after insert on public.verifications for each row execute function public.avisos_v52();
 -- ==== /v52 ====
+
+-- ==== v53: quien entra con Google confirma DNI, edad y términos antes de usar SaveDay (28 dic 2026) ====
+create or replace function public.completar_registro(p_dni text, p_nacimiento date, p_rol text, p_acepta boolean) returns void language plpgsql security definer set search_path = public, private as $$
+declare h text;
+begin
+  if auth.uid() is null then raise exception 'Inicia sesión'; end if;
+  if not coalesce(p_acepta, false) then raise exception 'Lee y acepta los términos para continuar'; end if;
+  if p_nacimiento is null or p_nacimiento < date '1920-01-01' then raise exception 'Escribe tu fecha de nacimiento'; end if;
+  if p_nacimiento > (current_date - interval '18 years')::date then raise exception 'Debes tener 18 años o más para usar SaveDay'; end if;
+  if exists (select 1 from profiles where id = auth.uid() and fecha_nacimiento is not null) and exists (select 1 from identidades where user_id = auth.uid()) then raise exception 'Tu registro ya está completo'; end if;
+  select dni_hash into h from identidades where user_id = auth.uid();
+  if h is null then perform private.guardar_identidad(auth.uid(), p_dni, '2026-12');
+  elsif h <> private.hash_dni(p_dni) then raise exception 'Ese DNI no es el que registraste antes'; end if;
+  perform set_config('saveday.sys', '1', true);
+  update profiles set fecha_nacimiento = p_nacimiento, role = case when role = 'cliente' and p_rol = 'proveedor' then 'proveedor'::user_role else role end where id = auth.uid();
+  perform set_config('saveday.sys', '', true);
+end $$;
+revoke execute on function public.completar_registro(text, date, text, boolean) from public, anon;
+grant execute on function public.completar_registro(text, date, text, boolean) to authenticated;
+
+create or replace function public.estoy_activo() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select not suspended and fecha_nacimiento <= (current_date - interval '18 years')::date from profiles where id = auth.uid()), false)
+     and exists (select 1 from identidades where user_id = auth.uid());
+$$;
+
+create or replace function public.guard_profile() returns trigger language plpgsql as $$
+begin
+  if current_setting('saveday.sys', true) = '1' or auth.uid() is null or auth.role() = 'service_role' or public.is_admin() then return new; end if;
+  if new.role = 'admin' and old.role <> 'admin' then new.role := old.role; end if;
+  new.is_verified := old.is_verified; new.oro_aprobado := old.oro_aprobado; new.formacion_verificada := old.formacion_verificada;
+  new.dni_ult := old.dni_ult; new.suspended := old.suspended; new.motivo_suspension := old.motivo_suspension;
+  new.tipo_cuenta := old.tipo_cuenta; new.advertencias := old.advertencias; new.eliminada_at := old.eliminada_at;
+  new.penalizado_hasta := old.penalizado_hasta; new.sin_agendar_hasta := old.sin_agendar_hasta; new.fecha_nacimiento := old.fecha_nacimiento;
+  return new;
+end $$;
+-- ==== /v53 ====

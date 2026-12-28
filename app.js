@@ -163,7 +163,7 @@ function go(v){ S.view = v; renderNav(); render(); window.scrollTo(0, 0); }
 function requireLogin(next, msg){ if (S.user) return true; S.after = next; close(); go('cuenta'); toast(msg || 'Inicia sesión para continuar'); return false; }
 const VIEWS = {};
 let rotTimer;
-async function render(){ clearInterval(rotTimer); document.body.classList.toggle('en-portada', S.view === 'portada'); await VIEWS[S.view](); }
+async function render(){ clearInterval(rotTimer); if (S.user && S.user.completo === false) { document.body.classList.remove('en-portada'); return completarDatos(); } document.body.classList.toggle('en-portada', S.view === 'portada'); await VIEWS[S.view](); }
 
 // ---------------- Inicio ----------------
 
@@ -560,7 +560,27 @@ function nuevaClave(){
     <div class="field"><label for="nc2">Repítela</label><input id="nc2" type="password" autocomplete="new-password"></div><button class="btn big aji" id="ncok">Guardar</button></div>`);
   $('#ncok').onclick = run(async () => { const a = $('#nc1').value; if (a !== $('#nc2').value) return toast('No coinciden'); await API.updatePassword(a); close(); toast('Contraseña actualizada'); await refreshUser(); render(); });
 }
-async function loggedIn(){ await refreshUser(); toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
+// Quien entra con Google no pasó por el formulario: antes de usar SaveDay confirma su DNI, su edad y los términos
+function completarDatos(){
+  let role = S.uneteRol || 'cliente';
+  $('#app').innerHTML = `<div class="auth"><h1 style="font-size:32px;margin-bottom:6px">Falta poco, ${esc(S.user.name.split(' ')[0] || '')}</h1><p class="lead">Dos datos y tu cuenta queda lista.</p>
+    <form class="panel" id="cf" novalidate>
+      <div class="field"><label for="cdni">DNI</label><input id="cdni" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 dígitos"><span class="note">Una cuenta por persona. Lo guardamos cifrado y nunca se muestra completo.</span></div>
+      <div class="field"><label for="cnac">Fecha de nacimiento</label><input id="cnac" type="date" min="1920-01-01" autocomplete="bday"><span class="note">Debes tener 18 años o más.</span></div>
+      <div class="field"><span class="lbl">Quiero</span><div class="seg"><button type="button" data-cr="cliente" aria-pressed="${role === 'cliente'}">Contratar</button><button type="button" data-cr="proveedor" aria-pressed="${role === 'proveedor'}">Ofrecer servicios</button></div></div>
+      <label class="check acep" id="cacb"><input type="checkbox" id="cac"> <span>He leído y acepto los <button type="button" class="link" data-legal="terminos">términos y condiciones de uso</button> y la <button type="button" class="link" data-legal="privacidad">política de datos personales</button> (Ley 29733).</span></label>
+      <button class="btn big" type="submit">Continuar</button>
+      <button type="button" class="link" id="csal">Salir</button></form></div>`;
+  $('#cdni').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
+  $$('[data-cr]').forEach(b => b.onclick = () => { role = b.dataset.cr; $$('[data-cr]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('#csal').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); });
+  $('#cf').onsubmit = run(async e => { e.preventDefault(); const dni = $('#cdni').value.trim(), nac = $('#cnac').value;
+    if (!/^\d{8}$/.test(dni)) return toast('El DNI debe tener 8 dígitos');
+    if (edadDe(nac) < 0) return toast('Escribe tu fecha de nacimiento'); if (edadDe(nac) < 18) return toast('Debes tener 18 años o más para usar SaveDay');
+    if (!$('#cac').checked) { $('#cacb').classList.add('falta'); return toast('Lee y acepta los términos para continuar'); }
+    await API.completeSignup({ dni, nacimiento: nac, role, acepta: true }); await loggedIn(); });
+}
+async function loggedIn(){ await refreshUser(); if (S.user.completo === false) { S.view = 'cuenta'; renderNav(); return render(); } toast('Hola, ' + S.user.name.split(' ')[0]); const n = S.after; S.after = null;
   if (n) { S.view = 'inicio'; renderNav(); await VIEWS.inicio(); n(); } else go(S.user.role === 'cliente' ? 'inicio' : 'cuenta'); }
 const PALETAS = [['saveday','B · Cálida','#131416','#FFD952'], ['azul','Azul','#1C21A8','#4160E3'],['contraste','A · Contraste','#000000','#FFF351'],['educativa','C · Educativa','#2B3647','#FDC010'],['social','D · Social','#151400','#FAE305'],['rojonegro','E · Rojo y negro','#0E0E10','#E10600'],['rojoblanco','F · Rojo y blanco','#FFFFFF','#D90429'],['marron','G · Blanco y marrón','#FFFFFF','#7A4A2A'],['cafe','H · Café y crema','#2A1D15','#C89B6D'],['marino','I · Azul marino y blanco','#FFFFFF','#14306B'],['dorado','J · Negro y dorado','#0D0D0D','#C9A227'],['verde','K · Verde y crema','#F6F1E6','#1F6B4A'],['terracota','L · Terracota y arena','#FBF6EF','#C2552D']];
 function paletaActual(){ let v; try { v = localStorage.getItem('saveday.paleta'); } catch (e) {} return PALETAS.some(p => p[0] === v) ? v : (C.PALETA || 'saveday'); }

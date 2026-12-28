@@ -30,7 +30,7 @@
     const p = ok(await sb.rpc('mi_perfil').single());
     sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', user.id).then(() => {});
     return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed, dist: p.district || null,
-      emailOk: !!user.email_confirmed_at, tipo: p.tipo_cuenta || 'persona', dni: p.dni_ult ? '•••••' + p.dni_ult : null, suspended: !!p.suspended, google: (user.app_metadata || {}).provider === 'google', photo: (user.user_metadata || {}).avatar_url || null });
+      emailOk: !!user.email_confirmed_at, tipo: p.tipo_cuenta || 'persona', dni: p.dni_ult ? '•••••' + p.dni_ult : null, completo: !!(p.dni_ult && p.fecha_nacimiento), suspended: !!p.suspended, google: (user.app_metadata || {}).provider === 'google', photo: (user.user_metadata || {}).avatar_url || null });
   }
   sb.auth.onAuthStateChange(ev => { cached = null; window.dispatchEvent(new Event('saveday:auth')); if (ev === 'PASSWORD_RECOVERY') window.dispatchEvent(new Event('saveday:recovery'));
     if (ev === 'SIGNED_IN') sb.rpc('registrar_dispositivo', { p_device: dispositivo() }).then(() => {}, () => {}); });
@@ -68,6 +68,7 @@
     async resetPassword(email, code, nueva) { ok(await sb.auth.verifyOtp({ email: String(email).trim(), token: String(code).trim(), type: 'recovery' })); ok(await sb.auth.updateUser({ password: nueva })); cached = null; return true; },
     async updatePassword(nueva) { ok(await sb.auth.updateUser({ password: nueva })); },
     async changePassword(actual, nueva) { const u = await me(); if (actual) ok(await sb.auth.signInWithPassword({ email: u.email, password: actual })); ok(await sb.auth.updateUser({ password: nueva })); },
+    async completeSignup({ dni, nacimiento, role, acepta }) { ok(await sb.rpc('completar_registro', { p_dni: dni, p_nacimiento: nacimiento, p_rol: role, p_acepta: !!acepta })); cached = null; return me(); },
     async registerDni(dni) { ok(await sb.rpc('registrar_dni', { p_dni: String(dni).trim() })); cached = null; return me(); },
     async signInGoogle() { ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } })) },
     async signOut() { try { const t = window.SaveDayNativo && SaveDayNativo.token(); if (t) await sb.rpc('quitar_push', { p_token: t }); } catch (e) {} await sb.auth.signOut(); cached = null },
