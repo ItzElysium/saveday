@@ -1577,6 +1577,9 @@ async function drawPedi(){
     const needs = await API.myNeeds(); const sel = needs.find(n => n.id === S.solAbierta) || needs.find(n => n.status === 'abierta') || needs[0];
     const svc0 = id => S.services.find(x => x.id === id) || {};
     const qs = (sel ? await API.needQuotes(sel.id) : []).map(q => { const s = svc0(q.serviceId); return { ...q, puede: sel.hora == null ? null : puedeA(s, sel.hora, sel.date), online: !!s.online }; });
+    // Alguien que publicó después de abrir la app: se vuelve a cargar la lista para tener su nombre
+    if (qs.some(q => !svc0(q.serviceId).id) && Date.now() - (S.svcTs || 0) > 15e3) { S.svcTs = Date.now(); S.services = await API.listServices(); }
+    const cita = sel && sel.chosenChat ? (await API.myBookings().catch(() => [])).find(b => b.chatId === sel.chosenChat && !['cancelada', 'rechazada'].includes(b.status)) : null;
     if (sel && sel.status !== 'abierta' && sel.chosenChat) qs.splice(0, qs.length, ...qs.filter(q => q.chatId === sel.chosenChat));
     const orden = S.qOrden || 'rec'; const kmA = q => { const a = sel.lat != null ? [sel.lat, sel.lng] : GEO[sel.dist], b = geoOf(svc0(q.serviceId)); return a && b ? kmEntre(a, b) : 9999; };
     qs.sort((a, b) => orden === 'precio' ? a.amount - b.amount : orden === 'nota' ? ((svc0(b.serviceId).rating || 0) - (svc0(a.serviceId).rating || 0)) || (a.amount - b.amount) : orden === 'cerca' ? kmA(a) - kmA(b) : ((b.puede === true) - (a.puede === true)) || (b.online - a.online) || (a.amount - b.amount));
@@ -1600,7 +1603,7 @@ async function drawPedi(){
           ${on ? `<div class="q-det"><p>${esc(q.detail||'')}</p>
             ${q.puede === true ? `<p class="note">Puede a las ${esc(horaTxt(sel.hora))}.</p>` : q.puede === false ? `<p class="note">Su horario no incluye las ${esc(horaTxt(sel.hora))}. Confírmalo antes de elegir.</p>` : ''}
             ${q.counter && q.counter.status === 'pendiente' ? `<p class="note">Propusiste <b>${soles(q.counter.amount)}</b>. Esperando su respuesta.</p>` : q.counter && q.counter.status === 'rechazada' ? `<p class="note">No aceptó ${soles(q.counter.amount)}. Puedes proponer otro precio.</p>` : ''}
-            ${sel.status === 'abierta' ? `<button class="btn aji" data-elegir="${q.chatId}" data-eta="${q.eta || ''}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir a ${esc(primerNombre(s))}</button>` : elegida ? `<button class="btn aji" data-reserva="${q.chatId}" data-eta="${q.eta || ''}" data-amt="${q.amount}" data-svc="${s.id||''}">Reservar</button>` : ''}
+            ${sel.status === 'abierta' ? `<button class="btn aji" data-elegir="${q.chatId}" data-eta="${q.eta || ''}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir a ${esc(primerNombre(s))}</button>` : elegida && cita ? `<button class="btn aji" data-vercita>Ver mi cita</button>` : elegida ? `<button class="btn aji" data-reserva="${q.chatId}" data-eta="${q.eta || ''}" data-amt="${q.amount}" data-svc="${s.id||''}">Reservar</button>` : ''}
             <div class="dos"><button class="btn line" data-qchat="${q.chatId}">Preguntar</button>${sel.status === 'abierta' && !(q.counter && q.counter.status === 'pendiente') ? `<button class="btn line" data-negociar="${q.chatId}" data-amt="${q.amount}">Proponer monto</button>` : ''}</div>
             <button class="link" data-open="${s.id||''}">Ver el perfil de ${esc(primerNombre(s))}</button></div>` : ''}</article>`; }).join('')}</div>`
         : sel.status === 'abierta' ? `<div class="empty esperando"><b>Avisamos a personas verificadas de ${esc(sel.sub.toLowerCase())} cerca de ${esc(sel.dist)}.</b><br>Te avisaremos con la campana cuando llegue la primera.</div>` : '<div class="empty">Este pedido no recibió cotizaciones.</div>'}
@@ -1626,6 +1629,7 @@ async function drawPedi(){
       if (!await confirmar(`¿Elegir a ${(s.name||'esta persona').split(' ')[0]} por ${soles(+b.dataset.amt)}? Avisaremos a los demás que ya elegiste.`, 'Elegir')) return;
       await API.chooseQuote(sel.id, b.dataset.elegir, b.dataset.msg); toast('¡Elegido! Ahora elige la fecha.', 'exito');
       if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.elegir, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist, urgente: esUrgente(sel), desc: sel.desc, eta: b.dataset.eta ? +b.dataset.eta : null }); else pintar(); }));
+    $$('[data-vercita]').forEach(b => b.onclick = () => { S.cotSeg = 'citas'; clearInterval(solPoll); render(); });
     $$('[data-reserva]').forEach(b => b.onclick = () => { const s = svc(b.dataset.svc); if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.reserva, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist, urgente: esUrgente(sel), desc: sel.desc, eta: b.dataset.eta ? +b.dataset.eta : null }); });
     { const c = $('#cerrarsol'); if (c) c.onclick = run(async () => { if (!await confirmar('¿Cerrar esta solicitud? Ya no recibirás cotizaciones.', 'Cerrar solicitud')) return; await API.closeNeed(sel.id); pintar(); }); }
     bindCards();
@@ -2851,7 +2855,7 @@ async function revisarUrgencias(){
   if (!mis.length) return;
   let L; try { L = await API.providerNeeds(); } catch (e) { return; }
   const vistos = urgVistos();
-  const n = L.find(n => esUrgAhora(n) && n.status === 'abierta' && !n.myQuote && !vistos.includes(n.id) && Date.now() - n.ts < (C.VIGENCIA_MIN || 20) * 60e3 && (n.km == null || n.km <= (n.radio || C.RADIO_MAX_KM || 15)) && mis.some(s => s.cat === n.cat));
+  const n = L.find(n => esUrgAhora(n) && n.status === 'abierta' && !n.myQuote && !vistos.includes(n.id) && Date.now() - n.ts < (C.VIGENCIA_MIN || 20) * 60e3 && (n.km == null || n.km <= (n.radio || C.RADIO_MAX_KM || 15)) && mis.some(s => s.cat === n.cat && (!n.sub || subsDe(s).includes(n.sub))));
   if (n) alertaUrgente(n, mis.find(s => s.cat === n.cat && subsDe(s).includes(n.sub)) || mis.find(s => s.cat === n.cat));
 }
 function alertaUrgente(n, s){
