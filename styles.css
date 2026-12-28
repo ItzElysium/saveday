@@ -1693,7 +1693,7 @@ nav.tabs button[data-view="urgente"]:hover{filter:brightness(1.1)}
 .pt-ver{min-height:44px}
 @media (max-width:1000px){.enlinea{grid-template-columns:repeat(4,minmax(0,1fr))}.enlinea .el:nth-child(n+9){display:none}}
 @media (max-width:760px){
-  .logo.sd svg{height:22px}#themeBtn{display:none}
+  .logo.sd svg{height:22px}
   main{padding-block:12px 130px}
   .banda{margin-top:-12px;padding:22px 0 20px}
   body:has(#app .banda){background:var(--bg)}
@@ -1727,7 +1727,7 @@ nav.tabs button[data-view="urgente"]:hover{filter:brightness(1.1)}
 @media (min-width:761px) and (max-width:1060px){.tag-demo,.wallet .lbl2,nav.tabs button[data-view="guardados"]{display:none}.porserv{grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs button{padding:8px 9px;font-size:14px}nav.tabs button svg.i{display:none}nav.tabs button[data-view="urgente"] svg.i{display:block}}
 @media (max-width:350px){.b-perf .avr{width:84px;height:84px}.modo button{font-size:15px;padding-inline:6px}}
 @media (forced-colors:active){.modo button.urg{outline:3px solid}}
-@media (min-width:761px) and (max-width:900px){.wallet .k,#themeBtn{display:none}.wallet{padding-left:11px}header.top .wrap{gap:8px}nav.tabs button{padding-inline:7px}nav.tabs button[data-view="urgente"]{padding-inline:12px;margin-inline:3px}}
+@media (min-width:761px) and (max-width:900px){.wallet .k{display:none}.wallet{padding-left:11px}header.top .wrap{gap:8px}nav.tabs button{padding-inline:7px}nav.tabs button[data-view="urgente"]{padding-inline:12px;margin-inline:3px}}
 
 /* ==== v38: rubros con foto, menos texto y movimiento en Inicio ==== */
 @media (hover:hover){.obra:hover>img{transform:scale(1.07)}}
@@ -1874,3 +1874,10 @@ input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
 .step .row{align-items:flex-end}
 /* el iPhone agranda la página si el campo tiene letra de menos de 16 px */
 @media (pointer:coarse){input,select,textarea,.horaexacta input,.rangoh .horaexacta input{font-size:16px}}
+
+/* ==== v55: día y noche también en el celular ==== */
+@media (max-width:760px){header.top .wrap{gap:8px}header.top .themebtn{margin-left:0}#bellBtn{margin-left:auto}
+  body:has(#app .banda) header.top .wrap>#bellBtn{right:62px}
+  body:has(#app .banda) header.top .wrap>#themeBtn{display:grid;position:absolute;z-index:9;right:16px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--banda);color:var(--banda-fg);border-color:currentColor}
+  body:has(#app .buscando) header.top .wrap>#themeBtn{display:none}
+  .b-perf .avr{margin-top:14px}}
