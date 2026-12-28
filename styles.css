@@ -1873,7 +1873,7 @@ input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
 .adj:focus-within{outline:3px solid var(--aji);outline-offset:2px}
 .step .row{align-items:flex-end}
 /* el iPhone agranda la página si el campo tiene letra de menos de 16 px */
-@media (pointer:coarse){input,select,textarea,.horaexacta input,.rangoh .horaexacta input{font-size:16px}}
+@media (pointer:coarse){input,select,textarea,.horaexacta input,.rangoh .horaexacta input,#udi,#wzq,.resolver select,.resolver input{font-size:16px}}
 
 /* ==== v55: día y noche también en el celular ==== */
 @media (max-width:760px){header.top .wrap{gap:8px}header.top .themebtn{margin-left:0}#bellBtn{margin-left:auto}
