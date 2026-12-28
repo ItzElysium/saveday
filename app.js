@@ -3097,10 +3097,10 @@ const notaVoz = u => u ? `<div class="nvoz">${I('mic')}<audio controls preload="
 
 // ==== v40: sonidos ====
 // Los archivos están en sonidos.js. Con la app cerrada o en segundo plano no suena nada.
-let sonCtx = null; const sonBuf = {}, sonUlt = {}; let sonFin = 0;
+let sonCtx = null; const sonBuf = {}, sonUlt = {};
 const sonidoActivo = () => { try { return localStorage.getItem('saveday.sonido') !== 'no'; } catch (e) { return true; } };
 const SON_ESPERA = { error: 4000, mensaje: 1500, solicitud_nueva: 40000, notificacion: 1500, recordatorio: 5000, pago: 3000 }; // ms antes de repetir el mismo
-const SON_VOL = { toque: .5, mensaje: .8, solicitud_nueva: 1 };
+const SON_VOL = { mensaje: .8, solicitud_nueva: 1 };
 function sonDespierta(){ // el navegador solo deja sonar después del primer toque
   try { const A = window.AudioContext || window.webkitAudioContext; if (!A || !sonidoActivo()) return;
     sonCtx ||= new A(); if (sonCtx.state !== 'running') sonCtx.resume().catch(() => {}); } catch (e) {} }
@@ -3110,13 +3110,12 @@ async function sonar(k, forzar){
   try {
     const src = (window.SONIDOS || {})[k], ahora = Date.now();
     if (!src || !sonidoActivo() || !sonCtx || document.hidden) return false;
-    if (!forzar && (ahora - (sonUlt[k] || 0) < (SON_ESPERA[k] || 0) || (k === 'toque' && ahora < sonFin))) return false;
+    if (!forzar && ahora - (sonUlt[k] || 0) < (SON_ESPERA[k] || 0)) return false;
     sonUlt[k] = ahora;
     if (!sonBuf[k]) { const b = atob(src), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); sonBuf[k] = await sonCtx.decodeAudioData(u.buffer); }
     if (sonCtx.state !== 'running') await Promise.race([sonCtx.resume(), new Promise(r => setTimeout(r, 300))]);
     if (sonCtx.state !== 'running') return false;
     const s = sonCtx.createBufferSource(), g = sonCtx.createGain(); g.gain.value = SON_VOL[k] || .7; s.buffer = sonBuf[k]; s.connect(g).connect(sonCtx.destination); s.start();
-    if (k !== 'toque') sonFin = Date.now() + sonBuf[k].duration * 1000;
     return true;
   } catch (e) { return false; }
 }
@@ -3138,7 +3137,6 @@ function sonarChat(id, msgs){ const n = msgs.filter(m => !m.mine && m.kind !== '
 function sonarUrgencia(el){ sonar('solicitud_nueva', true); setTimeout(() => { if (el.isConnected) sonar('solicitud_nueva', true); }, 12000); }
 function sonPicker(){ const on = sonidoActivo(); return `<div class="field" style="margin-top:18px"><span class="lbl">Sonidos</span><div class="palpick">${[['si', 'Activados', on], ['no', 'Silenciados', !on]].map(([k, n, p]) => `<button type="button" data-son="${k}" aria-pressed="${p}">${n}</button>`).join('')}</div></div>`; }
 function ponerSonido(on){ try { localStorage.setItem('saveday.sonido', on ? 'si' : 'no'); } catch (e) {} if (on) { sonDespierta(); sonar('exito', true); } }
-$('#tabs').addEventListener('click', e => { if (e.target.closest('button')) sonar('toque'); }, true);
 setInterval(async () => { if (!S.user || document.hidden) return; const n = await contarNoLeidos(); if (n && JSON.stringify(n) !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } }, 30000);
 // ==== /v40 ====
 })();
