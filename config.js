@@ -74,7 +74,6 @@ window.SAVEDAY_CONFIG = {
   // Paleta de colores: 'saveday' (B, mostaza + carbón), 'contraste' (A), 'educativa' (C), 'social' (D)
   // v17: recompensas por completar el perfil (S/ de saldo, una vez por DNI)
   RECOMPENSAS: [
-    { id: 'correo',       monto: 1,  para: 'todos',     txt: 'Confirma tu correo',                         det: 'Con el código que te enviamos.' },
     { id: 'identidad',    monto: 5,  para: 'proveedor', txt: 'DNI y selfie validados',                     det: 'Foto del DNI y selfie con prueba de vida aprobadas.' },
     { id: 'cul',          monto: 5,  para: 'proveedor', txt: 'Certificado Único Laboral validado',         det: 'Con antecedentes limpios y menos de 90 días.' },
     { id: 'presentacion', monto: 3,  para: 'proveedor', txt: 'Video o 3 fotos de presentación',           det: 'Muéstrate tú y tu trabajo. El equipo lo revisa.' },

@@ -140,7 +140,7 @@ function badgesOf(s){
   return b;
 }
 const bdg = ([i, t]) => `<span class="bdg">${I(i)}${esc(t)}</span>`;
-const score = s => (s.penalizado ? -400 : 0) + (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10;
+const score = s => (s.penalizado ? -400 : 0) + (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10 + (s.online ? 25 : 0) + (s.respMin && s.respMin <= 15 ? 15 : 0);
 
 // ---------------- Navegación ----------------
 async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); S.dirs = S.user && API.misDirecciones ? await API.misDirecciones().catch(() => []) : []; renderNav(); }
@@ -162,7 +162,7 @@ function go(v){ S.view = v; renderNav(); render(); window.scrollTo(0, 0); }
 function requireLogin(next, msg){ if (S.user) return true; S.after = next; close(); go('cuenta'); toast(msg || 'Inicia sesión para continuar'); return false; }
 const VIEWS = {};
 let rotTimer;
-async function render(){ clearInterval(rotTimer); document.body.classList.toggle('en-portada', S.view === 'portada'); await VIEWS[S.view](); avisoCorreo(); }
+async function render(){ clearInterval(rotTimer); document.body.classList.toggle('en-portada', S.view === 'portada'); await VIEWS[S.view](); }
 
 // ---------------- Inicio ----------------
 
@@ -189,7 +189,6 @@ function drawInicio(){
   $('#app').innerHTML = `
   <section class="caja" id="caja">${cajaPedir()}</section>
   <div id="pidebox"></div>
-  <button class="irbuscar" id="irbuscar">${I('search')}<span>Buscar oficio o nombre</span></button>
   <div class="rubros">${CATS.map(rubroBtn).join('')}</div>
   ${online.length ? `<div class="section-h"><h2>En línea ahora</h2></div>${filaEnLinea(online.slice(0, 8))}` : ''}
   ${(S.works||[]).length ? `<div class="section-h"><h2>Recién hechos</h2><button class="link" id="gowork">Ver todos</button></div><div class="obras">${S.works.slice(0,8).map(w=>{ const s = S.services.find(x => x.id === w.serviceId); return `<button class="obra" data-open="${s ? s.id : ''}">${trabajoImg(w)}<span>${s ? `<span class="avr">${avatar(s)}</span>` : ''}<b>${esc(w.title)}</b></span></button>`; }).join('')}</div>` : ''}
@@ -204,7 +203,6 @@ function drawInicio(){
   { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
   { const vm = $('#vermas'); if (vm) vm.onclick = () => { S.verTodos = true; S.ordB = 'cerca'; go('buscar'); }; }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
-  $('#irbuscar').onclick = () => { S.modo = 'lista'; go('buscar'); setTimeout(() => { const n = $('#q2'); if (n) n.focus(); }, 60); };
   $$('.rub').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; S.q = ''; S.modo = 'lista'; go('buscar'); });
   bindCards();
 }
@@ -234,17 +232,14 @@ async function perfil(s){
     ${conPortada ? coverHtml(s, true) : ''}
     <div class="pad">
       <div class="cifras">${cifra.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
-      <dl class="datos">${dato('Precio', `Desde S/ ${s.price} por ${esc(s.unit)} <button class="link" id="pcot">Pedir cotización</button>`)}
-        ${dato('Zona', geoOf(s) && s.dist !== 'Online' ? `${esc(s.dist)}, ${distTxt(s)}` : distTxt(s))}${dato('Atiende', [diasTxt(s.days), esc(s.hours || '')].filter(Boolean).join(', '))}
+      <dl class="datos">${dato('Servicios', subsDe(s).length > 1 ? subsDe(s).map(esc).join(', ') : '')}${dato('Zona', geoOf(s) && s.dist !== 'Online' ? `${esc(s.dist)}, ${distTxt(s)}` : distTxt(s))}${dato('Atiende', [diasTxt(s.days), esc(s.hours || '')].filter(Boolean).join(', '))}
         ${dato('Verificado', s.verified ? `DNI, rostro y antecedentes${s.culVence && daysTo(s.culVence) >= 0 ? '' : s.culVence ? '. Certificado por renovar' : ''}` : 'Revisión en curso')}
         ${dato('Colegiatura', s.colegiatura ? esc(s.colegiatura) : '')}${dato('Empresa', s.empresa ? esc(s.empresa) : '')}${dato('Nivel', LV[lv][1])}</dl>
       <h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
       ${!conPortada && po.lema ? `<p><b>${esc(po.lema)}</b></p>` : ''}
       <div id="presBox" data-pid="${esc(s.providerId||'')}"></div>
-      ${s.sub==='Niñera' || s.sub==='Cuidado de niños' ?`<div class="alert"><b>Cuidado de niños:</b> exigimos certificado sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
+      ${subsDe(s).some(x => x === 'Niñera' || x === 'Cuidado de niños') ?`<div class="alert"><b>Cuidado de niños:</b> exigimos certificado sin antecedentes renovado cada 90 días, verificación de rostro y referencias. Recomendamos una entrevista previa con tus hijos presentes.</div>`:''}
       ${s.video?`<h3>En video</h3><video class="video" src="${esc(s.video)}" controls playsinline></video>`:''}
-      ${(s.extras||[]).length ? `<h3>Extras</h3><dl class="datos ext">${s.extras.map(e=>`<div><dt>${esc(e.name)}</dt><dd>${e.price?soles(e.price):'Incluido'}</dd></div>`).join('')}</dl><p class="note">Le pagas directo a ${esc(primerNombre(s))}, al precio que acuerden.</p>` : ''}
-      ${s.limits ? `<h3>Lo que no hace</h3><p>${esc(s.limits)}</p>` : ''}
       ${wks.length ? `<h3>Trabajos anteriores</h3><div class="hscroll thumbs">${wks.map(w=>`<figure class="wthumb">${trabajoImg(w)}<figcaption>${esc(w.title)}</figcaption></figure>`).join('')}</div>` : ''}
       <h3>Lo que dicen</h3>${revs.length ? `<ul class="dicen">${revs.slice(0,6).map(r=>`<li>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}<small><b>${r.rating} de 5</b> ${esc(r.author)}, ${/^\d{4}-/.test(r.date || '') ? new Date(r.date + 'T12:00').toLocaleDateString('es-PE', { day: 'numeric', month: 'long' }) : esc(r.date)}${(r.tags||[]).filter(t=>TAGS[t]).length ? `. ${r.tags.filter(t=>TAGS[t]).map(t=>TAGS[t][1]).join(', ')}` : ''}</small>${r.respuesta?`<div class="resp"><b>Respuesta de ${esc(primerNombre(s))}</b>${esc(r.respuesta.texto)}</div>`:''}</li>`).join('')}</ul>` : '<p class="note">Aún no tiene reseñas.</p>'}
       <button class="link" id="prep">Reportar a ${esc(primerNombre(s))}</button>
@@ -269,7 +264,7 @@ function drawCta(s, ct){
   const box = $('#cta'); if (!box) return;
   const mine = S.user && s.providerId === S.user.id;
   box.innerHTML = mine ? '<span class="note">Este es tu anuncio.</span>' : `<button class="btn line" id="pchat">Chatear</button><button class="btn aji" id="pbook">Reservar</button>`;
-  const pq = $('#pcot'); if (pq) pq.onclick = () => { close(); publicarNecesidad({ cat: s.cat, sub: s.sub }); };
+
   const pc = $('#pchat'); if (pc) pc.onclick = () => abrirChatCon(s);
   const pb = $('#pbook'); if (pb) pb.onclick = () => reservar(s);
 }
@@ -362,7 +357,7 @@ function deckCard(s, isTop){
     <div class="top"><div class="pattern"></div><span class="big">${avatar(s)}</span></div>
     <div class="info"><div style="display:flex;gap:6px;flex-wrap:wrap">${lvlBadge(nivel(s))}${s.online?'<span class="pill ok">En línea</span>':''}<span class="pill">${esc(c.name)}</span></div>
       <h2>${esc(s.name.split(' ').slice(0,2).join(' '))}, ${s.age}</h2>
-      <span class="note">${esc(s.sub)} · ${esc(s.dist)} · S/ ${s.price}/${esc(s.unit)} · ${I('star')} ${s.rating.toFixed(1)}</span>
+      <span class="note">${esc(s.sub)} · ${esc(s.dist)} · ${I('star')} ${s.rating.toFixed(1)}</span>
       <p>${esc(s.title)}. ${esc(s.desc)}</p></div></div>`;
 }
 
@@ -482,7 +477,7 @@ function login(modo, rolIni){
   const draw = () => {
     if (mode === 'olvide') return olvideClave();
     $('#app').innerHTML = `<div class="auth"><h1 style="font-size:32px;margin-bottom:6px">${mode==='in'?'Hola de nuevo':'Únete a SaveDay'}</h1>
-    <p class="lead">${mode==='in'?'Ingresa para pedir cotizaciones, agendar y chatear.':'Es gratis. Te enviaremos un código para confirmar tu correo.'}</p>
+    <p class="lead">${mode==='in'?'Ingresa para pedir cotizaciones, agendar y chatear.':'Es gratis y toma un minuto.'}</p>
     <form class="panel" id="af" novalidate>
       <div class="seg"><button type="button" data-m="in" aria-pressed="${mode==='in'}">Ingresar</button><button type="button" data-m="up" aria-pressed="${mode==='up'}">Registrarme</button></div>
       ${mode==='up' ? `<div class="field"><label for="an">Nombre y apellido</label><input id="an" required autocomplete="name" maxlength="80"></div>
@@ -504,7 +499,7 @@ function login(modo, rolIni){
       ${mode==='up' ? `<div class="field"><label for="aref">Código de invitación (opcional)</label><input id="aref" maxlength="12" autocomplete="off" value="${esc(refGuardado()||'')}" placeholder="Ej. LUIS42"></div>` : ''}
       ${API.mode==='demo' ? `<div class="field" style="margin-top:6px"><span class="lbl">Probar con cuentas demo</span>
         <div class="quick"><button type="button" data-q="cliente">${av({seed:4411,g:'f',age:28})}Cliente</button><button type="button" data-q="proveedor">${av({seed:9087,g:'m',age:32})}Proveedor</button><button type="button" data-q="admin">${av({seed:77,g:'x',age:30})}Admin</button></div>
-        <span class="note">Clave de todas: saveday123. En el demo los correos no salen: se ven en Perfil → Mis correos.</span></div>` : ''}
+        <span class="note">Clave de todas: saveday123.</span></div>` : ''}
     </form></div>`;
     let role = 'cliente';
     $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; if (mode === 'up' && !S.vioUnete) return unete(); draw(); });
@@ -523,12 +518,12 @@ function login(modo, rolIni){
     if (C.GOOGLE_CLIENT_ID) prepararGoogle();
     $$('[data-q]').forEach(b => b.onclick = run(async () => { await API.quickLogin(b.dataset.q); await loggedIn(); }));
     $('#af').onsubmit = run(async e => { e.preventDefault();
-      if (mode === 'in') { const r = await API.signIn({ email: $('#ae').value, password: $('#ap').value }); if (r && r.necesitaCodigo) return pantallaEquipo(r.email); return loggedIn(); }
+      if (mode === 'in') { await API.signIn({ email: $('#ae').value, password: $('#ap').value }); return loggedIn(); }
       if (!$('#acep').checked && $('#an').value.trim().split(/\s+/).length > 1 && /^\d{8}$/.test($('#adni').value.trim()) && edadDe(($('#anac') || {}).value) >= 18 && $('#ap').value.length >= 8 && /[a-z]/i.test($('#ap').value) && /\d/.test($('#ap').value) && /@/.test($('#ae').value)) return faltaAceptar();
       const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim());
       const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), nacimiento: ($('#anac') || {}).value || '', acepta: $('#acep').checked, captcha: S.captcha || null,
         tipo, ruc: tipo === 'empresa' ? ($('#aruc') || {}).value : null, razon: tipo === 'empresa' ? ($('#arazon') || {}).value : null });
-      await refreshUser(); pantallaVerificar($('#ae').value.trim()); });
+      await refreshUser(); if (S.user) return loggedIn(); toast('Cuenta creada. Ya puedes ingresar.'); login('in'); });
   };
   draw();
 }
@@ -536,38 +531,22 @@ function login(modo, rolIni){
 function montarCaptcha(){ const k = C.TURNSTILE_SITE_KEY; const box = $('#captcha'); if (!k || !box) return; S.captcha = null;
   const pintar = () => window.turnstile && window.turnstile.render(box, { sitekey: k, language: 'es', callback: t => { S.captcha = t; } });
   if (window.turnstile) return pintar(); const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; sc.async = true; sc.onload = pintar; document.head.appendChild(sc); }
-// Confirmar el correo con el código de 6 dígitos (demo) o con el enlace (Supabase)
-function pantallaVerificar(email, soloEnlace){
-  $('#app').innerHTML = `<div class="auth"><span class="ic-round grande">${I('send')}</span><h1 style="font-size:30px;margin:12px 0 6px">Revisa tu correo</h1>
-    <p class="lead">Enviamos ${soloEnlace ? 'un enlace' : 'un código de 6 dígitos'} a <b>${esc(email)}</b> para confirmar que es tuyo.</p>
-    <div class="panel">${soloEnlace ? `<p class="note">Abre el enlace desde este celular o computadora. Después vuelve aquí e ingresa.</p><button class="btn big" id="vin">Ya lo confirmé, ingresar</button>`
-      : `<div class="field"><label for="vcod">Código</label><input id="vcod" class="codigo-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div><button class="btn big" id="vok">Confirmar correo</button>`}
-      <div class="row" style="justify-content:space-between"><button class="link" id="vre">Reenviar ${soloEnlace ? 'enlace' : 'código'}</button>${API.mode === 'demo' ? '<button class="link" id="vbox">Ver el correo (demo)</button>' : ''}</div>
-      <p class="note">¿No llega? Revisa spam o promociones. Mientras no confirmes puedes mirar, pero no pedir cotizaciones, cotizar ni agendar.</p>
-      ${soloEnlace ? '' : '<button class="link" id="vluego">Hacerlo después</button>'}</div></div>`;
-  const ok = $('#vok'); if (ok) ok.onclick = run(async () => { await API.verifyEmail($('#vcod').value, email); await refreshUser(); confetti(); toast('¡Correo confirmado!', 'exito'); loggedIn(); });
-  const c = $('#vcod'); if (c) { c.oninput = () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) ok.click(); }; c.focus(); }
-  $('#vre').onclick = run(async () => { await API.resendVerification(email); toast('Te enviamos otro'); });
-  const vb = $('#vbox'); if (vb) vb.onclick = () => misCorreos();
-  const vi = $('#vin'); if (vi) vi.onclick = () => login('in');
-  const vl = $('#vluego'); if (vl) vl.onclick = () => S.user ? loggedIn() : login('in');
-}
 function olvideClave(){
-  let paso = 1, email = '';
+  let paso = 1, email = '', codigo = '';
   const draw = () => {
     $('#app').innerHTML = `<div class="auth"><h1 style="font-size:30px;margin-bottom:6px">Recupera tu cuenta</h1>
       <p class="lead">${paso === 1 ? 'Escribe el correo de tu cuenta y te enviaremos ' + (API.mode === 'demo' ? 'un código.' : 'un enlace para crear una nueva contraseña.') : paso === 2 ? `Si <b>${esc(email)}</b> tiene una cuenta, te llegó un código. Escríbelo con tu nueva contraseña.` : `Revisa <b>${esc(email)}</b>: si tiene una cuenta, te llegó un enlace para crear una nueva contraseña.`}</p>
       <form class="panel" id="rf" novalidate>${paso === 1 ? `<div class="field"><label for="re">Correo</label><input id="re" type="email" required autocomplete="email" value="${esc(email)}"></div><button class="btn big">Enviar</button>`
         : paso === 2 ? `<div class="field"><label for="rc">Código</label><input id="rc" class="codigo-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
           <div class="field"><label for="rn">Nueva contraseña</label><input id="rn" type="password" autocomplete="new-password" minlength="8"><span class="note">8 caracteres o más, con letras y números.</span></div><button class="btn big">Cambiar contraseña</button>
-          ${API.mode === 'demo' ? '<button type="button" class="link" id="rbox">Ver el correo (demo)</button>' : ''}`
+          ${codigo ? `<span class="note">Demo: tu código es <b>${esc(codigo)}</b></span>` : ''}`
         : `<button type="button" class="btn big" id="rvolver">Volver a ingresar</button>`}
         <button type="button" class="link" id="rback">${paso === 1 ? 'Volver' : 'Usar otro correo'}</button></form></div>`;
     $('#rback').onclick = () => { if (paso === 1) login('in'); else { paso = 1; draw(); } };
     const rv = $('#rvolver'); if (rv) rv.onclick = () => login('in');
-    const rb = $('#rbox'); if (rb) rb.onclick = () => misCorreos(email);
+
     $('#rf').onsubmit = run(async e => { e.preventDefault();
-      if (paso === 1) { email = $('#re').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return toast('Escribe un correo válido'); await API.requestPasswordReset(email); paso = API.mode === 'demo' ? 2 : 3; return draw(); }
+      if (paso === 1) { email = $('#re').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return toast('Escribe un correo válido'); await API.requestPasswordReset(email); if (API.codigoDemo) codigo = await API.codigoDemo(email); paso = API.mode === 'demo' ? 2 : 3; return draw(); }
       await API.resetPassword(email, $('#rc').value, $('#rn').value); toast('Contraseña cambiada. Ya puedes ingresar.'); login('in'); });
   };
   draw();
@@ -633,7 +612,6 @@ async function panelCliente(){
   bindFoot();
 }
 
-function trusted(v){ try { if (v) localStorage.setItem('saveday.trusted', JSON.stringify(v)); return JSON.parse(localStorage.getItem('saveday.trusted')) || {}; } catch (e) { return v || {}; } }
 
 // ---------------- Panel del proveedor ----------------
 async function panelProveedor(){
@@ -666,7 +644,7 @@ async function panelProveedor(){
     <div class="ajustes"><button class="ps" data-ir="cotizaciones"><b>Mis citas y pedidos por cotizar</b><small></small></button><button class="ps" data-ir="guardados"><b>Guardados</b><small>${S.favs.length || ''}</small></button>
       ${acord('zon', 'Zonas y horario', '', '<div id="provExtra"></div>')}</div>
     <div class="section-h"><h2>Mis anuncios</h2><button class="link" id="pubw2">${I('img')} Publicar un trabajo</button></div>
-    <div class="list">${mine.map(s=>`<div class="row-item" data-cat="${s.cat}">${av(s)}<div class="info"><b>${esc(s.title)}</b><br><span class="note">${esc(s.sub)} · S/ ${s.price}/${esc(s.unit)} · ${s.views||0} visitas</span><br>
+    <div class="list">${mine.map(s=>`<div class="row-item" data-cat="${s.cat}">${av(s)}<div class="info"><b>${esc(s.title)}</b><br><span class="note">${esc(subsDe(s).join(', '))} · ${s.views||0} visitas</span><br>
       <span class="pill ${s.active?'ok':'warn'}">${s.active?'Publicado':'Esperando verificación'}</span> <button class="btn sm line" data-portada="${s.id}">${I('img')} Portada</button> ${s.boosted?'<span class="pill bad">Boost activo</span>':''} ${s.featured?'<span class="pill m">Destacado</span>':''}</div>
       ${s.active?`<div class="row" style="flex:0 1 auto">${C.IMPULSOS.map(p=>`<button class="btn sm ${p.id==='boost'?'aji':'ghost'}" data-imp="${p.id}" data-sid="${s.id}">${I(p.id==='boost'?'flame':'star')} ${esc(p.nombre)} · ${soles(p.precio)}</button>`).join('')}</div>`:''}</div>`).join('')}</div>
 
@@ -719,8 +697,8 @@ function verifWizard(){
         <p class="note" style="margin:0">Reúne tus antecedentes policiales, penales y judiciales. Debe tener menos de ${C.CUL_VIGENCIA_DIAS} días. Sube el <b>PDF original</b>: verificamos solos su firma digital del Ministerio y su QR. Si lo editas o es una foto, lo revisa una persona.</p>
         <div class="row"><div class="field"><label for="vcn">N.º del certificado</label><input id="vcn"></div><div class="field"><label for="vcf">Fecha de emisión</label><input id="vcf" type="date" max="${maxDate}"></div></div>
         <div class="upl"><span class="thumb" id="t-cul">PDF</span><input type="file" id="f-cul" accept="application/pdf,image/*" aria-label="Archivo del CUL"></div></div></div>
-      <div class="step" id="st4"><span class="n">4</span><div class="body"><h3>Contacto</h3>
-        <div class="row"><div class="field"><label for="vw">Celular (solo para el equipo de SaveDay y emergencias; no se muestra)</label><input id="vw" inputmode="tel" placeholder="9XX XXX XXX"></div><div class="field"><label for="vcol">Colegiatura (solo salud)</label><input id="vcol" placeholder="Ej. C.Ps.P. 34521"></div></div>
+      <div class="step" id="st4"><span class="n">4</span><div class="body"><h3>Último paso</h3>
+        <div class="field"><label for="vcol">Colegiatura (solo salud)</label><input id="vcol" placeholder="Ej. C.Ps.P. 34521"></div>
         <label class="check"><input type="checkbox" id="vok"> Autorizo a SaveDay a tratar mis datos personales y biométricos (foto del DNI y de mi rostro) para verificar mi identidad de forma automática, con revisión humana si lo pido (Ley N.º 29733).</label></div></div>
     </div><button class="btn big" id="vsend">Enviar verificación</button></div>`;
   const mark = (id, on) => $('#'+id).classList.toggle('done', on);
@@ -776,10 +754,9 @@ function verifWizard(){
     if (!$('#vcn').value.trim() || !fecha) return toast('Ingresa el número y la fecha de emisión del CUL');
     if (daysAgo(fecha) > C.CUL_VIGENCIA_DIAS) return toast(`Tu CUL tiene ${daysAgo(fecha)} días. Descarga uno nuevo en Empleos Perú.`);
     if (!data.culFileUrl) return toast('Sube el PDF del CUL');
-    if (!/^9\d{8}$/.test($('#vw').value.replace(/\s/g,''))) return toast('Ingresa un celular de 9 dígitos que empiece en 9');
     if (!$('#vok').checked) return toast('Debes autorizar el tratamiento de tus datos');
     const auto = data.auto || { decision: 'revision', motivos: ['Sin análisis automático'] };
-    await API.submitVerification({ ...data, vivo: undefined, dniFace: undefined, name: $('#vn').value.trim(), dni, culNumero: $('#vcn').value.trim(), culFecha: fecha, whatsapp: $('#vw').value.trim(), colegiatura: $('#vcol').value.trim(), formacion: $('#vform').value, formacionDet: $('#vfdet').value.trim(),
+    await API.submitVerification({ ...data, vivo: undefined, dniFace: undefined, name: $('#vn').value.trim(), dni, culNumero: $('#vcn').value.trim(), culFecha: fecha, whatsapp: '', colegiatura: $('#vcol').value.trim(), formacion: $('#vform').value, formacionDet: $('#vfdet').value.trim(),
       auto: { decision: auto.decision, motivos: auto.motivos, parecido: data.parecido ?? null, real: data.vivo ? data.vivo.real : null, live: data.vivo ? data.vivo.live : null, desafios: !!(data.vivo && data.vivo.desafios), ocrDni: data.ocr ? data.ocr.dniLeido : null, checkedBy: 'navegador' } });
     toast(auto.decision === 'aprobado' ? 'Identidad verificada. Solo falta revisar tu CUL.' : 'Enviado. Una persona lo revisará en menos de 24 h.'); panelProveedor();
   });
@@ -806,31 +783,42 @@ function escanear(onDone){
     } catch (e) { if (ctl.signal.aborted) return; const m = $('#cam-msg'); if (m) m.textContent = e.message || 'No se pudo usar la cámara'; else toast(e.message, 'error'); stopCam(); }
   })();
 }
+// Rango de horas con dos cuadros de hora y un botón para "libre" (mismo estilo que el pedido de cotización)
+function rangoHoras(id, v, libre){
+  return `<div class="rangoh" id="${id}"><div class="horaexacta"><label for="${id}-a">De</label><input type="time" id="${id}-a" step="300" value="${v.libre ? '' : v.desde}"></div>
+    <div class="horaexacta"><label for="${id}-b">a</label><input type="time" id="${id}-b" step="300" value="${v.libre ? '' : v.hasta}"></div>
+    <button type="button" class="chip" aria-pressed="${!!v.libre}">${libre}</button></div>`; }
+function bindRango(id, v, alCambiar){
+  const c = $('#' + id), a = $(`#${id}-a`), b = $(`#${id}-b`), l = c.querySelector('.chip');
+  const pinta = () => { l.setAttribute('aria-pressed', !!v.libre); a.value = v.libre ? '' : v.desde || ''; b.value = v.libre ? '' : v.hasta || ''; };
+  a.onchange = () => { v.libre = false; v.desde = a.value; pinta(); alCambiar && alCambiar(); }; b.onchange = () => { v.libre = false; v.hasta = b.value; pinta(); alCambiar && alCambiar(); };
+  l.onclick = () => { v.libre = !v.libre; pinta(); alCambiar && alCambiar(); }; }
+// Devuelve el texto del rango ("3 pm – 5 pm"), el de libre, o null si falta algo o está al revés
+function rangoTxt(v, libre){ if (v.libre) return libre; if (!v.desde || !v.hasta || v.hasta <= v.desde) return null; return `${horaTxtMin(v.desde)} – ${horaTxtMin(v.hasta)}`; }
 function serviceForm(hasVerif){
-  const days = new Set([1,2,3,4,5]); let video = null;
-  $('#sf').innerHTML = `<form class="panel" id="pf">
-    <div class="row"><div class="field"><label for="pc">Categoría</label><select id="pc">${CATS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></div><div class="field"><label for="ps">Tipo de servicio</label><select id="ps"></select></div></div>
-    <div class="field"><label for="pt">Título</label><input id="pt" required minlength="10" maxlength="90" placeholder="Ej. Clases de guitarra criolla para principiantes"></div>
-    <div class="field"><label for="pde">Descripción</label><textarea id="pde" required placeholder="Tu experiencia y cómo trabajas. No pongas tu número ni redes: los clientes te escriben por el chat de SaveDay."></textarea></div>
-    <div class="row"><div class="field"><label for="pp">Precio (S/)</label><input id="pp" type="number" min="10" required value="40"></div><div class="field"><label for="pu">Por</label><select id="pu"><option>hora</option><option>sesión</option><option>visita</option><option>evento</option></select></div><div class="field"><label for="pdi">Distrito</label><select id="pdi">${distOptions('Miraflores', false)}</select></div></div>
-    <div class="field"><span class="lbl">Extras con precio (opcional)</span><div id="ex" class="list"></div><button type="button" class="btn sm ghost" id="addx" style="align-self:flex-start">${I('plus')} Agregar extra</button></div>
+  const days = new Set([1,2,3,4,5]); let video = null; const subs = new Set(); const hv = { libre: false, desde: '08:00', hasta: '18:00' };
+  $('#sf').innerHTML = `<form class="panel" id="pf" novalidate>
+    <div class="field"><label for="pc">Categoría</label><select id="pc">${CATS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+    <div class="field"><span class="lbl" id="psl">¿Qué servicios ofreces? <span class="note">Elige uno o varios</span></span><div class="chips wrap" id="ps" role="group" aria-labelledby="psl"></div></div>
+    <div class="field"><label for="pt">Título</label><input id="pt" placeholder="Ej. Clases de guitarra criolla para principiantes"></div>
+    <div class="field"><label for="pde">Descripción</label><textarea id="pde" placeholder="Tu experiencia y cómo trabajas. No pongas tu número ni redes: los clientes te escriben por el chat de SaveDay."></textarea></div>
+    <div class="field"><label for="pdi">Distrito</label><select id="pdi">${distOptions('Miraflores', false)}</select></div>
     <div class="field"><span class="lbl">Días disponibles</span><div class="daypick" id="dp">${DIAS.map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${days.has(i)}">${d}</button>`).join('')}</div></div>
-    <div class="row"><div class="field"><label for="ph">Horario</label><input id="ph" placeholder="Ej. 6 pm – 11 pm"></div><div class="field"><label for="pl">Lo que no hago</label><input id="pl" placeholder="Ej. No voy a fiestas en casas"></div></div>
+    <div class="field"><span class="lbl">Horario</span>${rangoHoras('ph', hv, 'Horario libre')}</div>
     <div class="field"><span class="lbl">Video de presentación (opcional, 15 s)</span><div class="upl"><span class="thumb">${I('play')}</span><input type="file" id="pv" accept="video/*" capture="user" aria-label="Video de presentación"></div></div>
     <div class="alert" id="rules">Está prohibido ofrecer servicios sexuales, íntimos o ilegales. En Salud solo pueden publicar profesionales colegiados. Revisamos cada anuncio.</div>
     <button class="btn big aji" type="submit">Guardar anuncio</button></form>`;
-  const sync = () => { const c = catOf($('#pc').value); $('#ps').innerHTML = c.subs.map(s=>`<option>${s}</option>`).join('');  };
-  sync(); $('#pc').onchange = sync;
-  const addX = () => { if ($('#ex').children.length >= 4) return toast('Máximo 4 extras'); $('#ex').insertAdjacentHTML('beforeend', `<div class="row"><input placeholder="Ej. Discurso de 3 minutos" class="xn" aria-label="Nombre del extra"><input type="number" min="0" placeholder="S/" class="xp" style="flex:0 1 100px" aria-label="Precio del extra"></div>`); };
-  $('#addx').onclick = addX;
+  const sync = () => { subs.clear(); $('#ps').innerHTML = catOf($('#pc').value).subs.map(x => `<button type="button" class="chip" data-psub="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('');
+    $$('[data-psub]').forEach(b => b.onclick = () => { const x = b.dataset.psub; subs.has(x) ? subs.delete(x) : subs.add(x); b.setAttribute('aria-pressed', subs.has(x)); }); };
+  sync(); $('#pc').onchange = sync; bindRango('ph', hv);
   $$('#dp button').forEach(b => b.onclick = () => { const d = +b.dataset.d; days.has(d) ? days.delete(d) : days.add(d); b.setAttribute('aria-pressed', days.has(d)); });
   $('#pv').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 25e6) return toast('El video pesa más de 25 MB'); video = await readFile(f); toast('Video listo'); });
   $('#pf').onsubmit = run(async e => { e.preventDefault();
-    const desc = $('#pde').value.trim();
-    if (/\b9\d{2}\s?\d{3}\s?\d{3}\b|@\w+\./.test(desc)) return toast('Quita tu número o correo de la descripción: los clientes te escriben por el chat');
-    const extras = [...$$('#ex .row')].map(r => ({ name: r.querySelector('.xn').value.trim(), price: +r.querySelector('.xp').value || 0 })).filter(x => x.name);
-    await API.createService({ cat: $('#pc').value, sub: $('#ps').value, title: $('#pt').value.trim(), desc, price: +$('#pp').value, unit: $('#pu').value, dist: $('#pdi').value,
-      extras, days: [...days].sort(), hours: $('#ph').value.trim(), limits: $('#pl').value.trim(), videoUrl: video });
+    const title = $('#pt').value.trim(), desc = $('#pde').value.trim(), hours = rangoTxt(hv, 'Horario libre');
+    if (!subs.size) return toast('Elige al menos un servicio'); if (!title) return toast('Escribe un título'); if (!desc) return toast('Escribe una descripción'); if (!days.size) return toast('Marca al menos un día');
+    if (!hours) return toast('Revisa el horario: la hora final debe ser después de la inicial');
+    if (/\b9\d{2}\s?\d{3}\s?\d{3}\b|@\w+\./.test(title + ' ' + desc)) return toast('Quita tu número o correo del anuncio: los clientes te escriben por el chat');
+    await API.createService({ cat: $('#pc').value, sub: [...subs][0], subs: [...subs], title, desc, price: null, unit: null, dist: $('#pdi').value, extras: [], days: [...days].sort(), hours, videoUrl: video });
     toast(hasVerif ? 'Anuncio guardado' : 'Anuncio guardado. Se publica cuando aprobemos tu verificación.'); panelProveedor(); });
 }
 
@@ -887,59 +875,6 @@ function reviewCard(v){
       ${autoOk?'':'<label class="check"><input type="checkbox"> Revisé a mano: el DNI es legible y la selfie es la misma persona.</label>'}</div>
     <textarea placeholder="Motivo si rechazas (lo verá el usuario)" aria-label="Motivo del rechazo"></textarea>
     <div class="row"><button class="btn" data-ap>Aprobar</button><button class="btn ghost" data-rj>Rechazar</button></div></div>`;
-}
-
-// ---------------- Cita segura ----------------
-function citaSegura(s){
-  const tc = trusted();
-  openModal(`<div class="pad"><h2 style="font-size:22px;margin-right:40px">${I('shield')} Cita segura con ${esc(s.name.split(' ')[0])}</h2>
-    <p class="note">Avisamos a tu contacto de confianza cuándo empieza y termina tu encuentro. Si no marcas "Terminé bien" a tiempo, le enviamos tu ubicación.</p>
-    <div class="row"><div class="field"><label for="sn">Contacto de confianza</label><input id="sn" value="${esc(tc.name||'')}" placeholder="Ej. Mamá"></div><div class="field"><label for="sp">Celular</label><input id="sp" inputmode="tel" value="${esc(tc.phone||'')}" placeholder="9XX XXX XXX"></div></div>
-    <div class="row" style="margin-top:10px"><div class="field"><label for="sl">Lugar</label><input id="sl" placeholder="${s.cat==='mandados'?'Ej. Mercado de Surquillo, patio de comidas':'Dirección'}"></div><div class="field" style="flex:0 1 140px"><label for="sd">Duración</label><select id="sd"><option value="60">1 hora</option><option value="120" selected>2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div></div>
-    <button class="btn big" id="go" style="width:100%;margin-top:14px">Empezar cita segura</button></div>`, s.cat);
-  $('#go').onclick = run(async () => {
-    if (!$('#sn').value.trim() || !/^9\d{8}$/.test($('#sp').value.replace(/\s/g,''))) return toast('Ingresa el nombre y celular de tu contacto de confianza');
-    trusted({ name: $('#sn').value.trim(), phone: $('#sp').value.trim() });
-    S.safety = await API.startSafety({ providerId: s.providerId, provider: s.name, trustedName: $('#sn').value.trim(), trustedPhone: $('#sp').value.trim(), place: $('#sl').value.trim(), minutes: +$('#sd').value });
-    close(); drawSafety(); toast(`Avisamos a ${S.safety.trustedName} que empezó tu cita`);
-  });
-}
-let safeTimer;
-function drawSafety(){
-  clearInterval(safeTimer);
-  const s = S.safety; const el = $('#safebar');
-  if (!s) { el.hidden = true; return; }
-  el.hidden = false;
-  const tick = () => {
-    const left = s.started + s.minutes * 60e3 - Date.now();
-    const t = Math.abs(left); const h = Math.floor(t/36e5), m = Math.floor(t%36e5/6e4), sec = Math.floor(t%6e4/1e3);
-    el.innerHTML = `<span class="t">${left<0?'+':''}${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}</span>
-      <span class="grow">Cita con <b>${esc(s.provider.split(' ')[0])}</b> · ${left<0?'¡Se pasó la hora! Marca que estás bien.':'Te cuidamos con '+esc(s.trustedName)}</span>
-      <button class="btn sm" id="ok">Terminé bien</button><button class="btn sm" id="fc">${I('phone')} Llamada</button><button class="btn sm sos" id="sos">SOS</button>`;
-    $('#ok').onclick = run(async () => { await API.endSafety(); S.safety = null; drawSafety(); toast(`Avisamos a ${s.trustedName} que terminaste bien`); });
-    $('#fc').onclick = () => { toast('Te llamamos en 5 segundos…'); setTimeout(fakeCall, 5000); };
-    $('#sos').onclick = sos;
-  };
-  tick(); safeTimer = setInterval(tick, 1000);
-}
-function fakeCall(){
-  const who = (S.safety && S.safety.trustedName) || 'Mamá';
-  const el = document.createElement('div'); el.className = 'call'; el.setAttribute('role','dialog');
-  el.innerHTML = `<div class="who"><span class="note" style="color:rgba(255,255,255,.7)">Llamada entrante…</span><div class="pulse">${esc(who[0].toUpperCase())}</div><h2>${esc(who)}</h2><span style="color:rgba(255,255,255,.7)">celular</span></div>
-    <div class="acts"><button class="no" aria-label="Rechazar">${I('phone')}</button><button class="yes" aria-label="Contestar">${I('phone')}</button></div>`;
-  document.body.appendChild(el);
-  el.querySelector('.no').onclick = () => el.remove();
-  el.querySelector('.yes').onclick = () => { let t = 0; const w = el.querySelector('.who span:last-child'); const iv = setInterval(() => { t++; w.textContent = `00:${String(t).padStart(2,'0')}`; }, 1000);
-    el.querySelector('.acts').innerHTML = `<button class="no" aria-label="Colgar">${I('phone')}</button>`; el.querySelector('.no').onclick = () => { clearInterval(iv); el.remove(); }; };
-}
-function sos(){
-  const s = S.safety;
-  openModal(`<div class="pad"><h2 style="font-size:24px;color:var(--bad)">${I('sos')} ¿Estás en peligro?</h2>
-    <p>Llama ahora a la <b>Policía: 105</b>. Para violencia: <b>Línea 100</b>.</p>
-    <div class="alert bad">En la app real, esto envía tu ubicación en vivo a ${esc(s?s.trustedName:'tu contacto de confianza')} y al equipo de SaveDay, y queda registrado.</div>
-    <div class="row" style="margin-top:12px"><button class="btn big" id="cp105">${I('copy')} Copiar 105</button><button class="btn big ghost" id="cl">Estoy a salvo</button></div></div>`);
-  $('#cp105').onclick = async () => { try { await navigator.clipboard.writeText('105'); toast('105 copiado'); } catch (e) { toast('Marca 105 desde tu teléfono'); } };
-  $('#cl').onclick = close;
 }
 
 // ---------------- Seguridad ----------------
@@ -1111,7 +1046,7 @@ const SINONIMOS = { unas:'manicure pedicure', manicurista:'manicure', gasfitero:
   cocinera:'cocina', cocinero:'cocina', chef:'cocina', torta:'reposteria', tortas:'reposteria', mozo:'mozos', mesero:'mozos', carro:'autos', auto:'autos', moto:'motos',
   mudanza:'mudanza', flete:'traslado carga', chatarra:'chatarreros', limpiar:'limpieza', limpiadora:'limpieza', lavar:'lavado', planchar:'planchado', pelo:'cabello', barbero:'corte de cabello',
   maqueta:'maquetas', jardinero:'jardineria', jardinera:'jardineria', jardin:'jardineria', poda:'jardineria', podar:'jardineria', pasto:'jardineria cesped', cesped:'jardineria', plantas:'jardineria', computadora:'pc', laptop:'pc', electrico:'electricista', luz:'electricista', ingles:'ingles', mercado:'mercados' };
-function coincideTexto(s, q){ return coincideCon(sinTildes([s.title, s.desc, s.sub, s.name, (catOf(s.cat)||{}).name, s.dist].join(' ')), q); }
+function coincideTexto(s, q){ return coincideCon(sinTildes([s.title, s.desc, ...subsDe(s), s.name, (catOf(s.cat)||{}).name, s.dist].join(' ')), q); }
 function coincideCon(hay, q){
   return sinTildes(q).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).every(w => {
     const opciones = [w, w.length > 4 ? w.replace(/(es|s)$/, '') : '', ...(SINONIMOS[w] ? [SINONIMOS[w]] : [])];
@@ -1120,7 +1055,7 @@ function coincideCon(hay, q){
 }
 function filtrarServicios(all){
   S.cercaDe = null;
-  const base = all.filter(s => (!S.cat||s.cat===S.cat) && (!S.sub||s.sub===S.sub) && (!S.q || coincideTexto(s, S.q)));
+  const base = all.filter(s => (!S.cat||s.cat===S.cat) && (!S.sub||subsDe(s).includes(S.sub)) && (!S.q || coincideTexto(s, S.q)));
   let list = base.filter(s => enDist(s, S.dist));
   // Si no hay nadie en ese distrito, mostramos a los más cercanos 
   if (!list.length && S.dist && GEO[S.dist]) {
@@ -1147,7 +1082,7 @@ function resultados(){
   if (F.has('oro')) list = list.filter(s => nivel(s) === 'oro');
   if (F.has('exp')) list = list.filter(s => (s.trabajos || 0) >= 50);
   const o = S.ordB || 'rec';
-  list.sort(o === 'precio' || F.has('barato') ? (a,b) => a.price - b.price || d(a) - d(b) : o === 'cerca' || F.has('cerca') ? (a,b) => d(a) - d(b) : o === 'nota' ? (a,b) => (b.n ? b.rating : 0) - (a.n ? a.rating : 0) || b.n - a.n : (a,b) => (S.dist ? 0 : (d(a) > 25) - (d(b) > 25)) || score(b) - score(a));
+  list.sort(o === 'antes' ? (a,b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || (a.respMin || 999) - (b.respMin || 999) || d(a) - d(b) : o === 'cerca' || F.has('cerca') ? (a,b) => d(a) - d(b) : o === 'nota' ? (a,b) => (b.n ? b.rating : 0) - (a.n ? a.rating : 0) || b.n - a.n : (a,b) => (S.dist ? 0 : (d(a) > 25) - (d(b) > 25)) || score(b) - score(a));
   return list;
 }
 const CORTO = { hogar: 'Limpieza', belleza: 'Belleza', cocina: 'Cocina', construccion: 'Reparaciones', educacion: 'Clases', eventos: 'Eventos', salud: 'Salud', mandados: 'Mandados', transporte: 'Cargas', automotriz: 'Autos', manualidades: 'Manualidades', costura: 'Costura', cerrajeria: 'Cerrajería', reciclaje: 'Reciclaje' };
@@ -1169,10 +1104,13 @@ const RUBRO_IC = {
   reciclaje: '<path d="M8.800 8.500 12 3.500l3.200 5M12.500 3.500l4.700 7.700M17.800 13l3 5h-7M20.800 18l-2.600 0M10 18H3.200l3.500-6M3.200 18l1.200-2"/>' };
 const rubroBtn = k => `<button class="rub" data-c="${k.id}" aria-label="${esc(k.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RUBRO_IC[k.id] || ''}</svg><b>${CORTO[k.id] || esc(k.name)}</b></button>`;
 const filaEnLinea = l => `<div class="enlinea">${l.map(s => `<button class="el" data-open="${s.id}"><span class="avr">${avatar(s)}<i></i></span><b>${esc(primerNombre(s))}</b><small>${CORTO[s.cat] || esc(s.sub)}</small></button>`).join('')}</div>`;
+// Un anuncio puede tener varias subcategorías: s.subs. La primera (s.sub) es la principal
+const subsDe = s => s.subs && s.subs.length ? s.subs : [s.sub].filter(Boolean);
+const subTxt = s => { const L = subsDe(s); return L.length > 1 ? `${L[0]} y ${L.length - 1} más` : L[0] || ''; };
 function filaServicio(s){
   return `<article class="fila"><button data-open="${s.id}"><span class="avr">${avatar(s)}${s.online ? '<i title="En línea"></i>' : ''}</span>
-    <span class="t"><b>${esc(s.name)}</b><span>${s.boosted || s.featured ? 'Anuncio, ' : ''}${esc(s.sub)}</span></span>
-    <span class="p"><b>S/ ${s.price}</b><small><i class="est f-${formOf(s)}" title="${FORM[formOf(s)]}">★</i> ${s.n ? s.rating.toFixed(1) : 'Nuevo'}<span>${distTxt(s).replace('a menos de', 'menos de').replace(/^a /, '')}</span></small></span></button></article>`;
+    <span class="t"><b>${esc(s.name)}</b><span>${s.boosted || s.featured ? 'Anuncio, ' : ''}${esc(subTxt(s))}</span></span>
+    <span class="p"><b><i class="est f-${formOf(s)}" title="${FORM[formOf(s)]}">★</i> ${s.n ? s.rating.toFixed(1) : 'Nuevo'}</b><small>${distTxt(s).replace('a menos de', 'menos de').replace(/^a /, '')}</small></span></button></article>`;
 }
 function drawBuscar(){
   const firma = [S.ordB, S.q, S.cat, S.sub, S.dist, S.form, [...(S.fb || [])].join()].join('|'); if (firma !== S.firmaB) { S.lim = 20; S.firmaB = firma; }
@@ -1188,7 +1126,7 @@ function drawBuscar(){
       <div class="section-h"><h2>En línea ahora</h2></div>${filaEnLinea(S.services.filter(s => s.active && s.online).sort((a, b) => score(b) - score(a)).slice(0, 8))}
       <div class="dos" style="margin-top:32px"><button class="btn line" id="vertodos">Ver a todos</button><button class="btn line" id="desliza">Descubrir</button></div>`
     : `${c ? `<div class="subs">${['',...c.subs].map(x=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${(S.sub||'')===x}">${x?esc(x):'Todo'}</button>`).join('')}</div>` : ''}
-    <div class="ordenar"><div class="tabs-line" role="group" aria-label="Ordenar">${[['rec', 'Sugeridos'], ['cerca', 'Cerca'], ['precio', 'Precio'], ['nota', 'Nota']].map(([k, n]) => `<button data-ordb="${k}" aria-pressed="${(S.ordB || 'rec') === k}">${n}</button>`).join('')}</div>${filtrosMenu()}</div>
+    <div class="ordenar"><div class="tabs-line" role="group" aria-label="Ordenar">${[['rec', 'Sugeridos'], ['cerca', 'Cerca'], ['antes', 'Rápidos'], ['nota', 'Nota']].map(([k, n]) => `<button data-ordb="${k}" aria-pressed="${(S.ordB || 'rec') === k}">${n}</button>`).join('')}</div>${filtrosMenu()}</div>
     ${mapa ? `<div class="mapa" id="mapa" aria-label="Mapa de personas cerca"></div>` : ''}
     ${S.cercaDe ? `<p class="note cerca">Nadie en ${esc(S.cercaDe)} todavía. Estos son los más cercanos.</p>` : ''}
     ${list.length ? `<div class="gente">${list.slice(0, S.lim || 20).map(filaServicio).join('')}</div>${list.length > (S.lim || 20) ? `<button class="btn line ancho" id="masres">Ver más</button>` : ''}` : '<div class="empty">No encontramos a nadie. Prueba otra palabra o quita filtros.</div>'}
@@ -1500,8 +1438,6 @@ function distritoCercano(lat, lng){ let mejor = null, min = 40; for (const [k, g
 function horaTxt(h){ if (h == null) return 'Cualquier hora'; return h === 0 ? '12 am' : h < 12 ? h + ' am' : h === 12 ? '12 m' : (h - 12) + ' pm'; }
 function hnumG(t, ref){ const m = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|m\b)?/i.exec(t || ''); if (!m) return null; let h = +m[1] + (m[2] ? +m[2] / 60 : 0); const ap = (m[3] || ref || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; return h; }
 function rangoFranja(f){ const [a, b] = String(f).split('–'); const fin = hnumG(b); const apB = (/(am|pm)/i.exec(b) || [])[1]; let ini = hnumG(a, /(am|pm)/i.test(a) ? null : apB); if (ini > fin) ini -= 12; return [ini, fin]; }
-// "3 pm" -> la franja de 2 h que la contiene ("3 – 5 pm"); si ya es una franja, la devuelve
-function franjaDeHora(t){ if (!t) return null; if (C.HORAS.includes(t)) return t; const h = hnumG(t); if (h == null) return null; return C.HORAS.find(f => { const [i, z] = rangoFranja(f); return h >= i && h < z; }) || null; }
 // ¿Esta persona atiende a esa hora (y ese día)? Usa el horario de su anuncio
 function puedeA(s, h, iso){
   if (h == null) return true; const p = String(s.hours || '').split(/[–-]/); const a = hnumG(p[0]), b = hnumG(p[1]);
@@ -1516,7 +1452,7 @@ async function pintarDispo(d){
   const yo = S.user && S.user.id; const punto = d.lat != null ? [d.lat, d.lng] : GEO[d.dist];
   const iso = d.when === 'hoy' ? diaISO(0) : d.when === 'manana' ? diaISO(1) : d.when === 'fecha' ? d.date || null : null;
   let L = S.services.filter(s => s.active !== false && s.cat === d.cat && s.providerId !== yo && (s.dist === 'Online' || !punto || !geoOf(s) || kmEntre(punto, geoOf(s)) <= 15));
-  const mismos = L.filter(s => s.sub === d.sub); if (mismos.length) L = mismos;
+  const mismos = L.filter(s => subsDe(s).includes(d.sub)); if (mismos.length) L = mismos;
   const pueden = L.filter(s => puedeA(s, d.hora, iso)), conect = pueden.filter(s => s.online);
   box.innerHTML = L.length ? `${I('bolt2')}<div><b>${L.length} ${L.length===1?'persona':'personas'} de ${esc((d.sub||'').toLowerCase())} cerca${d.hora != null ? ` · <span class="ok-t">${pueden.length} pueden a las ${horaTxt(d.hora)}</span>` : ''} · ${conect.length} en línea ahora</b>
     <span>Avisamos primero a quienes pueden a esa hora y están conectados: así te cotizan más rápido.</span></div>`
@@ -1575,51 +1511,30 @@ function ejemploNecesidad(sub){
 
 // ---------- Caja de "Pedir cotizaciones" en Inicio ----------
 const primerNombre = s => String(s.name || '').replace(/^(Ps\.|Lic\.|Don)\s/, '').split(' ')[0];
-// Caja única: lo urgente primero; "Planifícalo" cambia el botón a cotizaciones
-const ESCENAS = { urg: [['Se rompió el caño…', 'p-fuga'], ['Se fue la luz…', 'p-luz'], ['Se atoró el lavadero…', 'w-plomero']],
-  plan: [['Quiero pintar mi sala…', 'w-pintura'], ['Limpieza para el sábado…', 'p-limpieza'], ['Me mudo el domingo…', 'p-mudanza'], ['Somos doce a almorzar…', 'p-comida'], ['El pantalón me queda largo…', 'p-costura']] };
-let vidaT; 
-function vidaCaja(){
-  clearTimeout(vidaT); const c = $('#caja'), q = $('#cajaq'); if (!c || !q) return; const E = ESCENAS[S.pide.modo], F = [...c.querySelectorAll('.caja-foto img')], pb = $('#cajapausa');
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; if (pb) pb.hidden = quieto; if (quieto) return;
-  let k = 0, vueltas = 0, pausa = false;
-  const escribe = (t, n, fin) => { if (!q.isConnected || pausa) return; q.placeholder = t.slice(0, n); vidaT = setTimeout(() => n < t.length ? escribe(t, n + 1, fin) : fin(), n < t.length ? 42 : 2600); };
-  const sigue = () => { if (!q.isConnected || pausa) return; if (q.value || document.activeElement === q || document.hidden) { q.placeholder = E[k][0]; vidaT = setTimeout(sigue, 2000); return; }
-    k = (k + 1) % E.length; if (!k && ++vueltas > 2) { pon(); q.placeholder = E[0][0]; if (pb) pb.hidden = true; return; } pon(); escribe(E[k][0], 1, sigue); };
-  const pon = () => F.forEach((f, i) => { if (i === k || i === (k + 1) % E.length) f.loading = 'eager'; f.classList.toggle('on', i === k); });
-  vidaT = setTimeout(sigue, 3200);
-  if (pb) pb.onclick = () => { pausa = !pausa; pb.textContent = pausa ? 'Seguir' : 'Pausar'; clearTimeout(vidaT); if (pausa) q.placeholder = E[k][0]; else sigue(); };
+// Caja de Inicio: dos botones, Es urgente y Cotizar. El detalle (texto, voz, fotos) se pide en la pantalla siguiente
+const FOTOS_VIDA = ['p-fuga', 'p-luz', 'p-mudanza', 'p-limpieza', 'p-comida', 'p-costura'];
+const fotosVida = () => `<div aria-hidden="true">${FOTOS_VIDA.map((f, i) => `<img src="img/${f}.jpg" alt="" ${i ? 'loading="lazy"' : 'class="on" fetchpriority="high"'}>`).join('')}</div><button type="button" class="vida-p">Pausar</button>`;
+let vidaT;
+// Cambia la foto sola, da 3 vueltas y se detiene; se puede pausar y respeta "reducir movimiento"
+function vidaFotos(caja){
+  clearTimeout(vidaT); if (!caja) return; const F = [...caja.querySelectorAll('img')], pb = caja.querySelector('.vida-p');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pb.hidden = true; return; }
+  let k = 0, pasos = 0, pausa = false;
+  const sigue = () => { if (!caja.isConnected || pausa) return; if (document.hidden) { vidaT = setTimeout(sigue, 2000); return; }
+    k = (k + 1) % F.length; F.forEach((f, i) => { if (i === k || i === (k + 1) % F.length) f.loading = 'eager'; f.classList.toggle('on', i === k); });
+    if (++pasos >= F.length * 3) { pb.hidden = true; return; } vidaT = setTimeout(sigue, 3600); };
+  F[1].loading = 'eager'; vidaT = setTimeout(sigue, 3000);
+  pb.onclick = () => { pausa = !pausa; pb.textContent = pausa ? 'Seguir' : 'Pausar'; clearTimeout(vidaT); if (!pausa) sigue(); };
 }
 function cajaPedir(){
-  const hayUrg = UCF().TIPOS.length > 0; const p = S.pide ||= { modo: 'urg', txt: '', fotos: [], audio: null }; if (!hayUrg) p.modo = 'plan';
-  const u = p.modo === 'urg', n = u ? enLineaUrg() : 0;
-  return `<div class="caja-tx"><h1>¿Qué tienes<br>que resolver?</h1>
-    ${hayUrg ? `<div class="modo" role="group" aria-label="¿Para cuándo?"><button data-modop="urg" aria-pressed="${u}">${I('bolt')} Es urgente</button><button data-modop="plan" aria-pressed="${!u}">Planifícalo</button></div>` : ''}
-    <form class="caja-f ${u ? 'urg' : ''}" id="cajaf"><div class="caja-q"><input id="cajaq" maxlength="300" autocomplete="off" aria-label="Cuenta qué necesitas" placeholder="${ESCENAS[p.modo][0][0]}" value="${esc(p.txt)}">
-        <button type="button" id="cajamic" class="${p.audio ? 'on' : ''}" aria-label="${p.audio ? 'Nota de voz lista. Grabar otra' : 'Grabar nota de voz'}">${I('mic')}</button>
-        <label class="${p.fotos.length ? 'on' : ''}" aria-label="Agregar foto" tabindex="0">${I('cam')}<input type="file" id="cajafoto" accept="image/*" hidden></label></div>
-      <button class="caja-b">${u ? 'Buscar a alguien ahora' : 'Pedir cotizaciones'}</button></form>
-    <p>${p.audio || p.fotos.length ? `${[p.audio ? 'Nota de voz lista' : '', p.fotos.length ? `${p.fotos.length} ${p.fotos.length === 1 ? 'foto' : 'fotos'}` : ''].filter(Boolean).join(' y ')}. <button type="button" class="link" id="cajaquita">Quitar</button>` : u ? (n ? `${n} ${n === 1 ? 'técnico' : 'técnicos'} en línea ahora` : 'Buscamos cerca de ti') : 'Recibes hasta 5 precios'}</p></div>
-    <div class="caja-foto"><div aria-hidden="true">${ESCENAS[p.modo].map(([, f], i) => `<img src="img/${f}.jpg" alt="" loading="lazy" class="${i ? '' : 'on'}">`).join('')}</div><button type="button" id="cajapausa">Pausar</button></div>`;
-}
-// Adivina el servicio por lo que escribió la persona ("quiero pintar mi sala" → Pintores)
-function adivinaServicio(txt){
-  const ws = sinTildes(txt).split(/[^a-z0-9]+/).filter(w => w.length > 3 && !STOP.has(w)); let mejor = null, max = 0;
-  CATS.forEach(k => k.subs.forEach(sub => { const h = sinTildes(sub), n = ws.filter(w => coincideCon(h, w)).length; if (n > max) { max = n; mejor = { cat: k.id, sub }; } }));
-  if (mejor) return mejor; const u = detectarUrgencia(txt); return u ? { cat: u.cat, sub: u.sub } : null;
+  return `<div class="caja-tx"><h1>Conectamos<br>necesidades con<br>oportunidades</h1>
+    <div class="modo">${UCF().TIPOS.length ? `<button id="cajaurg" class="urg">${I('bolt')} Es urgente</button>` : ''}<button id="cajacot">Cotizar</button></div></div>
+    <div class="caja-foto">${fotosVida()}</div>`;
 }
 function bindCaja(){
-  const c = $('#caja'); if (!c) return; const p = S.pide; const q = $('#cajaq');
-  const otra = () => { p.txt = $('#cajaq').value; c.innerHTML = cajaPedir(); bindCaja(); };
-  c.querySelectorAll('[data-modop]').forEach(b => b.onclick = () => { p.modo = b.dataset.modop; otra(); c.querySelector(`[data-modop="${p.modo}"]`).focus({ preventScroll: true }); });
-  q.oninput = () => { p.txt = q.value; }; vidaCaja();
-  $('#cajamic').onclick = () => grabarNota(a => { p.audio = a; otra(); });
-  $('#cajafoto').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (p.fotos.length >= 3) return toast('Máximo 3 fotos'); p.fotos.push(await achicarFoto(f)); otra(); });
-  const lb = c.querySelector('.caja-q label'); lb.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#cajafoto').click(); } };
-  { const x = $('#cajaquita'); if (x) x.onclick = () => { p.fotos = []; p.audio = null; otra(); }; }
-  $('#cajaf').onsubmit = e => { e.preventDefault(); const { modo, fotos, audio } = p, txt = q.value.trim(); S.pide = { modo, txt: '', fotos: [], audio: null };
-    if (modo === 'urg') { S.urg = { txt, tipo: detectarUrgencia(txt), manual: false, fotos, audio, dist: null, lat: null, lng: null }; return go('urgente'); }
-    publicarNecesidad({ ...(txt ? adivinaServicio(txt) || {} : {}), desc: txt, fotos, audio }); };
+  const c = $('#caja'); if (!c) return; vidaFotos(c.querySelector('.caja-foto'));
+  { const u = $('#cajaurg'); if (u) u.onclick = () => go('urgente'); }
+  $('#cajacot').onclick = () => publicarNecesidad();
 }
 async function pintarCajaPedir(){
   if (!S.user) return;
@@ -1790,41 +1705,38 @@ function reservar(s, opt = {}){
   let horario = null; const ocupadas = {};
   // Sin regla de horario: se puede pedir cualquier día y franja; quien atiende confirma o propone otra
   const enHorario = () => true; const trabajaDia = () => true; void horario;
-  const hayHoy = C.HORAS.some(h => libre(h, diaISO(0)));
+  const hayHoy = ahora() < 22;
   let sugerida = opt.cuando === 'hoy' ? diaISO(0) : opt.cuando === 'manana' ? diaISO(1) : opt.cuando === 'fecha' && opt.fecha ? opt.fecha : null;
   let avisoHoy = false; if (sugerida === diaISO(0) && !hayHoy) { sugerida = diaISO(1); avisoHoy = true; }
-  let sel = sugerida, slot = franjaDeHora(opt.hora);
+  let sel = sugerida;
+  const h0 = hnum(opt.hora), hv = h0 == null ? { libre: false, desde: '', hasta: '' } : { libre: false, desde: `${String(Math.floor(h0)).padStart(2, '0')}:${h0 % 1 ? '30' : '00'}`, hasta: h0 >= 22 ? '23:59' : `${String(Math.floor(h0) + 2).padStart(2, '0')}:00` };
   let mes = sel ? new Date(+sel.slice(0,4), +sel.slice(5,7) - 1, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1); let calAbierto = false;
-  const porHora = /hora/i.test(s.unit);
-  // Franjas que ya pasaron hoy no se pueden elegir
-  const pasada = h => !libre(h, sel) || !enHorario(h, sel) || (ocupadas[sel] || []).includes(h);
+  // Choca con una cita que ya tiene ese día
+  const choca = t => { if (hv.libre) return null; const [a, b] = franja(t); return (ocupadas[sel] || []).find(o => { if (!/–/.test(o)) return false; const [x, y] = franja(o); return a < y && x < b; }) || null; };
   const dibujar = () => {
     const y = mes.getFullYear(), mo = mes.getMonth(), first = new Date(y, mo, 1).getDay(), dias = new Date(y, mo + 1, 0).getDate();
     const celdas = [...Array(first).fill(null), ...Array.from({length: dias}, (_, i) => new Date(y, mo, i + 1, 12))];
-    const horas = porHora ? +($('#hrs')?.value || 2) : 1;
-    const total = opt.monto || s.price * horas;
-    if (slot && pasada(slot)) slot = null;
     $('#calbox').innerHTML = `${sugerida ? `<div class="sugerida">${I('bolt2')}<span>${avisoHoy ? 'Hoy ya no quedan horarios, así que te sugerimos <b>mañana</b> a primera hora.' : `Te sugerimos ${sugerida === diaISO(0) ? '<b>hoy</b>' : sugerida === diaISO(1) ? '<b>mañana</b>' : `el <b>${esc(fechaLarga(sugerida))}</b>`}, como pediste.`} Puedes cambiarla.</span></div>` : ''}
       <div class="field"><label for="bfe">Fecha</label>${campoFecha('bfe', sel, 'calt')}</div>
       <div class="calwrap" ${calAbierto ? '' : 'hidden'}><div class="calhd"><button class="iconbtn" id="mprev" aria-label="Mes anterior" ${mo===hoy.getMonth()&&y===hoy.getFullYear()?'disabled':''}>${I('back')}</button><b>${MESES[mo][0].toUpperCase()+MESES[mo].slice(1)} ${y}</b><button class="iconbtn" id="mnext" aria-label="Mes siguiente">${I('back')}</button></div>
       <div class="cal">${DIAS.map(d=>`<span class="dh">${d}</span>`).join('')}${celdas.map(d=>{ if(!d) return '<span></span>'; const iso = d.toISOString().slice(0,10); const ok = d >= hoy && (iso !== diaISO(0) || hayHoy);
         return `<button class="dd ${iso===diaISO(0)?'hoy':''}" data-d="${iso}" ${ok?'':'disabled'} aria-pressed="${sel===iso}">${d.getDate()}</button>`; }).join('')}</div></div>
       ${s.hours ? `<span class="note">${I('clock')} Horario habitual: ${esc(s.hours)}. Puedes pedir otra hora; ${esc(s.name.split(' ')[0])} confirma.</span>` : ''}
-      <span class="lbl" style="margin-top:10px;display:block">Hora de llegada</span>
-      ${!sel ? '<p class="note">Primero elige el día.</p>' : C.HORAS.every(pasada) ? `<p class="note">${sel === diaISO(0) ? 'Hoy ya no quedan horarios. Elige otro día.' : 'Ese día ya tiene todas las horas ocupadas.'}</p>` : ''}
-      <div class="chips wrap horas">${C.HORAS.map(h=>{ const oc = sel && (ocupadas[sel] || []).includes(h); return `<button class="chip ${oc?'ocupada':''}" data-slot="${h}" aria-pressed="${slot===h}" ${!sel || pasada(h)?'disabled':''} title="${oc?'Ya tiene una cita a esa hora':''}">${h}${oc?' · ocupado':''}</button>`; }).join('')}</div>
-      <div class="totbox"><span>${opt.monto ? 'Monto acordado' : `S/ ${s.price} /${esc(s.unit)}${porHora?` × ${horas} h`:''}`}</span><b>${soles(total)}</b></div>`;
+      <span class="lbl" style="margin-top:10px;display:block">¿Entre qué horas puede llegar?</span>
+      ${rangoHoras('bh', hv, 'A cualquier hora')}
+      ${(ocupadas[sel] || []).length ? `<p class="note">Ese día ya tiene: ${ocupadas[sel].map(esc).join(', ')}.</p>` : ''}`;
+    bindRango('bh', hv);
     $('#mnext').querySelector('svg').style.transform = 'rotate(180deg)';
     $('#mprev').onclick = () => { mes = new Date(y, mo - 1, 1); dibujar(); }; $('#mnext').onclick = () => { mes = new Date(y, mo + 1, 1); dibujar(); };
     $$('[data-d]').forEach(b => b.onclick = async () => { sel = b.dataset.d; calAbierto = false; await cargarOcupadas(sel); dibujar(); });
     { const t = $('#calt'); if (t) t.onclick = () => { calAbierto = !calAbierto; dibujar(); }; }
     bindCampoFecha('bfe', async v => { if (!v) return; if (v < diaISO(0)) return toast('Esa fecha ya pasó'); sel = v; mes = new Date(+v.slice(0,4), +v.slice(5,7) - 1, 1); await cargarOcupadas(sel); dibujar(); }, true);
-    $$('[data-slot]').forEach(b => b.onclick = () => { slot = b.dataset.slot; dibujar(); });
+
   };
   const cargarOcupadas = async dia => { if (!dia || ocupadas[dia] || !API.busySlots) return; try { ocupadas[dia] = await API.busySlots(s.providerId, dia); } catch (e) { ocupadas[dia] = []; } };
   openModal(`<div class="pad"><div class="phead" style="align-items:center;margin:0 0 10px">${av(s)}<div><h2 style="margin:0">Agendar cita</h2><span class="note">${esc(s.name)} · ${esc(s.sub)}</span></div></div>
     <div id="calbox"></div>
-    ${porHora && !opt.monto ? `<div class="field"><label for="hrs">Duración</label><select id="hrs">${[1,2,3,4,6,8].map(h=>`<option value="${h}" ${h===2?'selected':''}>${h} ${h===1?'hora':'horas'}</option>`).join('')}</select></div>` : ''}
+    ${opt.monto ? `<div class="totbox"><span>Monto acordado</span><b>${soles(opt.monto)}</b></div>` : `<div class="field"><label for="bmon">Precio que acordaron (S/)</label><input id="bmon" type="number" inputmode="decimal" min="1" placeholder="Ej. 80"><span class="note">Acuérdalo antes por el chat. ${esc(s.name.split(' ')[0])} lo confirma.</span></div>`}
     <div class="field"><label for="bdesc">Detalles para el día</label><textarea id="bdesc" rows="2" maxlength="300" placeholder="Referencias del lugar (sin número de casa), qué llevar, etc."></textarea></div>
     <div class="wz-res">${I('shield')}<span>Le pagas directo a ${esc(s.name.split(' ')[0])} cuando termine el trabajo (efectivo, Yape o Plin). A ti no te cobramos nada.</span></div>
     <button class="btn big aji" id="bok" style="margin-top:12px">${I('cal')} Confirmar cita</button>
@@ -1832,11 +1744,12 @@ function reservar(s, opt = {}){
   dibujar();
   (async () => { try { horario = API.availability ? await API.availability(s.providerId) : null; } catch (e) { horario = null; } if (horario && !horario.length) horario = null;
     if (sel && !trabajaDia(sel)) { sel = null; } await cargarOcupadas(sel); if ($('#calbox')) dibujar(); })();
-  const h = $('#hrs'); if (h) h.onchange = dibujar;
   $('#bok').onclick = run(async () => {
-    if (!sel) return toast('Elige un día'); if (!slot) return toast('Elige la hora de llegada');
-    const horas = porHora && !opt.monto ? +$('#hrs').value : 1;
-    const b = await API.createBooking({ serviceId: s.id, date: sel, slot, hours: horas, desc: protegerTexto($('#bdesc').value.trim()).texto, total: opt.monto || s.price * horas, chatId: opt.chatId, dist: opt.dist });
+    if (!sel) return toast('Elige un día'); const slot = rangoTxt(hv, 'Cualquier hora'); if (!slot) return toast('Revisa las horas: la final debe ser después de la inicial');
+    if (!hv.libre && sel === diaISO(0) && franja(slot)[1] <= ahora()) return toast('Esa hora ya pasó. Elige otra.');
+    { const o = choca(slot); if (o) return toast(`Ya tiene una cita de ${o}. Elige otra hora.`); }
+    const total = opt.monto || +$('#bmon').value; if (!(total > 0)) return toast('Escribe el precio que acordaron');
+    const b = await API.createBooking({ serviceId: s.id, date: sel, slot, hours: 1, desc: protegerTexto($('#bdesc').value.trim()).texto, total, chatId: opt.chatId, dist: opt.dist });
     close(); confetti(); toast('Cita enviada. Te avisamos cuando la confirme.', 'exito'); S.cotSeg = 'citas'; S.citaAbierta = b.id; go('cotizaciones');
   });
 }
@@ -2167,33 +2080,25 @@ $('#home').onclick = () => { S.cat = S.sub = S.filter = null; S.q = S.dist = '';
 $('#wallet').onclick = () => go('planes');
 window.addEventListener('saveday:auth', () => refreshUser());
 (() => { const q = new URLSearchParams(location.search).get('paleta'); if (q && PALETAS.some(p => p[0] === q)) aplicarPaleta(q); else document.documentElement.dataset.palette = paletaActual(); })();
-(async () => { await refreshUser(); S.safety = await API.getSafety(); drawSafety(); if (tocaPortada()) S.view = 'portada'; render(); recordar(); setInterval(recordar, 60e3); })();
+(async () => { await refreshUser(); if (tocaPortada()) S.view = 'portada'; render(); recordar(); setInterval(recordar, 60e3); })();
 async function recordar(){ if (!S.user || !API.runReminders || API.mode !== 'demo') return; try { const n = await API.runReminders(); if (n) renderNav(); } catch (e) {} }
 // Botón de tema en la barra superior
 (() => { const b = document.getElementById('themeBtn'); if (!b) return; aplicarTema(temaActual()); b.onclick = () => { const r = document.documentElement; const oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); aplicarTema(oscuro ? 'claro' : 'oscuro'); }; })();
 
 // ===================== v14: cuenta segura, soporte, correos, PDF y panel de control =====================
-function avisoCorreo(){
-  const old = $('#avisoCorreo'); if (old) old.remove();
-  if (!S.user || S.user.emailOk !== false || S.view === 'cuenta') return;
-  const d = document.createElement('div'); d.id = 'avisoCorreo'; d.className = 'aviso-correo';
-  d.innerHTML = `${I('send')}<span><b>Confirma tu correo</b> para pedir cotizaciones, cotizar y agendar.</span><button class="btn sm aji">Ingresar código</button>`;
-  d.querySelector('button').onclick = () => pantallaVerificar(S.user.email); const app = $('#app'); app.prepend(d);
-}
 async function pintarSeguridad(){
   const box = $('#seguridad'); if (!box || !S.user) return; const u = S.user;
-  const [tk, co] = await Promise.all([API.myTickets ? API.myTickets().catch(() => []) : [], API.myEmails ? API.myEmails().catch(() => []) : []]);
+  const tk = API.myTickets ? await API.myTickets().catch(() => []) : [];
   const abiertos = tk.filter(t => ['abierto', 'en_proceso'].includes(t.estado)).length;
   box.innerHTML = `<div class="section-h"><h2>${I('lock')} Seguridad y cuenta</h2></div>
     <div class="seglist">
-      <div class="segitem ${u.emailOk ? 'ok' : 'warn'}">${I('send')}<div><b>Correo</b><span>${esc(u.email)} · ${u.emailOk ? 'confirmado' : 'sin confirmar'}</span></div>${u.emailOk ? '' : '<button class="btn sm aji" id="sgv">Confirmar</button>'}</div>
+      <div class="segitem ok">${I('user')}<div><b>Usuario</b><span>${esc(u.email)}</span></div></div>
       <div class="segitem ${u.dni ? 'ok' : 'warn'}">${I('idcard')}<div><b>DNI</b><span>${u.dni ? esc(u.dni) + ' · registrado, una cuenta por persona' : 'Sin registrar: lo necesitas para ofrecer servicios y recibir bonos'}</span></div>${u.dni ? '' : '<button class="btn sm aji" id="sgd">Registrar</button>'}</div>
       <div class="segitem">${I('key')}<div><b>Contraseña</b><span>${u.google ? 'Ingresas con Google' : 'Cámbiala si crees que alguien la conoce'}</span></div><button class="btn sm line" id="sgc">Cambiar</button></div>
       <div class="segitem">${I('chat')}<div><b>Ayuda y soporte</b><span>${tk.length ? `${tk.length} ${tk.length === 1 ? 'ticket' : 'tickets'}${abiertos ? ` · ${abiertos} abierto${abiertos > 1 ? 's' : ''}` : ''}` : 'Escríbenos si algo salió mal'}</span></div><button class="btn sm line" id="sgt">Abrir</button></div>
-      ${API.mode === 'demo' ? `<div class="segitem">${I('doc')}<div><b>Mis correos (demo)</b><span>${co.length} correos que en la versión real llegan a tu bandeja</span></div><button class="btn sm line" id="sgm">Ver</button></div>` : ''}
     </div>`;
   const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
-  on('sgv', () => pantallaVerificar(u.email)); on('sgt', () => soporte()); on('sgm', () => misCorreos());
+  on('sgt', () => soporte());
   on('sgd', () => { openModal(`<div class="pad"><h2>Registra tu DNI</h2><p class="note">Una cuenta por persona: así nadie se aprovecha de los bonos. Lo guardamos cifrado y solo se muestran los últimos 3 dígitos.</p>
       <div class="field"><label for="ddn">DNI</label><input id="ddn" inputmode="numeric" maxlength="8"></div><button class="btn big aji" id="ddok">Guardar</button></div>`);
     $('#ddn').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
@@ -2202,17 +2107,6 @@ async function pintarSeguridad(){
     openModal(`<div class="pad"><h2>Cambiar contraseña</h2>${u.google ? '' : '<div class="field"><label for="ca1">Contraseña actual</label><input id="ca1" type="password" autocomplete="current-password"></div>'}
       <div class="field"><label for="ca2">Nueva contraseña</label><input id="ca2" type="password" autocomplete="new-password"><span class="note">8 caracteres o más, con letras y números.</span></div><button class="btn big aji" id="caok">Guardar</button></div>`);
     $('#caok').onclick = run(async () => { await API.changePassword(($('#ca1') || {}).value || '', $('#ca2').value); close(); toast('Contraseña actualizada'); }); });
-}
-// Bandeja de correos del demo (en producción salen por Resend)
-async function misCorreos(email){
-  const L = S.user ? await API.myEmails() : API.emailsFor ? await API.emailsFor(email) : [];
-  bandeja(L, 'Mis correos');
-}
-function bandeja(L, titulo){
-  openModal(`<div class="pad"><h2>${esc(titulo)}</h2><p class="note">En el demo los correos no salen de tu equipo: aquí ves exactamente lo que recibiría cada persona.</p>
-    ${L.length ? `<div class="list">${L.map((c, i) => `<button class="row-item" data-mail="${i}"><span class="ic-round">${I('send')}</span><div class="info"><b>${esc(c.asunto)}</b><br><span class="note">Para ${esc(c.to)} · ${new Date(c.ts).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div></button>`).join('')}</div>` : '<div class="empty">Aún no hay correos.</div>'}
-    <div id="mailview"></div></div>`);
-  $$('[data-mail]').forEach(b => b.onclick = () => { const c = L[+b.dataset.mail]; const v = $('#mailview'); v.innerHTML = `<iframe class="mailframe" title="Vista del correo" sandbox=""></iframe>`; v.querySelector('iframe').srcdoc = c.html; v.scrollIntoView({ behavior: 'smooth' }); });
 }
 // Resumen membretado de la cita: se abre el diálogo de impresión para guardarlo como PDF
 function imprimirDoc(html){
@@ -2246,7 +2140,7 @@ function nuevoTicket(pre = {}){
     <div class="wz-foot"><button class="btn line" id="tkx">Cancelar</button><button class="btn aji" id="tkok">${I('send')} Enviar</button></div></div>`);
   $('#tkx').onclick = () => soporte();
   $('#tkok').onclick = run(async () => { const id = await API.createTicket({ tipo: $('#tkt').value, asunto: $('#tka').value, mensaje: protegerTexto($('#tkm').value).texto, bookingId: pre.bookingId });
-    toast('Ticket enviado. Te avisamos por correo.'); verTicket(id); });
+    toast('Ticket enviado. Te avisamos aquí en la app.'); verTicket(id); });
 }
 let tkPoll;
 async function verTicket(id){
@@ -2266,15 +2160,15 @@ async function verTicket(id){
 // ---------- Panel de control del equipo ----------
 async function panelControl(){
   const tab = S.admTab || 'resumen';
-  const TABS = [['resumen', 'chart', 'Resumen'], ['rendimiento', 'pulse', 'Día, semana, mes'], ['reclamos', 'shield', 'Reclamos'], ['empresas', 'idcard', 'Empresas'], ['tickets', 'chat', 'Tickets'], ['libro', 'book', 'Libro de reclamaciones'], ['presentaciones', 'video', 'Presentaciones'], ['usuarios', 'users', 'Usuarios'], ['alertas', 'flag', 'Alertas'], ['revision', 'idcard', 'Pagos e identidades'], ['correos', 'send', 'Correos']];
+  const TABS = [['resumen', 'chart', 'Resumen'], ['rendimiento', 'pulse', 'Día, semana, mes'], ['reclamos', 'shield', 'Reclamos'], ['empresas', 'idcard', 'Empresas'], ['tickets', 'chat', 'Tickets'], ['libro', 'book', 'Libro de reclamaciones'], ['presentaciones', 'video', 'Presentaciones'], ['usuarios', 'users', 'Usuarios'], ['alertas', 'flag', 'Alertas'], ['revision', 'idcard', 'Pagos e identidades']];
   const barra = () => `<div class="admtabs" role="tablist">${TABS.map(([k, ic, n]) => `<button role="tab" data-adm="${k}" aria-selected="${k === tab}">${I(ic)} ${n}</button>`).join('')}</div>`;
   const bindBarra = () => $$('[data-adm]').forEach(b => b.onclick = () => { S.admTab = b.dataset.adm; render(); });
   if (tab === 'revision') { await panelRevision(); const pg = $('#app .page'); pg.insertAdjacentHTML('afterbegin', `<h1>Panel de control</h1>${barra()}`); bindBarra(); return; }
   const base = c => { $('#app').innerHTML = `<div class="page" style="max-width:1040px"><h1>Panel de control</h1>${barra()}<div id="admc">${c}</div>${tab === 'resumen' ? accountFoot() : ''}</div>`; bindBarra(); if (tab === 'resumen') bindFoot(); };
   if (tab === 'resumen') { const o = await API.adminOverview(); const al = (await API.adminAlerts()).slice(0, 5);
-    const K = [['users', o.usuarios, 'Usuarios', `+${o.nuevos7} en 7 días`], ['send', o.sinCorreo, 'Sin confirmar correo', ''], ['idcard', o.verifPend, 'Identidades por revisar', ''], ['cal', o.citasActivas, 'Citas activas', `${o.citasHoy} hoy`],
-      ['quote', o.cotizaciones24, 'Cotizaciones 24 h', `${o.solicitudes24} solicitudes`], ['key', soles(o.comisionesMes), 'Comisiones del mes', 'trabajos terminados'], ['shield', o.reclamosAbiertos, 'Reclamos abiertos', ''], ['chat', o.ticketsAbiertos, 'Tickets abiertos', ''], ['flag', o.alertas, 'Alertas antifraude', ''], ['doc', o.correos24, 'Correos 24 h', '']];
-    base(`<div class="kpis admk">${K.map(([ic, v, l, sub], i) => `<button class="kpi" data-kgo="${['usuarios','usuarios','revision','resumen','resumen','resumen','reclamos','tickets','alertas','correos'][i]}"><span class="ic-round">${I(ic)}</span><b>${v}</b><span>${l}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>
+    const K = [['users', o.usuarios, 'Usuarios', `+${o.nuevos7} en 7 días`], ['idcard', o.verifPend, 'Identidades por revisar', ''], ['cal', o.citasActivas, 'Citas activas', `${o.citasHoy} hoy`],
+      ['quote', o.cotizaciones24, 'Cotizaciones 24 h', `${o.solicitudes24} solicitudes`], ['key', soles(o.comisionesMes), 'Comisiones del mes', 'trabajos terminados'], ['shield', o.reclamosAbiertos, 'Reclamos abiertos', ''], ['chat', o.ticketsAbiertos, 'Tickets abiertos', ''], ['flag', o.alertas, 'Alertas antifraude', '']];
+    base(`<div class="kpis admk">${K.map(([ic, v, l, sub], i) => `<button class="kpi" data-kgo="${['usuarios','revision','resumen','resumen','resumen','reclamos','tickets','alertas'][i]}"><span class="ic-round">${I(ic)}</span><b>${v}</b><span>${l}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>
       <div class="section-h"><h2>Atender primero</h2></div>
       ${al.length || o.reclamosAbiertos || o.ticketsAbiertos ? `<div class="list">${o.reclamosAbiertos ? `<button class="row-item" data-kgo="reclamos"><span class="ic-round">${I('shield')}</span><div class="info"><b>${o.reclamosAbiertos} reclamo(s) por resolver</b><br><span class="note">La comisión y el cierre automático quedan congelados hasta resolver.</span></div></button>` : ''}
         ${o.ticketsAbiertos ? `<button class="row-item" data-kgo="tickets"><span class="ic-round">${I('chat')}</span><div class="info"><b>${o.ticketsAbiertos} ticket(s) abiertos</b><br><span class="note">Meta: responder en menos de 24 horas hábiles.</span></div></button>` : ''}
@@ -2304,7 +2198,7 @@ async function panelControl(){
       <div class="section-h"><h2>Registro de acciones del equipo</h2></div>${au.length ? `<div class="list">${au.map(a => `<div class="row-item"><div class="info"><b>${esc(a.porN)}</b> ${a.accion === 'suspender' ? 'suspendió' : 'reactivó'} a <b>${esc(a.usuarioN)}</b><br><span class="note">${new Date(a.ts).toLocaleString('es-PE')} ${a.motivo ? '· ' + esc(a.motivo) : ''}</span></div></div>`).join('')}</div>` : '<p class="note">Aún no hay acciones.</p>'}`); return; }
   if (tab === 'presentaciones') { base('<div id="presAdm"></div>'); return pintarPresAdmin(); }
   if (tab === 'libro') { base('<div id="libroAdm"></div>'); return pintarLibroAdmin(); }
-  if (tab === 'correos') { const L = await API.allEmails(); base(`<p class="note">${L.length} correos generados. En producción salen por Resend desde la función enviar-correo; aquí se ven tal cual.</p><button class="btn line" id="vercorreos">${I('send')} Abrir bandeja</button>`); $('#vercorreos').onclick = () => bandeja(L, 'Correos enviados'); return; }
+
 }
 const ALERTA_TXT = { dispositivo: 'Varias cuentas en un mismo equipo', dni_repetido: 'DNI ya registrado', contacto: 'Intenta compartir su contacto', cancelaciones: 'Cancela seguido' };
 function pedirTexto(titulo, ph){ return new Promise(res => { openModal(`<div class="pad"><h2>${esc(titulo)}</h2><div class="field"><input id="ptx" maxlength="200" placeholder="${esc(ph || '')}"></div><div class="wz-foot"><button class="btn line" id="ptno">Cancelar</button><button class="btn aji" id="ptsi">Confirmar</button></div></div>`);
@@ -2322,33 +2216,17 @@ window.addEventListener('saveday:recovery', () => nuevaClave());
 // ===================== v15: hora escrita, empresas, avisos, reseñas, rendimiento, reclamos v2 y seguridad =====================
 function horaTxtMin(v){ const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); if (!m) return v || ''; const h = +m[1], mi = m[2]; const t = h === 0 ? '12' : h > 12 ? String(h - 12) : String(h); return `${t}${mi !== '00' ? ':' + mi : ''} ${h < 12 ? 'am' : h === 12 && mi === '00' ? 'm' : 'pm'}`; }
 function rucValido(r){ r = String(r || ''); if (!/^(10|15|17|20)\d{9}$/.test(r)) return false; const W = [5,4,3,2,7,6,5,4,3,2]; let t = 0; for (let i = 0; i < 10; i++) t += +r[i] * W[i]; let d = 11 - (t % 11); if (d === 10) d = 0; if (d === 11) d = 1; return d === +r[10]; }
-// Verificación en dos pasos al entrar desde un equipo nuevo
-function pantallaEquipo(email){
-  $('#app').innerHTML = `<div class="auth"><span class="ic-round grande">${I('lock')}</span><h1 style="font-size:30px;margin:12px 0 6px">Confirma que eres tú</h1>
-    <p class="lead">Estás entrando desde un equipo nuevo. Te enviamos un código a <b>${esc(email)}</b>.</p>
-    <div class="panel"><div class="field"><label for="dcod">Código</label><input id="dcod" class="codigo-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
-      <button class="btn big" id="dok">Entrar</button>${API.mode === 'demo' ? '<button class="link" id="dbox">Ver el correo (demo)</button>' : ''}
-      <p class="note">Si no fuiste tú, alguien conoce tu contraseña: cámbiala desde "¿Olvidaste tu contraseña?".</p><button class="link" id="dback">Volver</button></div></div>`;
-  const ok = run(async () => { await API.verifyDevice(email, $('#dcod').value); await refreshUser(); toast('Equipo confirmado'); loggedIn(); });
-  $('#dok').onclick = ok; const c = $('#dcod'); c.oninput = () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) ok(); }; c.focus();
-  const b = $('#dbox'); if (b) b.onclick = () => misCorreos(email); $('#dback').onclick = () => login('in');
-}
 async function pintarSeguridadExtra(){
   const L = $('#seguridad .seglist'); if (!L || !S.user) return; const u = S.user;
-  const [emp, devs, pr] = await Promise.all([u.tipo === 'empresa' && API.myCompany ? API.myCompany().catch(() => null) : null, API.myDevices ? API.myDevices().catch(() => []) : [], API.prefs ? API.prefs().catch(() => null) : null]);
+  const [emp, devs] = await Promise.all([u.tipo === 'empresa' && API.myCompany ? API.myCompany().catch(() => null) : null, API.myDevices ? API.myDevices().catch(() => []) : []]);
   const EST = { sin_documentos: ['warn', 'Falta subir documentos'], pendiente: ['', 'En revisión'], aprobada: ['ok', 'Empresa verificada'], rechazada: ['bad', 'Rechazada: revisa la nota'] };
   L.insertAdjacentHTML('beforeend', `${emp ? `<div class="segitem ${emp.estado === 'aprobada' ? 'ok' : 'warn'}">${I('idcard')}<div><b>${esc(emp.razon)}</b><span>RUC ${esc(emp.ruc)} · ${EST[emp.estado][1]}${emp.nota ? ' · ' + esc(emp.nota) : ''}</span></div>${emp.estado === 'aprobada' ? '' : `<button class="btn sm aji" id="sgemp">${emp.estado === 'pendiente' ? 'Ver' : 'Subir documentos'}</button>`}</div>` : ''}
-    <div class="segitem">${I('phone')}<div><b>Equipos con tu cuenta</b><span>${devs.length} ${devs.length === 1 ? 'equipo' : 'equipos'} · un equipo nuevo pide un código por correo</span></div><button class="btn sm line" id="sgdev">Cerrar en todos</button></div>
-    ${pr ? `<div class="segitem">${I('bell')}<div><b>Avisos por correo</b><span>${Object.entries({ cotizaciones: 'Cotizaciones', citas: 'Citas', recordatorios: 'Recordatorios', novedades: 'Novedades' }).filter(([k]) => pr[k]).map(([, v]) => v).join(', ') || 'Solo los de seguridad'}</span></div><button class="btn sm line" id="sgpr">Elegir</button></div>` : ''}
+    <div class="segitem">${I('phone')}<div><b>Equipos con tu cuenta</b><span>${devs.length} ${devs.length === 1 ? 'equipo' : 'equipos'}</span></div><button class="btn sm line" id="sgdev">Cerrar en todos</button></div>
     <div class="segitem">${I('doc')}<div><b>Mis datos</b><span>Descarga todo lo que guardamos de ti (Ley 29733)</span></div><button class="btn sm line" id="sgexp">Descargar</button></div>
     <div class="segitem warn">${I('trash')}<div><b>Eliminar mi cuenta</b><span>Se borran tus datos personales; no se puede deshacer</span></div><button class="btn sm ghost danger" id="sgdel">Eliminar</button></div>`);
   const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
   on('sgemp', () => subirEmpresa(emp));
-  on('sgdev', run(async () => { if (!await confirmar('Se cerrará tu sesión en todos los equipos, incluido este. En un equipo nuevo te pediremos un código.', 'Cerrar en todos')) return; await API.signOutAll(); await refreshUser(); go('inicio'); toast('Sesión cerrada en todos tus equipos'); }));
-  on('sgpr', () => { openModal(`<div class="pad"><h2>Avisos por correo</h2><p class="note">Los de seguridad (códigos, contraseña, tickets, reclamos) siempre llegan.</p>
-      ${Object.entries({ cotizaciones: 'Cotizaciones nuevas y solicitudes que puedes cotizar', citas: 'Cambios en tus citas', recordatorios: 'Recordatorios (cotizaciones por elegir, cita de mañana)', novedades: 'Novedades y promociones de SaveDay' }).map(([k, v]) => `<label class="check"><input type="checkbox" data-pf="${k}" ${pr[k] ? 'checked' : ''}> <span>${v}</span></label>`).join('')}
-      <button class="btn big aji" id="pfok">Guardar</button></div>`);
-    $('#pfok').onclick = run(async () => { const n = {}; $$('[data-pf]').forEach(c => { n[c.dataset.pf] = c.checked; }); await API.setPrefs(n); close(); toast('Preferencias guardadas'); render(); }); });
+  on('sgdev', run(async () => { if (!await confirmar('Se cerrará tu sesión en todos los equipos, incluido este.', 'Cerrar en todos')) return; await API.signOutAll(); await refreshUser(); go('inicio'); toast('Sesión cerrada en todos tus equipos'); }));
   on('sgexp', run(async () => { const d = await API.exportMyData(); const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'mis-datos-saveday.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5e3); toast('Descargamos tus datos'); }));
   on('sgdel', () => { openModal(`<div class="pad"><h2>Eliminar mi cuenta</h2><p>Se borrarán tu nombre, correo, fotos y anuncios. Guardamos solo lo que la ley exige sobre citas y pagos, sin tus datos personales. <b>No se puede deshacer.</b></p>
@@ -2364,7 +2242,7 @@ function subirEmpresa(emp){
     <div class="field"><label for="erub">Actividad principal</label><input id="erub" maxlength="80" placeholder="Ej.: Servicios de limpieza y mantenimiento"></div>
     <button class="btn big aji" id="eok" ${emp.estado === 'pendiente' ? 'disabled' : ''}>${emp.estado === 'pendiente' ? 'Ya enviaste: estamos revisando' : 'Enviar para revisión'}</button></div>`);
   ['ef1', 'ef2'].forEach(k => $('#' + k).onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 5e6) return toast('El archivo pesa más de 5 MB'); F[k] = /^image\//.test(f.type) ? await achicarFoto(f, 1400, .8) : await readFile(f); }));
-  $('#eok').onclick = run(async () => { if (!F.ef1 || !F.ef2) return toast('Sube los dos documentos'); await API.submitCompany({ ficha: F.ef1, poder: F.ef2, rubro: $('#erub').value.trim() }); close(); toast('Enviado. Te avisamos por correo en menos de 48 horas.'); render(); });
+  $('#eok').onclick = run(async () => { if (!F.ef1 || !F.ef2) return toast('Sube los dos documentos'); await API.submitCompany({ ficha: F.ef1, poder: F.ef2, rubro: $('#erub').value.trim() }); close(); toast('Enviado. Te avisamos aquí en menos de 48 horas.'); render(); });
 }
 async function pintarResenas(){
   const box = $('#provExtra'); if (!box || !API.myReviews) return; const L = await API.myReviews().catch(() => []);
@@ -2496,7 +2374,7 @@ async function pintarPresentacion(s){
 function libroReclamaciones(){
   const E = C.EMPRESA || {}; const u = S.user || {};
   openModal(`<div class="pad libro"><h2 style="font-size:22px;margin-right:40px">${I('book')} Libro de Reclamaciones</h2>
-    <p class="note">Hoja virtual conforme al Código de Protección y Defensa del Consumidor. Respondemos en máximo 15 días hábiles y te enviamos una copia a tu correo.</p>
+    <p class="note">Hoja virtual conforme al Código de Protección y Defensa del Consumidor. Respondemos en máximo 15 días hábiles. Al enviarla puedes descargar tu copia en PDF.</p>
     <div class="lb-prov"><span>Proveedor</span><b>${esc(E.razon || 'SaveDay')}</b><span>RUC ${esc(E.ruc || '')} · ${esc(E.direccion || '')}</span></div>
     <form class="list" id="lbf" novalidate>
       <h3 class="lb-h">1. Tus datos</h3>
@@ -2527,7 +2405,7 @@ function libroReclamaciones(){
     const r = await API.libroRegistrar({ nombre: v('#lbn'), documento: v('#lbd').replace(/\D/g, ''), domicilio: v('#lbdo'), correo: v('#lbc'), telefono: v('#lbt'), apoderado: v('#lbap'),
       bien: v('#lbb'), monto: v('#lbm'), descripcion: v('#lbds'), codigoCita: v('#lbcc'), tipo, detalle: v('#lbx'), pedido: v('#lbp') });
     $('#modal .pad').innerHTML = `<h2 style="font-size:22px">Hoja registrada</h2><div class="codigo big"><span>N.º de hoja</span><b>${esc(r.numero)}</b></div>
-      <p class="note">Te enviamos una copia a ${esc(r.correo)}. Responderemos hasta el ${new Date(r.vence).toLocaleDateString('es-PE')}.</p>
+      <p class="note">Descarga tu copia en PDF. Te responderemos a ${esc(r.correo)} hasta el ${new Date(r.vence).toLocaleDateString('es-PE')}.</p>
       <div class="row"><button class="btn line" id="lbpdf">${I('doc')} Descargar constancia</button><button class="btn" id="lbfin">Listo</button></div>`;
     $('#lbpdf').onclick = () => hojaPdf(r); $('#lbfin').onclick = close; });
 }
@@ -2719,7 +2597,7 @@ const LEGAL = {
     <h3>5. Cancelaciones</h3><p>Cancelar es gratis hasta 24 horas antes de una cita confirmada. Las cancelaciones tardías y las ausencias tienen las consecuencias descritas en la política de cancelación.</p>
     <h3>6. Conducta</h3><p>Todo se coordina por el chat de SaveDay. Está prohibido compartir datos de contacto para cerrar fuera de la app, el acoso, la discriminación y los servicios ilegales.</p>
     <h3>7. Reclamos</h3><p>Puedes reportar un problema desde la cita hasta 72 horas después de terminada, y usar el Libro de Reclamaciones. Respondemos en máximo 15 días hábiles.</p>
-    <h3>8. Cambios</h3><p>Si cambiamos estos términos te avisaremos por correo y en la app antes de que entren en vigor.</p>`],
+    <h3>8. Cambios</h3><p>Si cambiamos estos términos te avisaremos en la app antes de que entren en vigor.</p>`],
   privacidad: ['Política de datos personales', `<p class="note">Ley N.º 29733 y su reglamento · borrador para revisión legal</p>
     <h3>Qué datos usamos</h3><p>Nombre, correo, DNI (guardado cifrado), distrito, mensajes, citas y, si ofreces servicios, foto del DNI, selfie y Certificado Único Laboral.</p>
     <h3>Para qué</h3><p>Verificar que eres una sola persona, prevenir fraudes, hacer funcionar cotizaciones, chat y citas, y atender reclamos.</p>
@@ -2802,7 +2680,6 @@ const zonaUrg = () => { const L = UCF().DISTRITOS || []; return L.length ? L.fil
 const enZonaUrg = dist => { const L = UCF().DISTRITOS || []; return L.length ? L.includes(dist) : true; };
 const esUrgAhora = n => !!n && n.urgent && /^Ahora/.test(n.when || '');
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-function enLineaUrg(){ const cats = new Set(UCF().TIPOS.map(t => t.cat)); return (S.services || []).filter(s => s.active && s.online && cats.has(s.cat) && (!S.user || s.providerId !== S.user.id)).length; }
 VIEWS.urgente = async function(){
   if (!S.user) { toast('Inicia sesión para pedir ayuda urgente'); S.after = () => go('urgente'); return go('cuenta'); }
   if (!(S.services || []).length) S.services = await API.listServices();
@@ -2916,7 +2793,7 @@ async function revisarUrgencias(){
   let L; try { L = await API.providerNeeds(); } catch (e) { return; }
   const vistos = urgVistos();
   const n = L.find(n => esUrgAhora(n) && n.status === 'abierta' && !n.myQuote && !vistos.includes(n.id) && Date.now() - n.ts < (C.VIGENCIA_MIN || 20) * 60e3 && (n.km == null || n.km <= (n.radio || C.RADIO_MAX_KM || 15)) && mis.some(s => s.cat === n.cat));
-  if (n) alertaUrgente(n, mis.find(s => s.cat === n.cat && s.sub === n.sub) || mis.find(s => s.cat === n.cat));
+  if (n) alertaUrgente(n, mis.find(s => s.cat === n.cat && subsDe(s).includes(n.sub)) || mis.find(s => s.cat === n.cat));
 }
 function alertaUrgente(n, s){
   const C = UCF(); const seg = C.SEG_RESPUESTA || 60; const base = Math.round((/hora/.test(s.unit || '') ? s.price * 2 : s.price) || 60);
@@ -2930,7 +2807,7 @@ function alertaUrgente(n, s){
     <div class="ua-desc">“${esc(n.desc || '')}”<div class="ua-chips">${(n.fotos || []).length ? `<span>${n.fotos.length} foto${n.fotos.length > 1 ? 's' : ''}</span>` : ''}<span>${esc(nom)}${ci.rating ? ` · ★ ${ci.rating}` : ''}</span></div>${notaVoz(n.audioUrl)}</div>
     <div class="ua-precio"><span class="note">Tu precio</span>
       <div class="ua-step"><button class="btn line" id="uamen" aria-label="Bajar precio">−</button><b>S/ ${monto}</b><button class="btn line" id="uamas" aria-label="Subir precio">+</button></div>
-      <div class="ua-calc"><span>Tu tarifa S/ ${base} + urgencia ${Math.round((C.RECARGO || .2) * 100)} %</span><b>Recibes S/ ${Math.round(monto * (1 - com))}</b></div>
+      <div class="ua-calc"><span>Sugerido S/ ${base} + urgencia ${Math.round((C.RECARGO || .2) * 100)} %</span><b>Recibes S/ ${Math.round(monto * (1 - com))}</b></div>
       <div class="ua-eta" role="group" aria-label="¿En cuánto llegas?">${[15, 30, 45].map(m => `<button data-ueta="${m}" aria-pressed="${eta === m}">Llego en ${m}</button>`).join('')}</div></div>
     <button class="btn big ua-si" id="uasi">Puedo ir ahora</button><button class="btn ua-no" id="uano">No puedo</button>
     <p class="ua-sub center">Solo te llegan urgencias si estás en línea. Responder rápido sube tu ranking.</p></div>`;
@@ -3006,15 +2883,6 @@ async function pintarDirecciones(){
 }
 // ==== /v31 ====
 // ==== v34: portada pública (lo primero que ve quien entra a la web sin cuenta) ====
-// Pedidos escritos como los diría la gente: [frase, categoría, subcategoría, foto, texto de la foto]
-const PT_PEDIDOS = [
-  ['Se rompió el caño', 'construccion', 'Gasfitería', 'fuga', 'Tubería con una fuga de agua'],
-  ['Se va la luz en la sala', 'construccion', 'Electricista', 'luz', 'Manos con guantes midiendo un tablero eléctrico'],
-  ['Nos mudamos el sábado', 'transporte', 'Ayudantes de mudanza', 'mudanza', 'Cajas de mudanza apiladas junto a plantas'],
-  ['La casa está patas arriba', 'hogar', 'Limpieza del hogar', 'limpieza', 'Mujer trapeando el piso de un cuarto'],
-  ['Vienen doce a almorzar', 'cocina', 'Cocina a domicilio', 'comida', 'Causa servida en un plato'],
-  ['El pantalón me queda largo', 'costura', 'Arreglos de ropa', 'costura', 'Tijeras, hilos y cinta métrica sobre una mesa']
-];
 // Cotizaciones de muestra para enseñar cómo se compara (van rotuladas como ejemplo)
 const PT_COTIZA = [
   { n: 'Rosa', seed: 1207, g: 'f', age: 41, precio: 85, min: 40, nota: 4.9, det: 'Cambio de caño, incluye teflón y sellador' },
@@ -3034,20 +2902,13 @@ VIEWS.portada = async function(){
   <section class="pt-hero">
     <div class="pt-nav"><span class="pt-logo">${logo}</span>${API.mode === 'demo' ? '<span class="pt-demo">Versión demo</span>' : ''}<button class="pt-link" data-pt="trabajar">Quiero trabajar</button><button class="pt-link" data-pt="entrar">Ingresar</button></div>
     <div class="pt-h">
-      <h1>¿Qué tienes<br>que resolver?</h1>
+      <h1>Conectamos<br>necesidades con<br>oportunidades</h1>
       <p>Gente verificada cerca de ti, para ahora mismo o para cuando te acomode.</p>
-      <div class="pt-acc"><button class="pt-btn roja" data-pt="urgente">${I('bolt')} Es urgente</button><button class="pt-btn" data-pt="pedir">Planifícalo</button></div>
+      <div class="pt-acc"><button class="pt-btn roja" data-pt="urgente">${I('bolt')} Es urgente</button><button class="pt-btn" data-pt="pedir">Cotizar</button></div>
       <button class="pt-link pt-ver" data-pt="ver">Ver quién hay cerca</button>
     </div>
-    <img class="pt-foto" src="img/p-fuga.jpg" width="1200" height="1500" alt="Tubería de bronce con una fuga de agua" fetchpriority="high">
+    <div class="pt-foto">${fotosVida()}</div>
   </section>
-
-  <section class="pt-pedidos" aria-labelledby="pt1"><div class="pt-in">
-    <div class="pt-lista"><h2 id="pt1">Pídelo como se lo dirías a un vecino</h2>
-      <ul>${PT_PEDIDOS.map(([f, , sub, img], i) => `<li><button data-ped="${i}"${i === 2 ? ' class="on"' : ''}><img src="img/p-${img}.jpg" width="960" height="1100" alt="" loading="lazy"><span><b>${f}</b><small>${esc(sub)}</small></span></button></li>`).join('')}</ul>
-      <button class="pt-link" data-pt="ver">Ver las ${CATS.length} categorías</button></div>
-    <div class="pt-marco" aria-hidden="true">${PT_PEDIDOS.map(([, , , img], i) => `<img src="img/p-${img}.jpg" width="960" height="1100" alt="" loading="lazy"${i === 2 ? ' class="on"' : ''}>`).join('')}</div>
-  </div></section>
 
   <section class="pt-compara" aria-labelledby="pt2"><div class="pt-in">
     <div class="pt-cab"><h2 id="pt2">Compara antes de decir que sí</h2><p>Precio, hora de llegada y calificación, lado a lado. Si algo no te cuadra, propones otro monto.</p></div>
@@ -3083,9 +2944,7 @@ VIEWS.portada = async function(){
   </div>`;
   const irA = { urgente: () => go('urgente'), pedir: () => publicarNecesidad(), ver: () => go('inicio'), entrar: () => go('cuenta'), trabajar: () => { go('cuenta'); setTimeout(() => unete(), 0); } };
   $$('[data-pt]').forEach(b => b.onclick = () => irA[b.dataset.pt]());
-  const marco = [...$$('.pt-marco img')], filas = [...$$('[data-ped]')];
-  const foto = i => { marco.forEach((m, k) => m.classList.toggle('on', k === i)); filas.forEach((f, k) => f.classList.toggle('on', k === i)); };
-  filas.forEach((b, i) => { b.onmouseenter = b.onfocus = () => foto(i); b.onclick = () => { const [, cat, sub] = PT_PEDIDOS[i]; publicarNecesidad({ cat, sub }); }; });
+  vidaFotos($('.pt-foto'));
   const pinta = k => { const o = PT_ORDEN.find(x => x[0] === k); $$('[data-ord]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ord === k));
     $('#ptcot').innerHTML = [...PT_COTIZA].sort(o[2]).map(q => `<li>${av(q)}<span class="pt-n"><b>${q.n}</b><small>${q.det}</small></span><span class="pt-d${k === 'nota' ? ' on' : ''}"><b>${q.nota.toFixed(1)}</b><small>de 5</small></span><span class="pt-d${k === 'min' ? ' on' : ''}"><b>${ptTiempo(q.min)}</b><small>en llegar</small></span><span class="pt-d${k === 'precio' ? ' on' : ''}"><b>S/ ${q.precio}</b><small>todo el trabajo</small></span></li>`).join(''); };
   $$('[data-ord]').forEach(b => b.onclick = () => pinta(b.dataset.ord)); pinta('precio');

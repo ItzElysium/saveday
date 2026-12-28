@@ -224,7 +224,7 @@
   const files = {};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)) } catch (e) {} };
   const me = () => DB.session && Object.values(DB.users).find(u => u.id === DB.session);
-  const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, g: u.g, age: u.age, seed: u.seed, photo: u.photo || null, google: !!u.google, emailOk: u.emailOk !== false, dni: u.dniUlt ? '•••••' + u.dniUlt : null, suspended: !!u.suspended });
+  const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, g: u.g, age: u.age, seed: u.seed, photo: u.photo || null, google: !!u.google, emailOk: true, dni: u.dniUlt ? '•••••' + u.dniUlt : null, suspended: !!u.suspended });
   const need = () => { const u = me(); if (!u) throw new Error('Inicia sesión para continuar'); return u; };
   const wallet = id => { const w = (DB.wallets[id] ||= { credits: C.CONTACTOS_BIENVENIDA, plan: null }); if (w.saldo == null) { w.saldo = 0; w.retenido = 0; w.movs = []; } return w; };
   const mover = (id, monto, txt, tipo) => { const w = wallet(id); w.saldo = Math.round((w.saldo + monto) * 100) / 100; w.movs.unshift({ ts: Date.now(), monto, txt, tipo }); w.movs = w.movs.slice(0, 40); };
@@ -325,7 +325,7 @@
     file: (vid, k) => files[vid + k],
     async createService(s) {
       const u = need(); await wait();
-      if (!DB.services.some(x => x.providerId === u.id) && !wallet(u.id).bienvenida && u.emailOk !== false && (u.dniHash || !u.nuevo) && !((DB.bonoDni ||= {})[u.dniHash || u.id])) { wallet(u.id).bienvenida = true; DB.bonoDni[u.dniHash || u.id] = u.id; mover(u.id, C.SALDO_BIENVENIDA || 10, 'Saldo de bienvenida', 'bono'); }
+      if (!DB.services.some(x => x.providerId === u.id) && !wallet(u.id).bienvenida && (u.dniHash || !u.nuevo) && !((DB.bonoDni ||= {})[u.dniHash || u.id])) { wallet(u.id).bienvenida = true; DB.bonoDni[u.dniHash || u.id] = u.id; mover(u.id, C.SALDO_BIENVENIDA || 10, 'Saldo de bienvenida', 'bono'); }
       const v = DB.verifs.find(x => x.userId === u.id); const ok = !!v && v.status === 'aprobado';
       const row = { ...s, id: uid(), providerId: u.id, name: u.name, g: u.g, age: u.age, seed: u.seed, n: 0, rating: 0, tags: {}, reportes: 0,
         culVence: v && v.cul.fecha ? new Date(new Date(v.cul.fecha).getTime() + C.CUL_VIGENCIA_DIAS * 864e5).toISOString().slice(0, 10) : null,
@@ -476,7 +476,7 @@
     const delCliente = c.msgs.filter(m => m.from === c.clientId && m.kind === 'text').length;
     setTimeout(() => {
       if (delCliente === 1) pushMsg(c, c.providerId, 'text', c.urgent ? `¡Hola! Sí, puedo ir hoy. Estoy ${Math.round(5 + Math.random() * 20)} minutos lejos. ¿En qué distrito estás?` : `¡Hola! Gracias por escribir. ¿Para qué día lo necesitas y en qué distrito?`);
-      else if (delCliente === 2) { const monto = /hora/.test(s.unit) ? s.price * 3 : s.price;
+      else if (delCliente === 2) { const monto = /hora/.test(s.unit) ? s.price * 3 : s.price || 60;
         pushMsg(c, c.providerId, 'text', 'Perfecto, te paso mi cotización:');
         pushMsg(c, c.providerId, 'quote', null, { amount: monto, detail: `${s.sub}${/hora/.test(s.unit) ? ' · 3 horas' : ''}. Incluye movilidad en Lima.`, status: 'pendiente' });
         notificar(c.clientId, { icon: 'quote', title: `Nueva cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${s.sub}`, chatId: c.id }); }
@@ -523,7 +523,7 @@
       else if (c.clientId === u.id) setTimeout(() => { const s = DB.services.find(x => x.id === c.serviceId); if (!s) return;
         const yaCotizo = c.msgs.some(m => m.kind === 'quote' && m.data.status === 'pendiente');
         pushMsg(c, c.providerId, 'text', yaCotizo ? 'Gracias por la foto, con eso confirmo la cotización que te pasé.' : 'Gracias por la foto, ya veo el problema. Te paso mi cotización:');
-        if (!yaCotizo) { const monto = /hora/.test(s.unit) ? s.price * 2 : s.price; pushMsg(c, c.providerId, 'quote', null, { amount: monto, detail: `${s.sub}. Según la foto, incluye revisión y mano de obra.`, status: 'pendiente' });
+        if (!yaCotizo) { const monto = /hora/.test(s.unit) ? s.price * 2 : s.price || 60; pushMsg(c, c.providerId, 'quote', null, { amount: monto, detail: `${s.sub}. Según la foto, incluye revisión y mano de obra.`, status: 'pendiente' });
           notificar(c.clientId, { icon: 'quote', title: `Nueva cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${s.sub}`, chatId: c.id }); }
         save(); }, 1800);
       save(); },
@@ -538,7 +538,7 @@
     async createBooking(b) { const u = need(); const s = DB.services.find(x => x.id === b.serviceId);
       let chatId = b.chatId; if (!chatId) chatId = await API.openChat(b.serviceId);
       const c = DB.chats.find(x => x.id === chatId);
-      if (DB.bookings.some(x => x.providerId === s.providerId && x.date === b.date && x.slot === b.slot && ['pendiente','confirmada','en_camino','llego'].includes(x.status))) throw new Error('Esa franja ya está tomada. Elige otra hora.');
+      if (DB.bookings.some(x => x.providerId === s.providerId && x.date === b.date && x.slot === b.slot && b.slot !== 'Cualquier hora' && ['pendiente','confirmada','en_camino','llego'].includes(x.status))) throw new Error('Esa franja ya está tomada. Elige otra hora.');
       const bk = { id: uid(), chatId, clientId: u.id, providerId: s.providerId, serviceId: s.id, date: b.date, slot: b.slot, hours: b.hours, desc: b.desc, total: b.total, status: 'pendiente', ts: Date.now(), dist: b.dist || (u.dist || 'Miraflores'), hist: [{ st: 'pendiente', ts: Date.now() }] };
       DB.bookings.push(bk); pushMsg(c, u.id, 'booking', null, { id: bk.id });
       if (esSeed(s.providerId)) { // proveedor de ejemplo: confirma, sale y llega solo
@@ -626,7 +626,7 @@
         fotos.forEach((key, x) => pushMsg(c, u.id, 'image', x ? '' : (n.desc || ''), { key }));
         if (!fotos.length) pushMsg(c, u.id, 'text', n.desc || '');
         pushMsg(c, s.providerId, 'text', `Hola, vi tu solicitud. ${nd.urgent ? 'Puedo ir hoy mismo.' : 'Tengo disponibilidad esta semana.'}`);
-        const ahora = /^Ahora/.test(n.when || ''); const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price) * [1, 1.12, 0.92][k] * (ahora ? 1 + ((((window.SAVEDAY_CONFIG || {}).URGENTE) || {}).RECARGO || 0) : 1));
+        const ahora = /^Ahora/.test(n.when || ''); const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price || 60) * [1, 1.12, 0.92][k] * (ahora ? 1 + ((((window.SAVEDAY_CONFIG || {}).URGENTE) || {}).RECARGO || 0) : 1));
         pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: (ahora ? `Urgencia: llego en ${[15, 25, 35][k]} min. ` : '') + [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
         nd.quotes = (nd.quotes || 0) + 1;
         notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id, needId: nd.id });
@@ -842,15 +842,13 @@
   const nombreDe = id => { const u = usuario(id); if (u) return u.name; const s = DB.services.find(x => x.providerId === id); return s ? s.name : 'Usuario'; };
   const correoDe = id => { const u = usuario(id); return u ? u.email : null; };
   // Bandeja de salida: en producción la función enviar-correo los manda con Resend; aquí se guardan para verlos
-  function enviarCorreo(destId, tipo, datos) { const to = typeof destId === 'string' && destId.includes('@') ? destId : correoDe(destId); if (!to || !window.Correo) return;
-    const r = window.Correo.render(tipo, { nombre: (nombreDe(destId) || '').split(' ')[0], ...datos });
-    (DB.correos ||= []).unshift({ id: uid(), to, userId: destId, tipo, asunto: r.asunto, html: r.html, ts: Date.now() }); DB.correos = DB.correos.slice(0, 120); }
+  function enviarCorreo() {}   // v41: SaveDay ya no manda correos; todo se avisa en la app
   const codCita = b => 'SD-' + String(b.id).slice(-6).toUpperCase();
   const datosCita = (b, paraProv) => { const s = DB.services.find(x => x.id === b.serviceId) || {};
     return { codigo: codCita(b), servicio: s.sub || 'Servicio', otro: paraProv ? nombreDe(b.clientId) : s.name, fecha: b.date, franja: b.slot, distrito: b.dist, monto: b.total, comision: b.fee || Math.round(b.total * (C.COMISION || .07) * 100) / 100, soyProv: paraProv, direccion: b.addr || null }; };
   const _signIn = API.signIn, _createBooking = API.createBooking, _updateBooking = API.updateBooking, _finishBooking = API.finishBooking, _cancelBooking = API.cancelBooking,
     _sendQuote = API.sendQuote, _chooseQuote2 = API.chooseQuote, _createNeed2 = API.createNeed, _quoteNeed = API.quoteNeed, _createService = API.createService, _resolveClaim = API.resolveClaim, _useReferral = API.useReferral, _sgt = API.signInGoogleToken;
-  const exigeCorreo = () => { const u = need(); if (u.suspended) throw new Error('Tu cuenta está suspendida. Escríbenos desde Ayuda y soporte.'); if (u.emailOk === false) throw new Error('Confirma tu correo para continuar. Revisa tu bandeja o reenvía el código desde tu perfil.'); return u; };
+  const exigeCorreo = () => { const u = need(); if (u.suspended) throw new Error('Tu cuenta está suspendida. Escríbenos desde Ayuda y soporte.'); return u; };
   const exigeDni = u => { if (!u.dniHash && u.nuevo) throw new Error('Registra tu DNI en tu perfil para continuar.'); };
   Object.assign(window.API, {
     async signIn({ email, password }) { email = String(email || '').trim().toLowerCase();
@@ -867,11 +865,9 @@
       if (!acepta) throw new Error('Marca la opción "He leído y acepto los términos y condiciones de uso": lee y acepta los términos.');
       if (Object.values(DB.users).some(x => x.email === email)) throw new Error('Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.');
       const h = hashDni(dni.trim()); if (Object.values(DB.users).some(x => x.dniHash === h)) { (DB.alertas ||= []).unshift({ tipo: 'dni_repetido', ts: Date.now(), email, dniUlt: dni.slice(-3) }); save(); throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.'); }
-      const u = { id: uid(), email, password, name, role: role === 'proveedor' ? 'proveedor' : 'cliente', g: 'x', age: 30, seed: Math.floor(Math.random() * 1e5), emailOk: false, nuevo: true, dniHash: h, dniUlt: dni.trim().slice(-3), creado: Date.now(),
+      const u = { id: uid(), email, password, name, role: role === 'proveedor' ? 'proveedor' : 'cliente', g: 'x', age: 30, seed: Math.floor(Math.random() * 1e5), emailOk: true, nuevo: true, dniHash: h, dniUlt: dni.trim().slice(-3), creado: Date.now(),
         refCode: Math.random().toString(36).slice(2, 8).toUpperCase(), consentimiento: { ts: Date.now(), version: '2026-12' } };
       DB.users[u.id] = u; DB.session = u.id; wallet(u.id); anotarDispositivo(u);
-      u.verif = { codigo: codigo6(), vence: Date.now() + 30 * 60e3, intentos: 0 };
-      enviarCorreo(u.id, 'verificar', { codigo: u.verif.codigo });
       try { const ref = localStorage.getItem('saveday.ref'); if (ref) await API.useReferral(ref).catch(() => {}); } catch (e) {}
       save(); return pub(u); },
     async verifyEmail(code) { const u = need(); if (u.emailOk !== false) return true; const v = u.verif || {};
@@ -885,6 +881,7 @@
     // Recuperar contraseña: siempre responde igual (no revela si el correo existe)
     async requestPasswordReset(email) { await wait(); email = String(email || '').trim().toLowerCase(); const u = Object.values(DB.users).find(x => x.email === email);
       if (u) { u.reset = { codigo: codigo6(), vence: Date.now() + 15 * 60e3, intentos: 0 }; enviarCorreo(u.id, 'recuperar', { codigo: u.reset.codigo }); save(); } return true; },
+    async codigoDemo(email) { const u = Object.values(DB.users).find(x => x.email === String(email || '').trim().toLowerCase()); return u && u.reset ? u.reset.codigo : ''; },   // solo demo
     async resetPassword(email, code, nueva) { await wait(); email = String(email || '').trim().toLowerCase(); const u = Object.values(DB.users).find(x => x.email === email); const r = u && u.reset;
       if (!r || Date.now() > r.vence) throw new Error('El código venció o no es válido. Pide uno nuevo.');
       if ((r.intentos = (r.intentos || 0) + 1) > 5) { delete u.reset; save(); throw new Error('Demasiados intentos. Pide un código nuevo.'); }
@@ -995,8 +992,6 @@
     async getUser() { const u = me(); return u ? { ...pub(u), ...API._extra(u) } : null; },
     // Ingreso: si es un equipo nuevo para esa cuenta, pide un código por correo (verificación en dos pasos)
     async signIn(c) { const r = await _signIn15(c); const u = me(); const dev = dispositivo(); const L = ((DB.equipos ||= {})[u.id] ||= []);
-      if (L.length && !L.includes(dev) && u.dosPasos !== false) { u.equipoPend = { dev, codigo: codigo6(), vence: Date.now() + 10 * 60e3, intentos: 0 }; DB.session = null;
-        enviarCorreo(u.id, 'nuevo_equipo', { codigo: u.equipoPend.codigo, cuando: new Date().toLocaleString('es-PE') }); save(); return { necesitaCodigo: true, email: u.email }; }
       if (!L.includes(dev)) L.push(dev); save(); return r; },
     async verifyDevice(email, code) { email = String(email || '').trim().toLowerCase(); const u = Object.values(DB.users).find(x => x.email === email); const p = u && u.equipoPend;
       if (!p || Date.now() > p.vence) throw new Error('El código venció. Ingresa de nuevo.'); if ((p.intentos = (p.intentos || 0) + 1) > 5) { delete u.equipoPend; save(); throw new Error('Demasiados intentos. Ingresa de nuevo.'); }

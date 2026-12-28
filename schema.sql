@@ -2714,7 +2714,6 @@ begin
   select coalesce((select dni_hash from identidades where user_id = me), me::text) into k;
   select count(*) into refs from referidos where invita_id = me and pagado_at is not null;
   cumple := jsonb_build_object(
-    'correo', exists (select 1 from auth.users where id = me and email_confirmed_at is not null),
     'identidad', exists (select 1 from verifications where user_id = me and kind = 'dni' and status = 'aprobado')
              and exists (select 1 from verifications where user_id = me and kind = 'selfie' and status = 'aprobado'),
     'cul', exists (select 1 from verifications where user_id = me and kind = 'cul' and status = 'aprobado'),
@@ -3067,3 +3066,19 @@ update storage.buckets b set file_size_limit = v.lim, allowed_mime_types = v.tip
   ('presentacion',   52428800, array['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime']),
   ('videos',         52428800, array['video/mp4','video/webm','video/quicktime'])
 ) as v(id, lim, tipos) where b.id = v.id;
+
+-- ==================== v41: anuncio sin precio, varios servicios, horario libre y sin correos ====================
+-- Un anuncio puede ofrecer varios servicios de su categoría; subcategory queda como el principal
+alter table public.services add column if not exists subcategories text[] not null default '{}';
+update public.services set subcategories = array[subcategory] where subcategories = '{}';
+-- El precio ya no va en el anuncio: se acuerda en la cotización o en el chat
+alter table public.services alter column price drop not null;
+alter table public.services alter column unit drop not null;
+-- Título sin mínimo ni máximo de letras (solo que no esté vacío)
+alter table public.services drop constraint if exists services_title_check;
+alter table public.services add constraint services_title_check check (char_length(trim(title)) > 0);
+-- "Cualquier hora" puede repetirse el mismo día; una franja exacta, no
+drop index if exists public.una_cita_por_franja;
+create unique index una_cita_por_franja on public.bookings (provider_id, date, slot) where status in ('pendiente','confirmada','en_camino','llego') and slot <> 'Cualquier hora';
+-- SaveDay ya no manda correos: los avisos quedan en la app (la recuperación de clave la hace Supabase Auth)
+create or replace function public.encolar_correo(p_user uuid, p_tipo text, p_datos jsonb) returns void language sql security definer set search_path = public as $$ select $$;

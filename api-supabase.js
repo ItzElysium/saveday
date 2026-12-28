@@ -80,8 +80,8 @@
       return rows.filter(s => !bloq.has(s.provider_id)).map(s => {
         const x = st[s.provider_id] || {};
         return {
-          id: s.id, providerId: s.provider_id, cat: s.category, sub: s.subcategory, title: s.title, desc: s.description,
-          price: +s.price, unit: s.unit, dist: s.district, langs: s.languages, extras: s.extras || [], limits: s.limits, days: s.days || [], hours: s.hours,
+          id: s.id, providerId: s.provider_id, cat: s.category, sub: s.subcategory, subs: s.subcategories && s.subcategories.length ? s.subcategories : [s.subcategory], title: s.title, desc: s.description,
+          price: s.price == null ? null : +s.price, unit: s.unit, dist: s.district, langs: s.languages, extras: s.extras || [], limits: s.limits, days: s.days || [], hours: s.hours,
           video: s.video_path ? sb.storage.from('videos').getPublicUrl(s.video_path).data.publicUrl : null,
           views: s.views, active: s.is_active, featured: s.featured_until && new Date(s.featured_until) > now, boosted: s.boosted_until && new Date(s.boosted_until) > now,
           name: s.p.full_name, formacion: s.p.formacion || 'independiente', formacionDet: s.p.formacion_detalle || '', formacionOk: !!s.p.formacion_verificada, g: s.p.gender, age: age(s.p.birth_year), seed: s.p.avatar_seed, verified: s.p.is_verified,
@@ -175,8 +175,8 @@
     async createService(s) {
       const u = await me();
       const video = s.videoUrl ? await upload('videos', u.id, 'presentacion.mp4', s.videoUrl) : null;
-      return ok(await sb.from('services').insert({ provider_id: u.id, category: s.cat, subcategory: s.sub, title: s.title, description: s.desc, price: s.price, unit: s.unit,
-        district: s.dist, extras: s.extras, limits: s.limits, days: s.days, hours: s.hours, video_path: video }).select().single());
+      return ok(await sb.from('services').insert({ provider_id: u.id, category: s.cat, subcategory: s.sub, subcategories: s.subs, title: s.title, description: s.desc,
+        district: s.dist, days: s.days, hours: s.hours, video_path: video }).select().single());
     },
     async myServices() { const u = await me(); return u ? (await this.listServices()).filter(s => s.providerId === u.id) : [] },
 
