@@ -1522,17 +1522,16 @@ function vidaFotos(caja, pb, alCambiar){
   let k = 0, pasos = 0, pausa = false;
   const sigue = () => { if (!caja.isConnected || pausa) return; if (document.hidden) { vidaT = setTimeout(sigue, 2000); return; }
     k = (k + 1) % F.length; F.forEach((f, i) => { if (i === k || i === (k + 1) % F.length) f.loading = 'eager'; f.classList.toggle('on', i === k); }); if (alCambiar) alCambiar(k);
-    if (++pasos >= F.length * 3) { pb.hidden = true; return; } vidaT = setTimeout(sigue, 3600); };
+    if (!alCambiar && ++pasos >= F.length * 3) { pb.hidden = true; return; } vidaT = setTimeout(sigue, 3600); };
   F[1].loading = 'eager'; vidaT = setTimeout(sigue, 3000);
   pb.onclick = () => { pausa = !pausa; if (alCambiar) { pb.setAttribute('aria-label', pausa ? 'Seguir' : 'Pausar'); pb.classList.toggle('sigue', pausa); } else pb.textContent = pausa ? 'Seguir' : 'Pausar'; clearTimeout(vidaT); if (!pausa) sigue(); };
 }
-// Propuesta "Inicio vivo" (se ve con ?inicio=vivo): cada necesidad se conecta con alguien que puede resolverla. Mismo orden que FOTOS_VIDA
-const VIVO = /[?&]inicio=vivo/.test(location.search);
+// Inicio vivo: cada necesidad se conecta con alguien que puede resolverla. Mismo orden que FOTOS_VIDA
 const PARES = [['Se rompió el caño', 'Gasfitería'], ['Se fue la luz', 'Electricista'], ['Me mudo el sábado', 'Ayudantes de mudanza'], ['Mi casa está patas arriba', 'Limpieza del hogar'], ['Vienen doce a almorzar', 'Cocina a domicilio'], ['El pantalón me queda largo', 'Arreglos de ropa']];
 function parDe(k){
   const [frase, sub] = PARES[k], yo = miLugar(), d = s => { const g = geoOf(s); return g ? kmEntre(yo, g) : 9999; };
   const s = S.services.filter(x => x.active && subsDe(x).includes(sub)).sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || d(a) - d(b))[0];
-  return `<span class="par-n">${frase}</span><i class="par-l" aria-hidden="true"></i>${s ? `<button class="par-o" data-open="${s.id}"><span class="avr">${avatar(s)}</span><span><b>${esc(primerNombre(s))} puede ayudarte</b><small>${esc(sub)}, ${distTxt(s)}</small></span></button>` : `<span class="par-o"><b>${esc(sub)}</b></span>`}`;
+  return `<span class="par-n">${frase}</span>${s ? `<button class="par-o" data-open="${s.id}"><span class="avr">${avatar(s)}</span><span><b>${esc(primerNombre(s))} puede ayudarte</b><small>${esc(sub)}, ${distTxt(s)}</small></span></button>` : `<span class="par-o"><b>${esc(sub)}</b></span>`}`;
 }
 // Los íconos de los rubros se mueven de a uno, dos vueltas
 let gestoT;
@@ -1544,14 +1543,13 @@ function gestosRubros(){
 }
 function cajaPedir(){
   return `<div class="caja-tx"><h1>Conectamos<br>necesidades con<br>oportunidades</h1>
-    ${VIVO ? `<div class="par"><div class="par-in" id="par">${parDe(0)}</div><button type="button" class="par-p" id="parp" aria-label="Pausar"></button></div>` : ''}
+    <div class="par"><div class="par-in" id="par">${parDe(0)}</div><button type="button" class="par-p" id="parp" aria-label="Pausar"></button></div>
     <div class="modo">${UCF().TIPOS.length ? `<button id="cajaurg" class="urg">${I('bolt')} Es urgente</button>` : ''}<button id="cajacot">Cotizar</button></div></div>
     <div class="caja-foto">${fotosVida()}</div>`;
 }
 function bindCaja(){
-  const c = $('#caja'); if (!c) return; if (VIVO) { document.body.classList.add('vivo'); gestosRubros();
+  const c = $('#caja'); if (!c) return; document.body.classList.add('vivo'); gestosRubros(); {
     vidaFotos(c.querySelector('.caja-foto'), $('#parp'), k => { const p = $('#par'); if (!p) return; p.innerHTML = parDe(k); p.classList.remove('entra'); void p.offsetWidth; p.classList.add('entra'); bindCards(p); }); $('#par').classList.add('entra'); }
-  else vidaFotos(c.querySelector('.caja-foto'));
   { const u = $('#cajaurg'); if (u) u.onclick = () => go('urgente'); }
   $('#cajacot').onclick = () => publicarNecesidad();
 }
@@ -2980,7 +2978,18 @@ const sonidoActivo = () => { try { return localStorage.getItem('saveday.sonido')
 const SON_ESPERA = { error: 4000, mensaje: 1500, solicitud_nueva: 40000, notificacion: 1500, recordatorio: 5000, pago: 3000 }; // ms antes de repetir el mismo
 const SON_VOL = { mensaje: .8, solicitud_nueva: 1 };
 let sonLibre = false;
-function sonDespierta(){ // el navegador solo deja sonar después de un toque
+// iPhone, iPad y Safari: un reproductor de audio normal. Se desbloquea con el primer toque y suena aunque el iPhone esté en silencio
+const SON_APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || /^Apple/.test(navigator.vendor || '');
+const SON_NADA = 'data:audio/wav;base64,'+sonSilencio();
+function sonSilencio(){ const n = 800, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), t = (p, x) => { for (let i = 0; i < x.length; i++) b[p + i] = x.charCodeAt(i); };
+  t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true);
+  return btoa(String.fromCharCode(...b)); }
+let sonEl = null, sonElOk = false, sonFallo = '';
+let sonPide = false;
+function sonDespiertaApple(ev){ if (sonElOk || sonPide || !sonidoActivo() || (ev && /^pointer/.test(ev.type))) return; try { if (!sonEl) { sonEl = new Audio(); sonEl.setAttribute('playsinline', ''); sonEl.preload = 'auto'; }
+  sonEl.src = SON_NADA; sonPide = true; const p = sonEl.play(); if (p) p.then(() => { sonElOk = true; sonPide = false; }, () => { sonPide = false; }); } catch (e) {} }
+function sonDespierta(ev){ // el navegador solo deja sonar después de un toque
+  if (SON_APPLE) return sonDespiertaApple(ev);
   try { const A = window.AudioContext || window.webkitAudioContext; if (!A || !sonidoActivo()) return;
     sonCtx ||= new A(); if (sonCtx.state !== 'running') { sonLibre = false; const p = sonCtx.resume(); if (p && p.catch) p.catch(() => {}); }
     // iPhone: hay que reproducir algo (un silencio) dentro del mismo toque para que después suene solo
@@ -2991,15 +3000,16 @@ if (/SaveDayApp\//.test(navigator.userAgent)) sonDespierta(); // la app Android 
 async function sonar(k, forzar){
   try {
     const src = (window.SONIDOS || {})[k], ahora = Date.now();
-    if (!src || !sonidoActivo() || !sonCtx || document.hidden) return false;
+    if (!src || !sonidoActivo() || !(SON_APPLE ? sonEl : sonCtx) || document.hidden) return false;
     if (!forzar && ahora - (sonUlt[k] || 0) < (SON_ESPERA[k] || 0)) return false;
     sonUlt[k] = ahora;
+    if (SON_APPLE) { sonEl.src = 'data:audio/mpeg;base64,' + src; sonEl.volume = SON_VOL[k] || .7; await sonEl.play(); sonElOk = true; return true; }
     if (!sonBuf[k]) { const b = atob(src), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); sonBuf[k] = await new Promise((ok, mal) => { const p = sonCtx.decodeAudioData(u.buffer, ok, mal); if (p && p.catch) p.catch(mal); }); }
     if (sonCtx.state !== 'running') await Promise.race([sonCtx.resume(), new Promise(r => setTimeout(r, 300))]);
     if (sonCtx.state !== 'running') return false;
     const s = sonCtx.createBufferSource(), g = sonCtx.createGain(); g.gain.value = SON_VOL[k] || .7; s.buffer = sonBuf[k]; s.connect(g).connect(sonCtx.destination); s.start();
     return true;
-  } catch (e) { return false; }
+  } catch (e) { sonFallo = e.name || 'error'; return false; }
 }
 // Compara los contadores con los de la vez anterior: si subieron, suena lo más importante.
 let sonPrev = null;
@@ -3017,7 +3027,8 @@ let sonChat = { id: null, n: 0 };
 function sonarChat(id, msgs){ const n = msgs.filter(m => !m.mine && m.kind !== 'system').length; if (sonChat.id === id && n > sonChat.n) sonar('mensaje'); sonChat = { id, n }; }
 // Urgencia: suena al llegar y otra vez a los 12 s si nadie respondió
 function sonarUrgencia(el){ sonar('solicitud_nueva', true); setTimeout(() => { if (el.isConnected) sonar('solicitud_nueva', true); }, 12000); }
-function sonPicker(){ const on = sonidoActivo(); return `<div class="field" style="margin-top:18px"><span class="lbl">Sonidos</span><div class="palpick">${[['si', 'Activados', on], ['no', 'Silenciados', !on]].map(([k, n, p]) => `<button type="button" data-son="${k}" aria-pressed="${p}">${n}</button>`).join('')}</div></div>`; }
+function sonPicker(){ const on = sonidoActivo(); return `<div class="field" style="margin-top:18px"><span class="lbl">Sonidos</span><div class="palpick">${[['si', 'Activados', on], ['no', 'Silenciados', !on]].map(([k, n, p]) => `<button type="button" data-son="${k}" aria-pressed="${p}">${n}</button>`).join('')}</div>${on ? `<button type="button" class="btn sm line" data-sonprueba style="margin-top:10px;align-self:flex-start">Probar sonido</button>` : ''}</div>`; }
+document.addEventListener('click', async e => { if (!e.target.closest('[data-sonprueba]')) return; const ok = await sonar('solicitud_nueva', true); toast(ok ? 'Sonando. Si no lo oyes, sube el volumen del celular.' : `El navegador bloqueó el sonido (${sonFallo || 'sin permiso'}). Toca otra vez.`); });
 function ponerSonido(on){ try { localStorage.setItem('saveday.sonido', on ? 'si' : 'no'); } catch (e) {} if (on) { sonDespierta(); sonar('exito', true); } }
 setInterval(async () => { if (!S.user || document.hidden) return; const n = await contarNoLeidos(); if (n && JSON.stringify(n) !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } }, 30000);
 // ==== /v40 ====
