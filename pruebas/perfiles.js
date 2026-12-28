@@ -23,7 +23,10 @@
       .pp-lista button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;border:0;border-radius:10px;background:#F4F1EA;color:#131416;padding:8px 12px;font:600 15px Figtree,sans-serif;cursor:pointer;text-align:left}.pp-lista button[aria-current]{background:#FFD952}.pp-lista small{font-weight:500;color:#55524B;text-align:right}.pp-lista .pp-r{margin-top:6px;background:none;border:1px solid #131416}.pp-lista p{margin:4px 0 0;font-size:13px;min-height:1em}`;
     document.head.append(st); caja = document.createElement('div'); caja.className = 'pp-caja'; caja.hidden = true; const bt = document.createElement('button'); bt.className = 'pp-btn'; bt.type = 'button'; document.body.append(caja, bt);
     const yo = await quien(), p = PERF.find(x => yo === x[0] + DOM); bt.textContent = p ? 'Eres ' + p[1] + ' · cambiar' : 'Elegir perfil'; bt.onclick = async () => { caja.hidden = !caja.hidden; if (!caja.hidden) await abrir(); };
-    const como = q.get('como'); if (como && PERF.some(x => x[0] === como)) { if (yo !== como + DOM) return entrar(como); return irA(); }
+    const app = /SaveDayApp/.test(navigator.userAgent); let ult = null; try { ult = localStorage.getItem('saveday.pruebas.ultimo'); if (p) localStorage.setItem('saveday.pruebas.ultimo', p[0]); } catch (e) {}
+    const como = q.get('como') || (app && !p ? ult : null);
+    // en la app se vuelve a entrar con el último perfil
+    if (como && PERF.some(x => x[0] === como)) { if (yo !== como + DOM) return entrar(como); return irA(); }
     if (!p) { caja.hidden = false; abrir(k ? '' : 'Abre primero el enlace de ENTRAR.md en este navegador.'); }
   });
 })();

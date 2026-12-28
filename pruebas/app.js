@@ -143,7 +143,7 @@ const bdg = ([i, t]) => `<span class="bdg">${I(i)}${esc(t)}</span>`;
 const score = s => (s.penalizado ? -400 : 0) + (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10 + (s.online ? 25 : 0) + (s.respMin && s.respMin <= 15 ? 15 : 0);
 
 // ---------------- Navegación ----------------
-async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); S.dirs = S.user && API.misDirecciones ? await API.misDirecciones().catch(() => []) : []; renderNav(); }
+async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); S.dirs = S.user && API.misDirecciones ? await API.misDirecciones().catch(() => []) : []; renderNav(); registrarPush(); }
 function renderNav(){
   const u = S.user;
   $('#tabs').innerHTML = [
@@ -3080,4 +3080,27 @@ document.addEventListener('click', async e => { if (!e.target.closest('[data-son
 function ponerSonido(on){ try { localStorage.setItem('saveday.sonido', on ? 'si' : 'no'); } catch (e) {} if (on) { sonDespierta(); sonar('exito', true); } }
 setInterval(async () => { if (!S.user || document.hidden) return; const n = await contarNoLeidos(); if (n && JSON.stringify(n) !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } }, 30000);
 // ==== /v40 ====
+
+// ==== v50: avisos en el celular con la app cerrada (solo en la app de Android) ====
+// La app nativa expone SaveDayNativo: token(), pedirPermiso() y avisoPendiente().
+let pushListo = '';
+async function registrarPush(){
+  const N = window.SaveDayNativo; if (!N || !S.user || !API.savePush) return;
+  const t = N.token(); if (!t) return;             // al llegar el token, la app nativa llama a saveDayToken()
+  if (pushListo !== S.user.id + t) { try { await API.savePush(t); pushListo = S.user.id + t; } catch (e) { return; } N.pedirPermiso(); }
+  tocoAviso();
+}
+function tocoAviso(){
+  const N = window.SaveDayNativo; if (!N || !S.user) return; let a; try { a = JSON.parse(N.avisoPendiente() || 'null'); } catch (e) {} if (!a) return;
+  setTimeout(() => { close();
+    if (a.urgente) { go('inicio'); return revisarUrgencias(); }
+    if (a.chat) return abrirChat(a.chat);
+    if (a.need) { S.cotSeg = null; S.solAbierta = a.need; return go('cotizaciones'); }
+    abrirNotis(); }, 400);
+}
+window.saveDayToken = () => registrarPush();
+window.saveDayAviso = () => tocoAviso();
+// Llegó un aviso con la app abierta: se actualiza al momento, sin esperar la revisión de cada 30 s
+window.saveDayLlego = async () => { if (!S.user) return; revisarUrgencias(); const n = await contarNoLeidos(); if (n) { S.unread = n; renderNav(); } };
+// ==== /v50 ====
 })();

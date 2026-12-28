@@ -67,7 +67,8 @@
     async changePassword(actual, nueva) { const u = await me(); if (actual) ok(await sb.auth.signInWithPassword({ email: u.email, password: actual })); ok(await sb.auth.updateUser({ password: nueva })); },
     async registerDni(dni) { ok(await sb.rpc('registrar_dni', { p_dni: String(dni).trim() })); cached = null; return me(); },
     async signInGoogle() { ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } })) },
-    async signOut() { await sb.auth.signOut(); cached = null },
+    async signOut() { try { const t = window.SaveDayNativo && SaveDayNativo.token(); if (t) await sb.rpc('quitar_push', { p_token: t }); } catch (e) {} await sb.auth.signOut(); cached = null },
+    async savePush(token) { ok(await sb.rpc('guardar_push', { p_token: token })) },
 
     async listServices() {
       const [rows, stats] = await Promise.all([
