@@ -2990,7 +2990,7 @@ VIEWS.portada = async function(){
   </div></section>
 
   <section class="pt-gana" aria-labelledby="pt4"><div class="pt-in">
-    <div><h2 id="pt4">¿Tú eres quien lo resuelve?</h2><p>Publicar es gratis. Pagas ${pct} % solo cuando terminas el trabajo.</p>
+    <div><h2 id="pt4">¿Eres trabajador?</h2><p>Publicar es gratis. Pagas ${pct} % solo cuando terminas el trabajo.</p>
       <button class="pt-btn" data-pt="trabajar">Ofrecer mis servicios</button></div>
     <div class="pt-calc"><label for="ptmonto">Si cobras por el trabajo</label><output id="ptcobra" for="ptmonto"></output>
       <input type="range" id="ptmonto" min="30" max="600" step="10" value="120">
