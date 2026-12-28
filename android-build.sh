@@ -3,6 +3,8 @@
 #   ./android-build.sh saveday    -> app que abre el sitio (con cámara para el escaneo de rostro)
 #   ./android-build.sh cobros   -> SaveDay Cobros (lee los avisos de Yape/Plin del celular de la empresa)
 # Variables: APP_URL, APP_HOST, VERSION_NAME, VERSION_CODE
+# Avisos con la app cerrada (saveday): API_URL y API_KEY (la clave pública de Supabase) y el archivo google-services.json de Firebase.
+# Sin eso la app compila igual y los avisos salen solo mientras está minimizada.
 set -euo pipefail
 APP=${1:?saveday o cobros}
 ROOT=$(cd "$(dirname "$0")" && pwd)
@@ -22,8 +24,25 @@ pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal()
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = '$APP'
 EOF
-printf 'android.useAndroidX=false\norg.gradle.jvmargs=-Xmx2g\n' > gradle.properties
+printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2g\n' > gradle.properties
 
+API_URL=${API_URL:-}; API_KEY=${API_KEY:-}; DEPS=''; FCM=''
+if [ "$APP" = saveday ]; then
+  DEPS="dependencies {
+  implementation platform('com.google.firebase:firebase-bom:35.1.0')
+  implementation 'com.google.firebase:firebase-messaging'
+  implementation 'androidx.core:core:1.13.1'
+}"
+  if [ -f "$ROOT/google-services.json" ]; then FCM=$(python3 - "$ROOT/google-services.json" "$PKG" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); c = [x for x in d['client'] if x['client_info']['android_client_info']['package_name'] == sys.argv[2]]
+if c:
+    c = c[0]
+    for k, v in (('google_app_id', c['client_info']['mobilesdk_app_id']), ('google_api_key', c['api_key'][0]['current_key']), ('gcm_defaultSenderId', d['project_info']['project_number']), ('project_id', d['project_info']['project_id'])):
+        print("    resValue 'string', '%s', '%s'" % (k, v))
+PY
+); fi
+fi
 cat > build.gradle <<EOF
 plugins { id 'com.android.application' version '8.9.1' }
 android {
@@ -37,8 +56,13 @@ android {
     versionName '$VERSION_NAME.$VERSION_CODE'
     buildConfigField 'String', 'APP_URL', '"$APP_URL"'
     buildConfigField 'String', 'APP_HOST', '"$APP_HOST"'
+    buildConfigField 'String', 'API_URL', '"$API_URL"'
+    buildConfigField 'String', 'API_KEY', '"$API_KEY"'
+$FCM
   }
-  buildFeatures { buildConfig true }
+  buildFeatures { buildConfig true; resValues true }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  lint { checkReleaseBuilds false }
   signingConfigs {
     if (System.getenv('KS_PATH')) {
       release {
@@ -56,14 +80,21 @@ android {
     }
   }
 }
+$DEPS
 EOF
 
 if [ "$APP" = saveday ]; then
-  cp "$ROOT/android-saveday-MainActivity.java" "$PDIR/MainActivity.java"
+  for f in MainActivity Avisos Acciones Avatar; do cp "$ROOT/android-saveday-$f.java" "$PDIR/$f.java"; done
+  cp -r "$ROOT/android-avisos/." $P/res/
   EXTRA_PERM='<uses-permission android:name="android.permission.CAMERA" />
   <uses-feature android:name="android.hardware.camera" android:required="false" />
-  <uses-feature android:name="android.hardware.camera.front" android:required="false" />'
-  SERVICE=''
+  <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.VIBRATE" />'
+  SERVICE='<service android:name=".Avisos" android:exported="false">
+      <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+    </service>
+    <receiver android:name=".Acciones" android:exported="false" />'
 else
   cp "$ROOT/android-cobros-MainActivity.java" "$PDIR/MainActivity.java"
   cp "$ROOT/android-cobros-AvisoService.java" "$PDIR/AvisoService.java"
@@ -82,7 +113,7 @@ cat > $P/AndroidManifest.xml <<EOF
   $EXTRA_PERM
   <application android:label="$LABEL" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
     android:theme="@style/SaveDay" android:usesCleartextTraffic="false" android:supportsRtl="true">
-    <activity android:name=".MainActivity" android:exported="true"
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
       android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
       android:windowSoftInputMode="adjustResize">
       <intent-filter>

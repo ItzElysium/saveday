@@ -23,7 +23,41 @@ import android.webkit.WebViewClient;
 // App SaveDay: abre el sitio en un WebView, con cámara para el escaneo de rostro,
 // subida de fotos para la verificación y enlaces externos (WhatsApp) fuera de la app.
 public class MainActivity extends Activity {
-  private static final int FILE_REQ = 41, CAM_REQ = 42;
+  private static final int FILE_REQ = 41, CAM_REQ = 42, AVISO_REQ = 44;
+  private static java.lang.ref.WeakReference<MainActivity> actual = new java.lang.ref.WeakReference<>(null);
+  private static volatile boolean visible = false;
+  private static volatile String token = "";
+  private String pendiente = null;   // aviso que se tocó y la página aún no abre
+
+  static boolean enPantalla() { return visible; }
+  static void nuevoToken(android.content.Context c, String t) { token = t; Acciones.caja(c).edit().putString("token", t).apply(); js("window.saveDayToken&&saveDayToken()"); }
+  static boolean js(String codigo) { MainActivity a = actual.get(); if (a == null || a.isDestroyed()) return false; a.runOnUiThread(() -> { if (a.web != null) a.web.evaluateJavascript(codigo, null); }); return true; }
+
+  // Lo que la página puede pedirle a la app
+  private class Nativo {
+    @android.webkit.JavascriptInterface public String token() { return token; }
+    @android.webkit.JavascriptInterface public String avisoPendiente() { synchronized (MainActivity.this) { String p = pendiente; pendiente = null; return p; } }
+    // Pedidos en los que tocó "No puedo" desde el aviso: la página ya no muestra su alerta
+    @android.webkit.JavascriptInterface public String descartados() { return new org.json.JSONArray(Acciones.caja(MainActivity.this).getStringSet("descartados", new java.util.HashSet<>())).toString(); }
+    // La página muestra un aviso ella misma cuando la app está minimizada (modo demostración, sin servidor)
+    @android.webkit.JavascriptInterface public void mostrar(String json) {
+      if (visible) return;
+      try { org.json.JSONObject o = new org.json.JSONObject(json); java.util.Map<String, String> d = new java.util.HashMap<>(); for (java.util.Iterator<String> k = o.keys(); k.hasNext();) { String x = k.next(); if (!o.isNull(x)) d.put(x, o.getString(x)); } Avisos.mostrar(MainActivity.this, d); } catch (Exception ignored) { }
+    }
+    @android.webkit.JavascriptInterface public void pedirPermiso() {
+      if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+        runOnUiThread(() -> requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, AVISO_REQ));
+    }
+  }
+  private void guardarAviso(Intent i) {
+    if (i == null || !i.hasExtra("aviso")) return;
+    try { org.json.JSONObject o = new org.json.JSONObject(); for (String k : new String[] { "abre", "chat", "need", "cita" }) o.put(k, i.getStringExtra(k)); synchronized (this) { pendiente = o.toString(); } } catch (Exception ignored) { }
+    String et = i.getStringExtra("etiqueta"); if (et != null) getSystemService(android.app.NotificationManager.class).cancel(et, 1);     // los botones no cierran solos el aviso
+    i.removeExtra("aviso");
+  }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); guardarAviso(i); js("window.saveDayAviso&&saveDayAviso()"); }
+  @Override protected void onStart() { super.onStart(); visible = true; js("window.saveDayLlego&&saveDayLlego()"); }
+  @Override protected void onStop() { visible = false; super.onStop(); }
   private WebView web;
   private ValueCallback<Uri[]> fileCb;
   private PermissionRequest pendingCam;
@@ -31,6 +65,11 @@ public class MainActivity extends Activity {
   @Override
   protected void onCreate(Bundle saved) {
     super.onCreate(saved);
+    actual = new java.lang.ref.WeakReference<>(this);
+    if (saved == null) guardarAviso(getIntent());
+    Avisos.canales(this);
+    try { com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> { if (t.isSuccessful() && t.getResult() != null) nuevoToken(this, t.getResult()); else android.util.Log.w("SaveDay", "Sin token de avisos", t.getException()); }); }
+    catch (Exception e) { android.util.Log.w("SaveDay", "Avisos sin configurar", e); }
     web = new WebView(this);
     web.setBackgroundColor(Color.parseColor("#131416"));
     setContentView(web);
@@ -102,6 +141,7 @@ public class MainActivity extends Activity {
       }
     });
 
+    web.addJavascriptInterface(new Nativo(), "SaveDayNativo");
     if (saved != null) web.restoreState(saved);
     else web.loadUrl(BuildConfig.APP_URL);
   }
