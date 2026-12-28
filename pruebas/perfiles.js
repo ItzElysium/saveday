@@ -2,7 +2,7 @@
 // La clave no está aquí: llega una sola vez en el enlace (#k=...) y se queda en ese navegador.
 // Cada pestaña guarda su propia sesión, así que puedes tener a Ana en una y a Carlos en otra.
 (function () {
-  const PERF = [['ana', 'Ana', 'Cliente'], ['luis', 'Luis', 'Cliente'], ['carlos', 'Carlos', 'Gasfitero · S/ 110'], ['rosa', 'Rosa', 'Gasfitera · S/ 110'], ['elena', 'Elena', 'Limpieza · S/ 110'], ['miguel', 'Miguel', 'Gasfitero sin saldo'], ['jorge', 'Jorge', 'Sin verificar'], ['admin', 'Equipo', 'Administrador']];
+  const PERF = [['ana', 'Ana', 'Cliente'], ['luis', 'Luis', 'Cliente'], ['carlos', 'Carlos', 'Gasfitero · S/ 110'], ['rosa', 'Rosa', 'Gasfitera · S/ 110'], ['elena', 'Elena', 'Limpieza · S/ 110'], ['miguel', 'Miguel', 'Gasfitero sin saldo'], ['jorge', 'Jorge', 'Sin verificar'], ['admin', 'Equipo', 'Administrador'], ['sara', 'Sara', 'Cliente'], ['diego', 'Diego', 'Cliente'], ['marta', 'Marta', 'Cliente'], ['pedro', 'Pedro', 'Cliente'], ['oscar', 'Óscar', 'Gasfitero · S/ 110'], ['bruno', 'Bruno', 'Electricista · S/ 110'], ['lucia', 'Lucía', 'Limpieza · S/ 110'], ['nora', 'Nora', 'Limpieza · S/ 110']];
   const LK = 'saveday.pruebas.k', DOM = '@pruebas.saveday.test'; let k = null, sb = null;
   const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
   try { if (h.get('k')) { localStorage.setItem(LK, h.get('k')); history.replaceState(null, '', location.pathname + location.search); } k = localStorage.getItem(LK); } catch (e) {}
