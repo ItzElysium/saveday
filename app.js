@@ -790,7 +790,7 @@ function rangoHoras(id, v, libre){
     <button type="button" class="chip" aria-pressed="${!!v.libre}">${libre}</button></div>`; }
 function bindRango(id, v, alCambiar){
   const c = $('#' + id), a = $(`#${id}-a`), b = $(`#${id}-b`), l = c.querySelector('.chip');
-  const pinta = () => { l.setAttribute('aria-pressed', !!v.libre); a.value = v.libre ? '' : v.desde || ''; b.value = v.libre ? '' : v.hasta || ''; };
+  const pinta = () => { l.setAttribute('aria-pressed', !!v.libre); a.value = v.libre ? '' : v.desde || ''; b.value = v.libre ? '' : v.hasta || ''; [a, b].forEach(x => x.classList.toggle('vacio', !x.value)); }; pinta();
   a.onchange = () => { v.libre = false; v.desde = a.value; pinta(); alCambiar && alCambiar(); }; b.onchange = () => { v.libre = false; v.hasta = b.value; pinta(); alCambiar && alCambiar(); };
   l.onclick = () => { v.libre = !v.libre; pinta(); alCambiar && alCambiar(); }; }
 // Devuelve el texto del rango ("3 pm – 5 pm"), el de libre, o null si falta algo o está al revés
@@ -1234,7 +1234,7 @@ async function abrirChat(id, borrador){
   const c = await API.getChat(id); if (!c) return; S.unread = null; renderNav();   // al abrir el chat se marcan como leídos: actualiza el contador
   const soyProv = c.iAmProvider; const s = S.services.find(x => x.id === c.serviceId);
   openModal(`<div class="chat">
-    <header class="chathd"><button class="iconbtn" id="cback" aria-label="Volver">${I('back')}</button><button class="chq" id="cperf" ${!soyProv && s ? 'title="Ver perfil"' : 'disabled'}>${av(c.other)}<span><b>${esc(c.other.name)}</b><span class="note">${s && s.online && !soyProv ? '<span class="enl">En línea</span>' : esc(c.other.sub||'')}${c.urgent?' · <b style="color:var(--bad)">Urgente</b>':''}</span></span></button>
+    <header class="chathd"><button class="iconbtn" id="cback" aria-label="Volver">${I('back')}</button><button class="chq" id="cperf" ${!soyProv && s ? 'title="Ver perfil"' : 'disabled'}>${av(c.other)}<span><b>${esc(c.other.name)}</b><span class="note">${s && s.online && !soyProv ? '<span class="enl">En línea</span>' : esc(c.other.sub||'')}${c.urgent?' · <b style="color:var(--fg)">Urgente</b>':''}</span></span></button>
       <button class="link" id="cblk" aria-label="Bloquear a esta persona">Bloquear</button></header>
     <div class="msgs" id="msgs"></div>
     <div class="chatfoot">
@@ -1246,7 +1246,7 @@ async function abrirChat(id, borrador){
     const cc = await API.getChat(id); const box = $('#msgs'); if (!box) return clearInterval(chatPoll); sonarChat(id, cc.msgs);
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     box.innerHTML = cc.msgs.map(m => burbuja(m, cc)).join('') || '<div class="note" style="text-align:center;margin:20px">Saluda y cuenta qué necesitas.</div>';
-    box.querySelectorAll('[data-accept]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.accept, true); const nd = cc.need || {}; if (s) reservar(s, { monto: +b.dataset.amount, chatId: id, cuando: nd.whenKey, fecha: nd.date, hora: nd.slot, dist: nd.dist }); }));
+    box.querySelectorAll('[data-accept]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.accept, true); const nd = cc.need || {}; if (s) reservar(s, { urgente: esUrgente(nd) || cc.urgent, desc: nd.desc, eta: +((/llego en (\d+)/i.exec(((cc.msgs.find(m => m.id === b.dataset.accept) || {}).data || {}).detail || '') || [])[1]) || null, monto: +b.dataset.amount, chatId: id, cuando: nd.whenKey, fecha: nd.date, hora: nd.slot, dist: nd.dist }); }));
     box.querySelectorAll('[data-reject]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.reject, false); pintar(); }));
     box.querySelectorAll('[data-contra]').forEach(b => b.onclick = () => { clearInterval(chatPoll); propuestaPrecio({ chatId: id, actual: +b.dataset.amount, soyProv: false, despues: () => abrirChat(id) }); });
     box.querySelectorAll('[data-cprice]').forEach(b => b.onclick = () => { clearInterval(chatPoll); propuestaPrecio({ chatId: id, actual: +b.dataset.amount, soyProv: true, despues: () => abrirChat(id) }); });
@@ -1262,7 +1262,7 @@ async function abrirChat(id, borrador){
   $('#cback').onclick = () => { clearInterval(chatPoll); close(); if (S.view === 'mensajes') render(); };
   const cp = $('#cperf'); if (cp) cp.onclick = () => { clearInterval(chatPoll); perfil(s); };
   $('#cblk').onclick = () => { clearInterval(chatPoll); bloquear(c.other, () => { close(); if (S.view === 'mensajes') render(); }); };
-  const cb = $('#cbook'); if (cb) cb.onclick = () => { if (s) reservar(s, { chatId: id }); };
+  const cb = $('#cbook'); if (cb) cb.onclick = () => { if (!s) return; const nd = c.need || {}; reservar(s, esUrgente(nd) || c.urgent ? { urgente: true, desc: nd.desc, dist: nd.dist, chatId: id } : { chatId: id }); };
   const cq = $('#cquote'); if (cq) cq.onclick = () => formCotizacion(id, pintar);
   const cpd = $('#cpide'); if (cpd) cpd.onclick = run(async () => { await API.sendMessage(id, '¿Me puedes enviar fotos del problema? Así te doy una cotización más exacta.'); pintar(); });
   $('#mfoto').onchange = run(async e => { const fs = [...e.target.files].slice(0, 4); e.target.value = ''; if (!fs.length) return;
@@ -1283,7 +1283,7 @@ function burbuja(m, c){
     const est = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Aceptada'], rechazada: ['bad', 'No aceptada'], reemplazada: ['', 'Precio anterior'] }[q.status] || ['', q.status];
     const quien = mine ? 'Tu cotización' : `${esc(primerNombre(c.other))} te cotiza`;
     return `<div class="coti ${viejo?'viejo':''}"><div class="coti-h"><span>${acordado ? 'Precio acordado' : q.prev ? (mine ? 'Tu nuevo precio' : 'Nuevo precio') : quien}</span><b class="amt">${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b></div>${q.detail ? `<p>${esc(q.detail)}</p>` : ''}
-      ${q.status === 'pendiente' && !c.iAmProvider ? `<button class="btn aji" data-accept="${m.id}" data-amount="${q.amount}">${acordado ? 'Agendar' : 'Aceptar y agendar'}</button>${acordado ? '' : `<div class="coti-o"><button data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button data-reject="${m.id}">No, gracias</button></div>`}`
+      ${q.status === 'pendiente' && !c.iAmProvider ? `<button class="btn aji" data-accept="${m.id}" data-amount="${q.amount}">${esUrgente(c.need) || c.urgent ? 'Aceptar y que venga' : acordado ? 'Agendar' : 'Aceptar y agendar'}</button>${acordado ? '' : `<div class="coti-o"><button data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button data-reject="${m.id}">No, gracias</button></div>`}`
         : q.status === 'pendiente' && c.iAmProvider ? `<div class="coti-o"><span>Esperando respuesta</span><button data-cprice="${m.id}" data-amount="${q.amount}">Cambiar precio</button></div>`
         : `<small class="${est[0]}">${est[1]}</small>`}</div>`; }
   if (m.kind === 'counter') { const q = m.data;
@@ -1594,7 +1594,7 @@ async function drawPedi(){
           ${on ? `<div class="q-det"><p>${esc(q.detail||'')}</p>
             ${q.puede === true ? `<p class="note">Puede a las ${esc(horaTxt(sel.hora))}.</p>` : q.puede === false ? `<p class="note">Su horario no incluye las ${esc(horaTxt(sel.hora))}. Confírmalo antes de elegir.</p>` : ''}
             ${q.counter && q.counter.status === 'pendiente' ? `<p class="note">Propusiste <b>${soles(q.counter.amount)}</b>. Esperando su respuesta.</p>` : q.counter && q.counter.status === 'rechazada' ? `<p class="note">No aceptó ${soles(q.counter.amount)}. Puedes proponer otro precio.</p>` : ''}
-            ${sel.status === 'abierta' ? `<button class="btn aji" data-elegir="${q.chatId}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir a ${esc(primerNombre(s))}</button>` : elegida ? `<button class="btn aji" data-reserva="${q.chatId}" data-amt="${q.amount}" data-svc="${s.id||''}">Reservar</button>` : ''}
+            ${sel.status === 'abierta' ? `<button class="btn aji" data-elegir="${q.chatId}" data-eta="${q.eta || ''}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir a ${esc(primerNombre(s))}</button>` : elegida ? `<button class="btn aji" data-reserva="${q.chatId}" data-eta="${q.eta || ''}" data-amt="${q.amount}" data-svc="${s.id||''}">Reservar</button>` : ''}
             <div class="dos"><button class="btn line" data-qchat="${q.chatId}">Preguntar</button>${sel.status === 'abierta' && !(q.counter && q.counter.status === 'pendiente') ? `<button class="btn line" data-negociar="${q.chatId}" data-amt="${q.amount}">Proponer monto</button>` : ''}</div>
             <button class="link" data-open="${s.id||''}">Ver el perfil de ${esc(primerNombre(s))}</button></div>` : ''}</article>`; }).join('')}</div>`
         : sel.status === 'abierta' ? `<div class="empty esperando"><b>Avisamos a personas verificadas de ${esc(sel.sub.toLowerCase())} cerca de ${esc(sel.dist)}.</b><br>Te avisaremos con la campana cuando llegue la primera.</div>` : '<div class="empty">Este pedido no recibió cotizaciones.</div>'}
@@ -1619,8 +1619,8 @@ async function drawPedi(){
       const s = svc(b.dataset.svc);
       if (!await confirmar(`¿Elegir a ${(s.name||'esta persona').split(' ')[0]} por ${soles(+b.dataset.amt)}? Avisaremos a los demás que ya elegiste.`, 'Elegir')) return;
       await API.chooseQuote(sel.id, b.dataset.elegir, b.dataset.msg); toast('¡Elegido! Ahora elige la fecha.', 'exito');
-      if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.elegir, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist }); else pintar(); }));
-    $$('[data-reserva]').forEach(b => b.onclick = () => { const s = svc(b.dataset.svc); if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.reserva, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist }); });
+      if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.elegir, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist, urgente: esUrgente(sel), desc: sel.desc, eta: b.dataset.eta ? +b.dataset.eta : null }); else pintar(); }));
+    $$('[data-reserva]').forEach(b => b.onclick = () => { const s = svc(b.dataset.svc); if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.reserva, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist, urgente: esUrgente(sel), desc: sel.desc, eta: b.dataset.eta ? +b.dataset.eta : null }); });
     { const c = $('#cerrarsol'); if (c) c.onclick = run(async () => { if (!await confirmar('¿Cerrar esta solicitud? Ya no recibirás cotizaciones.', 'Cerrar solicitud')) return; await API.closeNeed(sel.id); pintar(); }); }
     bindCards();
   };
@@ -1707,8 +1707,22 @@ const ESTADO_CITA = { pendiente: ['Por confirmar', ''], confirmada: ['Confirmada
 const PASOS_CITA = [['pendiente', 'Solicitada'], ['confirmada', 'Confirmada'], ['en_camino', 'En camino'], ['llego', 'Llegó'], ['terminada', 'Terminada']];
 
 // ---------- Reservar: fecha sugerida según la solicitud y franjas de 2 horas ----------
+// Urgencia: día, hora, lugar y detalles salen del pedido, aunque esté fuera del horario habitual. Solo falta el precio
+const esUrgente = nd => !!nd && (!!nd.urgent || ['hoy', 'ahora'].includes(nd.whenKey));
+function slotAhora(eta){ const d = new Date(); return `Ahora, ${horaTxtMin(`${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`)}${eta ? ` · llega en ~${eta} min` : ''}`; }
+function reservarUrgente(s, opt){
+  const crear = async total => { const b = await API.createBooking({ serviceId: s.id, date: diaISO(0), slot: slotAhora(opt.eta), hours: 1, desc: protegerTexto(opt.desc || 'Urgencia').texto, total, chatId: opt.chatId, dist: opt.dist });
+    toast(`¡Listo! Ya le avisamos a ${primerNombre(s)}. Sigue su llegada en el chat.`, 'exito'); abrirChat(b.chatId || opt.chatId); };
+  if (opt.monto) return run(() => crear(opt.monto))();
+  openModal(`<div class="pad"><div class="phead" style="align-items:center;margin:0 0 10px">${av(s)}<div><h2 style="margin:0">Que venga ahora</h2><span class="note">${esc(s.name)} · ${esc(s.sub)}</span></div></div>
+    <p>Hoy, lo antes posible${opt.dist ? `, en ${esc(opt.dist)}` : ''}. Solo falta el precio.</p>
+    <div class="field"><label for="umon">Precio que acordaron (S/)</label><input id="umon" type="number" inputmode="decimal" min="1" placeholder="Ej. 80"><span class="note">${esc(primerNombre(s))} lo confirma antes de salir.</span></div>
+    <button class="btn big aji ancho" id="umok" style="margin-top:14px">${I('bolt')} Pedir que venga</button></div>`, s.cat);
+  $('#umok').onclick = run(async () => { const m = +$('#umon').value; if (!(m > 0)) return toast('Escribe el precio que acordaron'); await crear(m); });
+}
 function reservar(s, opt = {}){
   if (!requireLogin(() => reservar(s, opt), 'Inicia sesión para reservar')) return;
+  if (opt.urgente) { clearInterval(chatPoll); return reservarUrgente(s, opt); }
   clearInterval(chatPoll);
   const hoy = new Date(); hoy.setHours(12,0,0,0);
   // Hora "7 am" -> 7, "1 pm" -> 13, "11 am – 1 pm" -> [11, 13]
@@ -1754,7 +1768,7 @@ function reservar(s, opt = {}){
   openModal(`<div class="pad"><div class="phead" style="align-items:center;margin:0 0 10px">${av(s)}<div><h2 style="margin:0">Agendar cita</h2><span class="note">${esc(s.name)} · ${esc(s.sub)}</span></div></div>
     <div id="calbox"></div>
     ${opt.monto ? `<div class="totbox"><span>Monto acordado</span><b>${soles(opt.monto)}</b></div>` : `<div class="field"><label for="bmon">Precio que acordaron (S/)</label><input id="bmon" type="number" inputmode="decimal" min="1" placeholder="Ej. 80"><span class="note">Acuérdalo antes por el chat. ${esc(s.name.split(' ')[0])} lo confirma.</span></div>`}
-    <div class="field"><label for="bdesc">Detalles para el día</label><textarea id="bdesc" rows="2" maxlength="300" placeholder="Referencias del lugar (sin número de casa), qué llevar, etc."></textarea></div>
+    <div class="field"><label for="bdesc">Detalles para el día</label><textarea id="bdesc" rows="2" maxlength="300" placeholder="Referencias del lugar (sin número de casa), qué llevar, etc.">${esc(opt.desc || '')}</textarea></div>
     <div class="wz-res">${I('shield')}<span>Le pagas directo a ${esc(s.name.split(' ')[0])} cuando termine el trabajo (efectivo, Yape o Plin). A ti no te cobramos nada.</span></div>
     <button class="btn big aji" id="bok" style="margin-top:12px">${I('cal')} Confirmar cita</button>
     <p class="note" style="margin-top:8px">${esc(s.name.split(' ')[0])} confirma la cita y te avisamos cuando vaya en camino.</p></div>`, s.cat);

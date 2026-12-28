@@ -1830,7 +1830,7 @@ begin
   if c.client_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
   if m.data->>'status' <> 'pendiente' then raise exception 'Esa cotización ya no está vigente'; end if;
   update messages set data = jsonb_set(data, '{status}', to_jsonb(case when p_ok then 'aceptada' else 'rechazada' end)) where id = p_msg;
-  insert into messages (conversation_id, kind, body) values (c.id, 'system', case when p_ok then 'Cotización aceptada. Elige la fecha para reservar.' else 'La cotización no fue aceptada.' end);
+  insert into messages (conversation_id, kind, body) values (c.id, 'system', case when p_ok then case when c.urgent or exists (select 1 from needs where id = c.need_id and urgent) then 'Cotización aceptada.' else 'Cotización aceptada. Elige la fecha para reservar.' end else 'La cotización no fue aceptada.' end);
 end $$;
 create or replace function public.elegir_cotizacion(p_need uuid, p_msg uuid) returns void language plpgsql security definer set search_path = public as $$
 declare n public.needs; m public.messages; c record; u public.solicitud_ubicacion;

@@ -289,8 +289,8 @@
       const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('chat').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
       const bids = msgs.filter(m => m.kind === 'booking').map(m => m.data && m.data.id).filter(Boolean);
       const bk = bids.length ? Object.fromEntries(ok(await sb.from('bookings').select('*').in('id', bids)).map(b => [b.id, verBooking(b)])) : {};
-      const nd = c.need_id && !soyProv ? (await sb.from('needs').select('when_key, need_date, slot, district').eq('id', c.need_id).maybeSingle()).data : null;
-      return { id: c.id, serviceId: c.service_id, iAmProvider: soyProv, urgent: c.urgent, need: nd ? { whenKey: nd.when_key, date: nd.need_date, slot: nd.slot, dist: nd.district } : null, other: persona(ps[soyProv ? c.client_id : c.provider_id], soyProv ? 'Cliente' : subs[c.service_id]),
+      const nd = c.need_id && !soyProv ? (await sb.from('needs').select('when_key, need_date, slot, district, urgent, description').eq('id', c.need_id).maybeSingle()).data : null;
+      return { id: c.id, serviceId: c.service_id, iAmProvider: soyProv, urgent: c.urgent, need: nd ? { whenKey: nd.when_key, date: nd.need_date, slot: nd.slot, dist: nd.district, urgent: !!nd.urgent, desc: nd.description } : null, other: persona(ps[soyProv ? c.client_id : c.provider_id], soyProv ? 'Cliente' : subs[c.service_id]),
         msgs: msgs.map(m => ({ id: m.id, mine: m.sender_id === u.id, kind: m.kind, text: m.body, data: m.kind === 'booking' ? (bk[m.data.id] || m.data) : m.kind === 'image' ? { url: firm[m.data.path] || null } : m.data, time: hhmm(m.created_at) })) };
     },
     async sendMessage(id, text) {

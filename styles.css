@@ -1816,3 +1816,11 @@ nav.tabs button[data-view="urgente"]:hover{filter:brightness(1.1)}
 @keyframes gGira{25%{transform:rotate(-16deg)}60%{transform:rotate(18deg)}}@keyframes gBarre{20%,60%{transform:rotate(14deg)}40%,80%{transform:rotate(-12deg)}}
 @keyframes gAbre{20%,60%{transform:scaleY(.72)}40%,80%{transform:scaleY(1.06)}}@keyframes gLate{20%,60%{transform:scale(1.22)}40%{transform:scale(1)}}
 @keyframes gRueda{35%{transform:translateX(9px)}70%{transform:translateX(-5px)}}@keyframes gSalta{25%{transform:translateY(-7px)}50%{transform:none}70%{transform:translateY(-3px)}}@keyframes gVuelta{to{transform:rotate(360deg)}}
+
+/* ==== v44: ventanas que no se salen en iPhone ==== */
+.sheet{overflow-x:hidden}@supports (height:1dvh){.sheet{max-height:94dvh}}
+.sheet .pad,.sheet .field,#calbox{min-width:0;max-width:100%}
+.rangoh .horaexacta{min-width:0}
+input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
+@media (max-width:760px){.rangoh{grid-template-columns:repeat(2,minmax(0,1fr))}.rangoh .horaexacta input{flex:1 1 0;width:0}}
+@supports (-webkit-touch-callout:none){input[type=time],input[type=date]{-webkit-appearance:none;appearance:none}.rangoh input.vacio::before{content:"Elegir";color:var(--muted);font-weight:600}}

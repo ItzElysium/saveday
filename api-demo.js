@@ -464,7 +464,7 @@
     const s = DB.services.find(x => x.id === c.serviceId);
     const other = iAmProvider ? otroCliente(c) : personaSvc(s);
     const nd = c.needId && (DB.needs || []).find(x => x.id === c.needId);
-    return { id: c.id, serviceId: c.serviceId, iAmProvider, other, urgent: !!c.urgent, need: nd ? { whenKey: nd.whenKey, date: nd.date, slot: nd.slot, dist: nd.dist } : null,
+    return { id: c.id, serviceId: c.serviceId, iAmProvider, other, urgent: !!c.urgent, need: nd ? { whenKey: nd.whenKey, date: nd.date, slot: nd.slot, dist: nd.dist, urgent: !!nd.urgent, desc: nd.desc } : null,
       msgs: c.msgs.map(m => ({ id: m.id, mine: m.from === u.id, kind: m.kind, text: m.text, data: m.kind === 'booking' ? (DB.bookings.find(b => b.id === m.data.id) || m.data) : m.kind === 'image' ? { url: fotoLeer(m.data) } : m.data, time: hhmm(m.ts) })) };
   }
   const misChats = u => DB.chats.filter(c => c.clientId === u.id || c.providerId === u.id);
@@ -542,7 +542,7 @@
       const bk = { id: uid(), chatId, clientId: u.id, providerId: s.providerId, serviceId: s.id, date: b.date, slot: b.slot, hours: b.hours, desc: b.desc, total: b.total, status: 'pendiente', ts: Date.now(), dist: b.dist || (u.dist || 'Miraflores'), hist: [{ st: 'pendiente', ts: Date.now() }] };
       DB.bookings.push(bk); pushMsg(c, u.id, 'booking', null, { id: bk.id });
       if (esSeed(s.providerId)) { // proveedor de ejemplo: confirma, sale y llega solo
-        setTimeout(() => { cambiar(bk, 'confirmada', null, s.providerId); pushMsg(c, s.providerId, 'text', `¡Listo! Confirmo para el ${fechaCorta(b.date)} de ${b.slot}. Te aviso cuando salga.`);
+        setTimeout(() => { cambiar(bk, 'confirmada', null, s.providerId); pushMsg(c, s.providerId, 'text', /^Ahora/.test(b.slot) ? '¡Listo! Confirmado, ya me alisto para salir.' : `¡Listo! Confirmo para el ${fechaCorta(b.date)} de ${b.slot}. Te aviso cuando salga.`);
           notificar(u.id, { icon: 'cal', title: `${s.name.split(' ')[0]} confirmó tu cita`, text: `${fechaCorta(b.date)} · ${b.slot} · S/ ${b.total}`, chatId }); save(); }, 3000);
         setTimeout(() => { if (bk.status !== 'confirmada') return; API._viaje(bk, 'inicia'); notificar(u.id, { icon: 'truck', title: `${s.name.split(' ')[0]} va en camino`, text: 'Síguelo en tiempo real', bookingId: bk.id }); save(); }, 9000);
       } else notificar(s.providerId, { icon: 'cal', title: 'Nueva cita por confirmar', text: `${u.name} · ${fechaCorta(b.date)} · ${b.slot}`, chatId, bookingId: bk.id });
@@ -641,7 +641,7 @@
         .sort((a, b) => a.amount - b.amount); },
     async chooseQuote(needId, chatId, msgId) { const u = need(); const n = DB.needs.find(x => x.id === needId && x.clientId === u.id); if (!n) return;
       DB.chats.filter(c => c.needId === needId).forEach(c => { const q = [...c.msgs].reverse().find(m => m.kind === 'quote');
-        if (c.id === chatId) { if (q) q.data.status = 'aceptada'; pushMsg(c, 'sistema', 'system', 'Elegiste esta cotización. Ahora elige la fecha para reservar.'); }
+        if (c.id === chatId) { if (q) q.data.status = 'aceptada'; pushMsg(c, 'sistema', 'system', n.urgent ? 'Elegiste esta cotización.' : 'Elegiste esta cotización. Ahora elige la fecha para reservar.'); }
         else { if (q && q.data.status === 'pendiente') q.data.status = 'rechazada'; pushMsg(c, 'sistema', 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!'); }
         if (!esSeed(c.providerId)) notificar(c.providerId, c.id === chatId ? { icon: 'trophy', title: `¡${u.name.split(' ')[0]} eligió tu cotización!`, text: n.sub, chatId: c.id } : { icon: 'quote', title: 'El cliente eligió otra propuesta', text: n.sub, chatId: c.id }); });
       n.status = 'cerrada'; n.chosenChat = chatId; save(); },
