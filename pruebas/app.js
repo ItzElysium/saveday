@@ -1842,6 +1842,7 @@ async function drawCitas(){
     if (S.view !== 'cotizaciones' || S.cotSeg !== 'citas') return clearInterval(citaPoll);
     const bks = await API.myBookings(); const st = await API.userStats();
     const activas = bks.filter(b => ['pendiente','confirmada','en_camino','llego'].includes(b.status)), pasadas = bks.filter(b => !activas.includes(b));
+    S.panel = { ...(S.panel || {}), citas: activas.length, accion: bks.filter(b => (b.iAmProvider && b.status === 'pendiente') || (b.status === 'terminada' && !b.rated)).length };
     const tracks = {}; for (const b of activas.filter(x => ['en_camino','llego'].includes(x.status))) tracks[b.id] = await API.trackBooking(b.id);
     $('#app').innerHTML = `<div class="page">${cabCot(activas.length ? `Tienes ${activas.length === 1 ? 'una cita' : `${NUM[activas.length] || activas.length} citas`}` : 'Tus citas')}
       <div class="mis-stats"><span>${I('check')} <b>${st.hechos + st.contratados}</b> trabajos terminados</span>
@@ -2878,9 +2879,11 @@ function alertaUrgente(n, s){
       cerrar(); toast(`Enviado. Si ${nom} te elige, te avisamos al instante.`, 'exito'); });
     reloj(); };
   const cerrar = () => { clearInterval(tm); urgVisto(n.id); el.remove(); };
+  // Si el cliente cancela o elige a otro, la alerta se cierra sola
+  const sigue = async () => { try { const L = await API.providerNeeds(); if (el.isConnected && !L.some(x => x.id === n.id && x.status === 'abierta')) { cerrar(); toast('Esa urgencia ya se cerró'); } } catch (e) {} };
   const reloj = () => { const r = Math.max(0, seg - Math.floor((Date.now() - t0) / 1000)); const b = el.querySelector('#uas'); if (b) b.textContent = `${r} s`;
     const a = el.querySelector('#uarc'); if (a) a.setAttribute('stroke-dashoffset', String(Math.round(226 * (1 - r / seg)))); if (!r) { cerrar(); toast('Se acabó el tiempo para esa urgencia'); } };
-  const tm = setInterval(reloj, 1000);
+  const tm = setInterval(() => { reloj(); if (el.isConnected && Math.round((Date.now() - t0) / 1000) % 5 === 0) sigue(); }, 1000);
   document.body.appendChild(el); pinta(); sonarUrgencia(el); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
   const f = el.querySelector('#uasi'); if (f) f.focus();
 }

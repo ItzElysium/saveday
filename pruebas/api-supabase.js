@@ -256,7 +256,7 @@
       let cotMePiden = 0, cotPedi = 0;
       try { cotMePiden = (await this.providerNeeds()).filter(n => n.nueva && n.status === 'abierta').length; } catch (e) {}
       try { const p = ok(await sb.from('profiles').select('quotes_seen_at').eq('id', u.id).single());
-        const mias = ok(await sb.from('conversations').select('id').eq('client_id', u.id).not('need_id', 'is', null)).map(c => c.id);
+        const mias = ok(await sb.from('conversations').select('id, needs!conversations_need_fk!inner(status)').eq('client_id', u.id).eq('needs.status', 'abierta')).map(c => c.id);
         if (mias.length) { const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).in('conversation_id', mias).eq('kind', 'quote').gt('created_at', p.quotes_seen_at); cotPedi = count || 0; } } catch (e) {}
       return { msgs, notis: notis || 0, cotMePiden, cotPedi, cot: cotMePiden + cotPedi };
     },

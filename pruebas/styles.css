@@ -1838,3 +1838,5 @@ input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
 
 /* v48: mientras se busca ayuda, la campana no tapa "Cancelar" */
 @media (max-width:760px){body:has(#app .buscando) header.top .wrap>#bellBtn{display:none}}
+/* v49: el mensaje se ve por encima de la alerta de urgencia */
+#toast{z-index:10000}
