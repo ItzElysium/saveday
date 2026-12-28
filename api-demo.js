@@ -489,7 +489,7 @@
     async unreadCount() { const u = me(); if (!u) return { msgs: 0, notis: 0 };
       const cats = new Set(DB.services.filter(s => s.providerId === u.id).map(s => s.cat)); const vN = (DB.seenNeeds || {})[u.id] || 0, vQ = (DB.seenQuotes || {})[u.id] || 0;
       const nuevas = DB.needs.filter(n => n.status === 'abierta' && n.clientId !== u.id && cats.has(n.cat) && n.ts > vN && !DB.chats.some(c => c.needId === n.id && c.providerId === u.id)).length;
-      const cotis = DB.chats.filter(c => c.clientId === u.id && c.needId).reduce((a, c) => a + c.msgs.filter(m => m.kind === 'quote' && m.ts > vQ).length, 0);
+      const cotis = DB.chats.filter(c => c.clientId === u.id && c.needId && DB.needs.some(n => n.id === c.needId && n.status === 'abierta')).reduce((a, c) => a + c.msgs.filter(m => m.kind === 'quote' && m.ts > vQ).length, 0);
       return { msgs: misChats(u).reduce((a, c) => a + noLeidos(c, u), 0), notis: (DB.notis || []).filter(n => n.uid === u.id && !n.read).length, cotPedi: cotis, cotMePiden: nuevas, cot: cotis + nuevas }; },
     async listChats() { const u = need();
       return misChats(u).sort((a, b) => (b.updated || 0) - (a.updated || 0)).map(c => { const v = chatView(c, u); const lm = c.msgs[c.msgs.length - 1];
@@ -616,7 +616,11 @@
       DB.services.filter(s => s.cat === n.cat && s.providerId !== u.id && !esSeed(s.providerId)).forEach(s => notificar(s.providerId, { icon: 'quote', title: `Nueva solicitud: ${n.sub}`, text: `${n.dist} · ${n.when}. Envía tu cotización`, needId: nd.id }));
       save();
       const lejos = s => { const a = GEO_DEMO[s.dist], b = GEO_DEMO[n.dist]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 9; };
-      const cands = DB.services.filter(s => s.active && s.cat === n.cat && s.providerId !== u.id && esSeed(s.providerId))
+      const urg = /^Ahora/.test(n.when || ''), CU = (window.SAVEDAY_CONFIG || {}).URGENTE || {};
+      const kmN = s => { const a = GEO_DEMO[s.dist], b = GEO_DEMO[n.dist]; return a && b ? Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 108) : 999; };
+      const etaN = s => Math.min(45, Math.max(10, Math.round((8 + kmN(s) * 3) / 5) * 5));
+      // En una urgencia solo responden personas del mismo servicio que de verdad están cerca
+      const cands = DB.services.filter(s => s.active && s.cat === n.cat && s.providerId !== u.id && esSeed(s.providerId) && (!urg || (s.sub === n.sub && kmN(s) <= (CU.RADIO_MAX_KM || 15))))
         .sort((a, b) => ((b.sub === n.sub) - (a.sub === n.sub)) || (pri13(b, n) - pri13(a, n)) || (lejos(a) - lejos(b))).slice(0, 3);
       cands.forEach((s, k) => setTimeout(() => {
         if (nd.status !== 'abierta') return;
@@ -627,7 +631,7 @@
         if (!fotos.length) pushMsg(c, u.id, 'text', n.desc || '');
         pushMsg(c, s.providerId, 'text', `Hola, vi tu solicitud. ${nd.urgent ? 'Puedo ir hoy mismo.' : 'Tengo disponibilidad esta semana.'}`);
         const ahora = /^Ahora/.test(n.when || ''); const monto = Math.round((/hora/.test(s.unit) ? s.price * 2 : s.price || 60) * [1, 1.12, 0.92][k] * (ahora ? 1 + ((((window.SAVEDAY_CONFIG || {}).URGENTE) || {}).RECARGO || 0) : 1));
-        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: (ahora ? `Urgencia: llego en ${[15, 25, 35][k]} min. ` : '') + [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
+        pushMsg(c, s.providerId, 'quote', null, { amount: monto, detail: (ahora ? `Urgencia: llego en ${etaN(s)} min. ` : '') + [`${n.sub}. Reviso el problema y te confirmo si hace falta material.`, `${n.sub}. Incluye materiales básicos y garantía de 30 días.`, `${n.sub}. Precio por el trabajo completo; puedo ir ${nd.urgent ? 'hoy' : 'mañana'}.`][k], status: 'pendiente' });
         nd.quotes = (nd.quotes || 0) + 1;
         notificar(u.id, { icon: 'quote', title: `Cotización de ${s.name.split(' ')[0]}`, text: `S/ ${monto} · ${n.sub}`, chatId: c.id, needId: nd.id });
         save(); }, /^Ahora/.test(n.when || '') ? 12000 + k * 5000 : 2500 + k * 2200));
@@ -642,7 +646,9 @@
     async chooseQuote(needId, chatId, msgId) { const u = need(); const n = DB.needs.find(x => x.id === needId && x.clientId === u.id); if (!n) return;
       DB.chats.filter(c => c.needId === needId).forEach(c => { const q = [...c.msgs].reverse().find(m => m.kind === 'quote');
         if (c.id === chatId) { if (q) q.data.status = 'aceptada'; pushMsg(c, 'sistema', 'system', n.urgent ? 'Elegiste esta cotización.' : 'Elegiste esta cotización. Ahora elige la fecha para reservar.'); }
-        else { if (q && q.data.status === 'pendiente') q.data.status = 'rechazada'; pushMsg(c, 'sistema', 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!'); }
+        else { if (q && q.data.status === 'pendiente') q.data.status = 'rechazada'; pushMsg(c, 'sistema', 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!');
+          (c.read ||= {})[u.id] = Date.now(); DB.notis = (DB.notis || []).filter(x => !(x.uid === u.id && x.chatId === c.id)); }   // sus avisos ya no le sirven al cliente
+        c.msgs.forEach(m => { if (m.kind === 'counter' && m.data.status === 'pendiente') m.data.status = c.id === chatId ? 'reemplazada' : 'rechazada'; });
         if (!esSeed(c.providerId)) notificar(c.providerId, c.id === chatId ? { icon: 'trophy', title: `¡${u.name.split(' ')[0]} eligió tu cotización!`, text: n.sub, chatId: c.id } : { icon: 'quote', title: 'El cliente eligió otra propuesta', text: n.sub, chatId: c.id }); });
       n.status = 'cerrada'; n.chosenChat = chatId; save(); },
     async closeNeed(needId) { const u = need(); const n = DB.needs.find(x => x.id === needId && x.clientId === u.id); if (!n) return;
@@ -803,6 +809,8 @@
     async sendCounter(id, { amount, note }) { const u = need(); const c = DB.chats.find(x => x.id === id); if (!c) return;
       if (c.clientId !== u.id) throw new Error('Solo el cliente puede proponer otro precio');
       const q = ultimo(c, 'quote'); if (!q || q.data.status !== 'pendiente') throw new Error('No hay una cotización pendiente para negociar');
+      if (c.urgent && q.data.prev > q.data.amount) throw new Error('Ese ya es su último precio');
+      if (c.urgent && +amount < Math.floor(q.data.amount * (1 - (((window.SAVEDAY_CONFIG || {}).URGENTE || {}).REBAJA_MAX || .15)))) throw new Error('En una urgencia solo puedes bajar un poco el precio');
       c.msgs.filter(m => m.kind === 'counter' && m.data.status === 'pendiente').forEach(m => { m.data.status = 'reemplazada'; });
       const nota = note ? proteger(note).texto : '';
       pushMsg(c, u.id, 'counter', null, { amount: +amount, note: nota, status: 'pendiente', quote: q.id });
@@ -810,7 +818,7 @@
       save();
       if (esSeed(c.providerId)) setTimeout(() => { const ct = ultimo(c, 'counter'); const qq = ultimo(c, 'quote'); if (!ct || ct.data.status !== 'pendiente' || !qq) return;
         const s = DB.services.find(x => x.id === c.serviceId) || { name: 'Proveedor' };
-        if (+ct.data.amount >= qq.data.amount * 0.85) { ct.data.status = 'aceptada'; qq.data.status = 'reemplazada';
+        if (+ct.data.amount >= qq.data.amount * (c.urgent ? .9 : .85)) { ct.data.status = 'aceptada'; qq.data.status = 'reemplazada';
           pushMsg(c, c.providerId, 'text', `Está bien, lo dejamos en S/ ${ct.data.amount}. 👍`);
           pushMsg(c, c.providerId, 'quote', null, { amount: +ct.data.amount, detail: qq.data.detail, status: 'pendiente', prev: qq.data.amount, acordado: true }); }
         else { const medio = Math.round((+ct.data.amount + qq.data.amount) / 2); ct.data.status = 'respondida'; qq.data.status = 'reemplazada';
@@ -1261,7 +1269,7 @@
       async urgAmpliar(id) { const n = mia(id); n.radio = U().RADIO_MAX_KM || 15; save(); },
       async urgANormal(id) { const n = mia(id); n.urgent = false; n.when = 'Esta semana'; n.whenKey = 'semana'; save(); },
       async urgAceptar(id, q) { const n = mia(id); await API.chooseQuote(id, q.chatId, q.msgId);
-        return API.createBooking({ serviceId: q.serviceId, chatId: q.chatId, date: hoy(), slot: `Ahora · llega en ~${q.eta || 20} min`, hours: 1, desc: n.desc, total: q.amount, dist: n.dist }); },
+        return API.createBooking({ serviceId: q.serviceId, chatId: q.chatId, date: hoy(), slot: q.slot || `Ahora · llega en ~${q.eta || 20} min`, hours: 1, desc: n.desc, total: q.amount, dist: n.dist }); },
       async quoteNeed(id, q) { const r = await _qn29(id, q); const n = DB.needs.find(x => x.id === id); const u = me();
         if (n && /^Ahora/.test(n.when || '') && esSeed(n.clientId)) setTimeout(() => { const bk = DB.bookings.find(b => b.providerId === u.id && b.clientId === n.clientId && b.status === 'pendiente');
           if (bk) { bk.date = hoy(); bk.slot = `Ahora · llega en ~${q.eta || 15} min`; save(); } }, 8300);

@@ -1770,15 +1770,20 @@ alter table public.cotizaciones add constraint cotizaciones_estado_check check (
 
 -- Reglas de la negociación (antes de guardar)
 create or replace function public.antes_negociacion() returns trigger language plpgsql security definer set search_path = public as $$
-declare c public.conversations; q public.messages;
+declare c public.conversations; q public.messages; n public.needs;
 begin
   if new.kind not in ('quote','counter') then return new; end if;
   select * into c from conversations where id = new.conversation_id;
   select * into q from messages where conversation_id = new.conversation_id and kind = 'quote' order by created_at desc limit 1;
+  select * into n from needs where id = c.need_id;
+  if n.id is not null and n.status <> 'abierta' and n.chosen_conversation is distinct from c.id then raise exception 'Este pedido ya se cerró'; end if;
   if new.kind = 'counter' then
     if auth.uid() is distinct from c.client_id then raise exception 'Solo el cliente puede proponer otro precio'; end if;
     if q.id is null or q.data->>'status' <> 'pendiente' then raise exception 'No hay una cotización pendiente para negociar'; end if;
     if coalesce((new.data->>'amount')::numeric, 0) <= 0 then raise exception 'Monto inválido'; end if;
+    -- En una urgencia se negocia una sola vez y hasta 15 % (config URGENTE.REBAJA_MAX)
+    if n.urgent and (q.data->>'prev')::numeric > (q.data->>'amount')::numeric then raise exception 'Ese ya es su último precio'; end if;
+    if n.urgent and (new.data->>'amount')::numeric < floor((q.data->>'amount')::numeric * 0.85) then raise exception 'En una urgencia solo puedes bajar un poco el precio'; end if;
     new.data := jsonb_build_object('amount', (new.data->>'amount')::numeric, 'note', ocultar_contacto(coalesce(new.data->>'note', '')), 'status', 'pendiente', 'quote', q.id);
   elsif q.id is not null and q.data->>'status' = 'pendiente' and (q.data->>'amount')::numeric <> (new.data->>'amount')::numeric then
     new.data := new.data || jsonb_build_object('prev', (q.data->>'amount')::numeric);   -- nuevo precio: se guarda el anterior
@@ -1841,6 +1846,7 @@ begin
   if not exists (select 1 from conversations where id = m.conversation_id and need_id = p_need) then raise exception 'La cotización no es de esta solicitud'; end if;
   if m.data->>'status' <> 'pendiente' then raise exception 'Esa cotización ya no está vigente'; end if;
   update messages set data = jsonb_set(data, '{status}', '"aceptada"') where id = p_msg;
+  update messages set data = jsonb_set(data, '{status}', '"reemplazada"') where conversation_id = m.conversation_id and kind = 'counter' and data->>'status' = 'pendiente';
   update needs set status = 'cerrada', chosen_conversation = m.conversation_id where id = p_need;
   for c in select id, provider_id from conversations where need_id = p_need loop
     if c.id = m.conversation_id then
@@ -1854,6 +1860,7 @@ begin
       update messages set data = jsonb_set(data, '{status}', '"rechazada"') where conversation_id = c.id and kind = 'quote' and data->>'status' = 'pendiente';
       update messages set data = jsonb_set(data, '{status}', '"rechazada"') where conversation_id = c.id and kind = 'counter' and data->>'status' = 'pendiente';
       insert into messages (conversation_id, kind, body) values (c.id, 'system', 'El cliente eligió otra propuesta. ¡Gracias por cotizar!');
+      update conversations set client_read_at = now() where id = c.id;
     end if;
   end loop;
 end $$;

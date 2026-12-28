@@ -1824,3 +1824,7 @@ nav.tabs button[data-view="urgente"]:hover{filter:brightness(1.1)}
 input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
 @media (max-width:760px){.rangoh{grid-template-columns:repeat(2,minmax(0,1fr))}.rangoh .horaexacta input{flex:1 1 0;width:0}}
 @supports (-webkit-touch-callout:none){input[type=time],input[type=date]{-webkit-appearance:none;appearance:none}.rangoh input.vacio::before{content:"Elegir";color:var(--muted);font-weight:600}}
+
+/* ==== v45: negociar una urgencia ==== */
+.u-acc{display:flex;flex-wrap:wrap;gap:10px}.u-acc .btn{flex:1 1 180px}.u-neg{color:var(--muted)}.u-neg b{color:var(--fg)}
+.u-l .amt s{font-size:.5em;color:var(--muted);font-weight:600}

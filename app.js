@@ -1248,7 +1248,7 @@ async function abrirChat(id, borrador){
     box.innerHTML = cc.msgs.map(m => burbuja(m, cc)).join('') || '<div class="note" style="text-align:center;margin:20px">Saluda y cuenta qué necesitas.</div>';
     box.querySelectorAll('[data-accept]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.accept, true); const nd = cc.need || {}; if (s) reservar(s, { urgente: esUrgente(nd) || cc.urgent, desc: nd.desc, eta: +((/llego en (\d+)/i.exec(((cc.msgs.find(m => m.id === b.dataset.accept) || {}).data || {}).detail || '') || [])[1]) || null, monto: +b.dataset.amount, chatId: id, cuando: nd.whenKey, fecha: nd.date, hora: nd.slot, dist: nd.dist }); }));
     box.querySelectorAll('[data-reject]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.reject, false); pintar(); }));
-    box.querySelectorAll('[data-contra]').forEach(b => b.onclick = () => { clearInterval(chatPoll); propuestaPrecio({ chatId: id, actual: +b.dataset.amount, soyProv: false, despues: () => abrirChat(id) }); });
+    box.querySelectorAll('[data-contra]').forEach(b => b.onclick = () => { clearInterval(chatPoll); propuestaPrecio({ chatId: id, actual: +b.dataset.amount, soyProv: false, urgente: esUrgente(cc.need) || cc.urgent, despues: () => abrirChat(id) }); });
     box.querySelectorAll('[data-cprice]').forEach(b => b.onclick = () => { clearInterval(chatPoll); propuestaPrecio({ chatId: id, actual: +b.dataset.amount, soyProv: true, despues: () => abrirChat(id) }); });
     box.querySelectorAll('[data-cacc]').forEach(b => b.onclick = run(async () => { await API.answerCounter(id, b.dataset.cacc, true); toast('Aceptaste el precio. El cliente ya puede agendar.'); pintar(); }));
     box.querySelectorAll('[data-crej]').forEach(b => b.onclick = run(async () => { await API.answerCounter(id, b.dataset.crej, false); pintar(); }));
@@ -1258,6 +1258,9 @@ async function abrirChat(id, borrador){
     if (atBottom || !box.dataset.ok) { box.scrollTop = box.scrollHeight; box.dataset.ok = 1; }
     renderNav();
   };
+  // Si el pedido se cerró o el cliente eligió a otra persona, aquí ya no se escribe, se cotiza ni se reserva
+  const chatCerrado = m => { const k = m.map(x => x.kind === 'system' && /eligió otra propuesta|cerró esta solicitud/i.test(x.text || '')).lastIndexOf(true); return k >= 0 && !m.slice(k).some(x => x.kind === 'booking'); };
+  if (chatCerrado(c.msgs)) { const f = $('.chatfoot'); [...f.children].forEach(x => { x.style.display = 'none'; }); f.insertAdjacentHTML('beforeend', `<p class="note center">${soyProv ? 'El cliente ya eligió a otra persona o cerró el pedido.' : 'Este pedido ya se cerró.'}</p>`); }
   await pintar(); clearInterval(chatPoll); chatPoll = setInterval(pintar, 2500);
   $('#cback').onclick = () => { clearInterval(chatPoll); close(); if (S.view === 'mensajes') render(); };
   const cp = $('#cperf'); if (cp) cp.onclick = () => { clearInterval(chatPoll); perfil(s); };
@@ -1283,7 +1286,7 @@ function burbuja(m, c){
     const est = { pendiente: ['', 'Esperando respuesta'], aceptada: ['ok', 'Aceptada'], rechazada: ['bad', 'No aceptada'], reemplazada: ['', 'Precio anterior'] }[q.status] || ['', q.status];
     const quien = mine ? 'Tu cotización' : `${esc(primerNombre(c.other))} te cotiza`;
     return `<div class="coti ${viejo?'viejo':''}"><div class="coti-h"><span>${acordado ? 'Precio acordado' : q.prev ? (mine ? 'Tu nuevo precio' : 'Nuevo precio') : quien}</span><b class="amt">${q.prev ? `<s>${soles(q.prev)}</s> ` : ''}${soles(q.amount)}</b></div>${q.detail ? `<p>${esc(q.detail)}</p>` : ''}
-      ${q.status === 'pendiente' && !c.iAmProvider ? `<button class="btn aji" data-accept="${m.id}" data-amount="${q.amount}">${esUrgente(c.need) || c.urgent ? 'Aceptar y que venga' : acordado ? 'Agendar' : 'Aceptar y agendar'}</button>${acordado ? '' : `<div class="coti-o"><button data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button data-reject="${m.id}">No, gracias</button></div>`}`
+      ${q.status === 'pendiente' && !c.iAmProvider ? `<button class="btn aji" data-accept="${m.id}" data-amount="${q.amount}">${esUrgente(c.need) || c.urgent ? 'Aceptar y que venga' : acordado ? 'Agendar' : 'Aceptar y agendar'}</button>${acordado || (q.prev > q.amount && (esUrgente(c.need) || c.urgent)) ? '' : `<div class="coti-o"><button data-contra="${m.id}" data-amount="${q.amount}">Proponer otro precio</button><button data-reject="${m.id}">No, gracias</button></div>`}`
         : q.status === 'pendiente' && c.iAmProvider ? `<div class="coti-o"><span>Esperando respuesta</span><button data-cprice="${m.id}" data-amount="${q.amount}">Cambiar precio</button></div>`
         : `<small class="${est[0]}">${est[1]}</small>`}</div>`; }
   if (m.kind === 'counter') { const q = m.data;
@@ -1485,16 +1488,18 @@ function protegerDireccion(t){ t = String(t || '').trim(); if (!t) return ''; if
   return t.replace(/9([^0-9a-z]{0,2}[0-9]){8}/gi, '[dato de contacto oculto]'); }
 function linkMapa(lat, lng){ return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`; }
 // Proponer otro precio (cliente) o cambiar el precio de la cotización (proveedor)
-function propuestaPrecio({ chatId, actual, soyProv, despues }){
+function propuestaPrecio({ chatId, actual, soyProv, urgente, despues }){
+  const tope = Math.round((UCF().REBAJA_MAX || .15) * 100), min = Math.ceil(actual * (1 - tope / 100));
   openModal(`<div class="pad"><h2>${soyProv ? 'Cambiar el precio' : 'Proponer otro precio'}</h2>
-    <p class="note">${soyProv ? 'El cliente verá tu nuevo precio en el chat y en su comparador. La cotización anterior queda reemplazada.' : `La cotización actual es de <b>${soles(actual)}</b>. Propón un monto: la otra persona puede aceptarlo o darte otro precio.`}</p>
+    <p class="note">${soyProv ? 'El cliente verá tu nuevo precio en el chat y en su comparador. La cotización anterior queda reemplazada.' : `La cotización actual es de <b>${soles(actual)}</b>. Propón un monto: la otra persona puede aceptarlo o darte otro precio.${urgente ? ` En una urgencia puedes bajar hasta ${tope} % (${soles(min)}).` : ''}`}</p>
     <div class="presu big"><span>S/</span><input id="npr" type="number" min="1" step="0.5" inputmode="decimal" value="${soyProv ? '' : Math.round(actual * 0.9)}" aria-label="Nuevo precio"></div>
-    ${!soyProv ? `<div class="chips">${[0.85, 0.9, 0.95].map(k => `<button class="chip" data-pk="${Math.round(actual * k)}">${soles(Math.round(actual * k))}</button>`).join('')}</div>` : ''}
+    ${!soyProv ? `<div class="chips">${[0.85, 0.9, 0.95].map(k => k === .85 ? Math.ceil(actual * k) : Math.round(actual * k)).map(v => `<button class="chip" data-pk="${v}">${soles(v)}</button>`).join('')}</div>` : ''}
     <div class="field"><label for="nno">${soyProv ? 'Qué incluye (opcional)' : 'Mensaje (opcional)'}</label><input id="nno" maxlength="160" placeholder="${soyProv ? 'Ej.: Sin materiales, solo mano de obra' : 'Ej.: Yo pongo los materiales'}"></div>
     <div class="wz-foot"><button class="btn line" id="nprx">Cancelar</button><button class="btn aji" id="nprok">${I('send')} ${soyProv ? 'Enviar nuevo precio' : 'Enviar propuesta'}</button></div></div>`);
   $$('[data-pk]').forEach(b => b.onclick = () => { $('#npr').value = b.dataset.pk; });
   $('#nprx').onclick = () => { close(); despues && despues(false); };
   $('#nprok').onclick = run(async () => { const a = Math.round(+$('#npr').value * 2) / 2; if (!(a > 0)) return toast('Escribe un monto');
+    if (urgente && !soyProv && a < min) return toast(`En una urgencia, lo mínimo que puedes proponer es ${soles(min)}`);
     const nota = protegerTexto($('#nno').value.trim()).texto;
     if (soyProv) { if ((S.wallet || {}).saldo != null && S.wallet.saldo < comision(a)) return faltaSaldo(`Para cotizar ${soles(a)} necesitas al menos ${soles(comision(a))} de saldo.`);
       await API.sendQuote(chatId, { amount: a, detail: nota || 'Precio actualizado' }); toast('Nuevo precio enviado'); }
@@ -1572,6 +1577,7 @@ async function drawPedi(){
     const needs = await API.myNeeds(); const sel = needs.find(n => n.id === S.solAbierta) || needs.find(n => n.status === 'abierta') || needs[0];
     const svc0 = id => S.services.find(x => x.id === id) || {};
     const qs = (sel ? await API.needQuotes(sel.id) : []).map(q => { const s = svc0(q.serviceId); return { ...q, puede: sel.hora == null ? null : puedeA(s, sel.hora, sel.date), online: !!s.online }; });
+    if (sel && sel.status !== 'abierta' && sel.chosenChat) qs.splice(0, qs.length, ...qs.filter(q => q.chatId === sel.chosenChat));
     const orden = S.qOrden || 'rec'; const kmA = q => { const a = sel.lat != null ? [sel.lat, sel.lng] : GEO[sel.dist], b = geoOf(svc0(q.serviceId)); return a && b ? kmEntre(a, b) : 9999; };
     qs.sort((a, b) => orden === 'precio' ? a.amount - b.amount : orden === 'nota' ? ((svc0(b.serviceId).rating || 0) - (svc0(a.serviceId).rating || 0)) || (a.amount - b.amount) : orden === 'cerca' ? kmA(a) - kmA(b) : ((b.puede === true) - (a.puede === true)) || (b.online - a.online) || (a.amount - b.amount));
     const svc = id => S.services.find(x => x.id === id) || {};
@@ -1614,7 +1620,7 @@ async function drawPedi(){
     $$('[data-soltab]').forEach(b => b.onclick = () => { S.solTab = b.dataset.soltab; const n = needs.find(x => (S.solTab === 'abiertas') === (x.status === 'abierta')); if (n) S.solAbierta = n.id; pintar(); });
     $$('[data-qchat]').forEach(b => b.onclick = () => abrirChat(b.dataset.qchat));
     $$('[data-qord]').forEach(b => b.onclick = () => { S.qOrden = b.dataset.qord; S.qAb = null; pintar(); });
-    $$('[data-negociar]').forEach(b => b.onclick = () => propuestaPrecio({ chatId: b.dataset.negociar, actual: +b.dataset.amt, soyProv: false, despues: () => pintar() }));
+    $$('[data-negociar]').forEach(b => b.onclick = () => propuestaPrecio({ chatId: b.dataset.negociar, actual: +b.dataset.amt, soyProv: false, urgente: esUrgente(sel), despues: () => pintar() }));
     $$('[data-elegir]').forEach(b => b.onclick = run(async () => {
       const s = svc(b.dataset.svc);
       if (!await confirmar(`¿Elegir a ${(s.name||'esta persona').split(' ')[0]} por ${soles(+b.dataset.amt)}? Avisaremos a los demás que ya elegiste.`, 'Elegir')) return;
@@ -2781,13 +2787,14 @@ VIEWS.urgbusca = async function(){
   const svc = sid => (S.services || []).find(s => s.id === sid) || { name: 'Proveedor', sub: '', rating: 0, n: 0 };
   const fin = () => { clearInterval(urgPoll); clearInterval(urgReloj); };
   const quien = sub => ({ 'gasfitería': 'gasfitero', 'electricista': 'electricista' })[String(sub || '').toLowerCase()] || 'cerrajero';
-  const tarjeta = (q, k) => { const s = svc(q.serviceId); const km = geoOf(s) ? kmEntre(miLugar(), geoOf(s)) : null;
+  const tarjeta = (q, k) => { const s = svc(q.serviceId); const n = st.need, desde = n.lat != null ? [n.lat, n.lng] : GEO[n.dist] || miLugar(); const km = geoOf(s) ? kmEntre(desde, geoOf(s)) : null; const ct = q.counter;
     const nota = String(q.detail || '').replace(/^Urgencia: llego en \d+ min\.\s*/i, '');
-    return `<article class="u-ofe"><div class="u-l"><button class="avr" data-open="${s.id || ''}" aria-label="Ver perfil de ${esc(s.name)}">${avatar(s)}</button><span class="t"><b>${esc(primerNombre(s))} puede ir</b><span>${q.eta ? `Llega en ${q.eta} min` : 'Coordina la hora'}${km == null ? '' : `, a ${km < 10 ? km.toFixed(1) : Math.round(km)} km`}</span><small>${s.n ? `${s.rating.toFixed(1)} de 5, ${s.n} reseñas` : 'Nuevo en SaveDay'}</small></span><b class="amt">S/ ${q.amount}</b></div>
-      ${nota ? `<p>${esc(nota)}</p>` : ''}<button class="btn aji" data-uacep="${k}">Aceptar y que venga</button><button class="link" data-upreg="${q.chatId}">Preguntarle algo antes</button></article>`; };
+    return `<article class="u-ofe"><div class="u-l"><button class="avr" data-open="${s.id || ''}" aria-label="Ver perfil de ${esc(s.name)}">${avatar(s)}</button><span class="t"><b>${esc(primerNombre(s))} puede ir</b><span>${q.eta ? `Llega en ${q.eta} min` : 'Coordina la hora'}${km == null ? '' : `, a ${km < 10 ? km.toFixed(1) : Math.round(km)} km`}</span><small>${s.n ? `${s.rating.toFixed(1)} de 5, ${s.n} reseñas` : 'Nuevo en SaveDay'}</small></span><b class="amt">${q.prev && q.prev > q.amount ? `<s>S/ ${q.prev}</s> ` : ''}S/ ${q.amount}</b></div>
+      ${nota ? `<p>${esc(nota)}</p>` : ''}${ct && ct.status === 'pendiente' ? `<p class="u-neg">Propusiste <b>S/ ${ct.amount}</b>. Esperando su respuesta…</p>` : ct && ct.status === 'rechazada' ? `<p class="u-neg">No puede por S/ ${ct.amount}. Mantiene S/ ${q.amount}.</p>` : q.prev && q.prev > q.amount ? `<p class="u-neg">Te bajó el precio a <b>S/ ${q.amount}</b>. Es su último precio.</p>` : ''}
+      <div class="u-acc"><button class="btn aji" data-uacep="${k}">Aceptar y que venga</button>${(ct && ct.status === 'pendiente') || (q.prev && q.prev > q.amount) ? '' : `<button class="btn line" data-uneg="${k}">Proponer precio</button>`}</div><button class="link" data-upreg="${q.chatId}">Preguntarle algo antes</button></article>`; };
   const pintar = () => { if (!st) return; const n = st.need; const t0 = n.ts; const espera = Date.now() - t0 > (C.ESPERA_MIN || 5) * 60e3;
     const qs = (st.quotes || []).filter(q => q.status === 'pendiente' || q.status == null).sort((a, b) => (a.eta || 99) - (b.eta || 99) || a.amount - b.amount);
-    if (n.status !== 'abierta' || !esUrgAhora(n)) { fin(); toast(n.status !== 'abierta' ? 'Esta urgencia ya está cerrada' : 'La pasamos a solicitud normal'); S.cotSeg = 'pedi'; S.solAbierta = n.id; return go('cotizaciones'); }
+    if (n.status !== 'abierta' || !esUrgAhora(n)) { fin(); if (n.status !== 'abierta') S.urgId = null; if (!n.chosenChat) toast(n.status !== 'abierta' ? 'Esta urgencia ya está cerrada' : 'La pasamos a solicitud normal'); S.cotSeg = n.chosenChat ? 'citas' : 'pedi'; S.solAbierta = n.id; return go('cotizaciones'); }
     const fila = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
     $('#app').innerHTML = `<div class="page buscando ${qs.length ? 'con' : ''}"><div class="banda roja"><div class="b-l2"><span>${esc((n.desc || n.sub).slice(0, 60))}</span><button class="blink" id="ucan">Cancelar</button></div>
         <h1>${qs.length ? (qs.length === 1 ? 'Alguien puede ir ahora' : `${qs.length} personas pueden ir`) : `Buscando ${quien(n.sub)} cerca de ti`}</h1><b class="reloj" id="ureloj" role="timer">${mmss(Date.now() - t0)}</b>
@@ -2797,10 +2804,12 @@ VIEWS.urgbusca = async function(){
         : `<p class="note">Avisamos solo a personas verificadas y en línea. Si en ${C.ESPERA_MIN} minutos nadie responde, te damos opciones.</p>`}</div>`;
     bindCards();
     if (qs.length) {
-      $$('[data-upreg]').forEach(b => b.onclick = () => { fin(); abrirChat(b.dataset.upreg); });
+      $$('[data-upreg]').forEach(b => b.onclick = () => abrirChat(b.dataset.upreg));   // la lista sigue actualizándose debajo
+      $$('[data-uneg]').forEach(b => b.onclick = () => { const q = qs[+b.dataset.uneg]; propuestaPrecio({ chatId: q.chatId, actual: q.amount, soyProv: false, urgente: true, despues: ok => { if (ok) { firma = ''; tick(); } } }); });
       $$('[data-uacep]').forEach(b => b.onclick = run(async () => { const q = qs[+b.dataset.uacep]; const s = svc(q.serviceId);
-        if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar; puedes seguir su llegada en la cita.`, 'Sí, que venga'))) return;
-        aceptando = true; fin(); try { await API.urgAceptar(id, q); } catch (e) { aceptando = false; throw e; } S.urgId = null; toast('¡Listo! Ya le avisamos. Sigue su llegada en el chat.', 'exito'); abrirChat(q.chatId); }));
+        if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar.${qs.length > 1 ? ' A los demás les avisamos que ya elegiste.' : ''}`, 'Sí, que venga'))) return;
+        aceptando = true; fin(); try { await API.urgAceptar(id, { ...q, slot: slotAhora(q.eta) }); } catch (e) { aceptando = false; urgPoll = setInterval(tick, 2500); throw e; } S.urgId = null; S.unread = null;
+        S.cotSeg = 'citas'; go('cotizaciones'); toast('¡Listo! Ya le avisamos y cancelamos a los demás.', 'exito'); abrirChat(q.chatId); }));
     }
     const ca = $('#ucan'); if (ca) ca.onclick = run(async () => { if (!(await confirmar('Dejaremos de buscar y avisaremos a quienes respondieron.', 'Sí, cancelar'))) return; fin(); await API.closeNeed(id); S.urgId = null; toast('Búsqueda cancelada'); go('inicio'); });
     const am = $('#uamp'); if (am) am.onclick = run(async () => { await API.urgAmpliar(id); toast(`Ampliamos la búsqueda a ${C.RADIO_MAX_KM} km`); firma = ''; await tick(); });

@@ -113,6 +113,7 @@ window.SAVEDAY_CONFIG = {
     DISTRITOS: [],   // vacío = todos los distritos (Lima, Callao y regiones); pon una lista para limitarlo a distritos piloto
     RADIO_KM: 8, RADIO_MAX_KM: 15,   // a quién avisamos primero, y hasta dónde ampliamos
     RECARGO: 0.20,                   // recargo sugerido por urgencia
+    REBAJA_MAX: 0.15,                // cuánto puede bajar el cliente al proponer otro precio en una urgencia
     ESPERA_MIN: 5,                   // si nadie responde en este tiempo, ofrecemos ampliar o convertir
     SEG_RESPUESTA: 60,               // segundos que tiene el técnico para responder la alerta
     VIGENCIA_MIN: 20                 // después de esto la urgencia ya no suena como alerta

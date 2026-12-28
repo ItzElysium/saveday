@@ -613,7 +613,7 @@
       async urgANormal(id) { ok(await sb.from('needs').update({ urgent: false, when_txt: 'Esta semana', when_key: 'semana' }).eq('id', id)); },
       async urgAceptar(id, q) { await API.chooseQuote(id, q.chatId, q.msgId);
         const n = ok(await sb.from('needs').select('description,district').eq('id', id).single());
-        return API.createBooking({ serviceId: q.serviceId, chatId: q.chatId, date: hoy(), slot: `Ahora · llega en ~${q.eta || 20} min`, hours: 1, desc: n.description, total: q.amount, dist: n.district }); }
+        return API.createBooking({ serviceId: q.serviceId, chatId: q.chatId, date: hoy(), slot: q.slot || `Ahora · llega en ~${q.eta || 20} min`, hours: 1, desc: n.description, total: q.amount, dist: n.district }); }
     }); }
   // ==== /v29 ====
   // ==== v31: direcciones guardadas ====
