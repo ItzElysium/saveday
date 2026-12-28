@@ -1786,3 +1786,35 @@ nav.tabs button[data-view="urgente"]:hover{filter:brightness(1.1)}
 @media (max-width:760px){.caja h1{font-size:clamp(30px,10vw,44px)}.pt-h h1{font-size:clamp(34px,11.4vw,78px)}}
 .rangoh{margin:4px 0 12px}.rangoh .horaexacta{margin:0;flex-wrap:nowrap}
 @media (max-width:760px){.rangoh{display:grid;grid-template-columns:1fr 1fr}.rangoh .horaexacta input{width:100%;min-width:0}.rangoh .chip{justify-self:start}}
+
+/* ==== v42: propuesta "Inicio vivo" (?inicio=vivo) ==== */
+.par{position:relative;margin-top:20px;padding:14px 48px 14px 16px;border-radius:16px;background:color-mix(in srgb,var(--banda-fg) 9%,transparent);max-width:440px}
+.par-in{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;min-height:104px;align-content:center}
+.par-n{grid-column:1/-1;font-weight:700;font-size:18px;line-height:1.25}
+.par-l{grid-column:1;justify-self:center;width:3px;height:18px;margin:5px 0;border-radius:3px;background:currentColor;transform-origin:top}
+.par-o{grid-column:1/-1;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;padding:0;text-align:left;min-height:44px}
+.par-o .avr{width:44px;height:44px;flex:none}.par-o b,.par-o small{display:block}.par-o b{font-size:16px}.par-o small{font-size:14px}
+.par-p{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;color:inherit}
+.par-p::before{content:"";position:absolute;inset:16px 17px;border:solid currentColor;border-width:0 3px}
+.par-p.sigue::before{border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor;inset:16px 16px}
+.vivo .caja-foto .vida-p{display:none}
+.vivo .rub:active,.vivo .modo button:active{transform:scale(.95)}.vivo .rub,.vivo .modo button{transition:transform .15s}
+@media (prefers-reduced-motion:no-preference){
+  .par-in.entra .par-n{animation:parN .45s cubic-bezier(.2,.7,.2,1) both}
+  .par-in.entra .par-l{animation:parL .4s .45s ease-out both}
+  .par-in.entra .par-o{animation:parO .5s .75s cubic-bezier(.2,1.3,.4,1) both}
+  .vivo .cajaurg svg.i,.vivo #cajaurg svg.i{animation:rayo 3.6s infinite}
+  .vivo .rub svg{transform-origin:50% 60%}
+  .vivo .rub.gesto svg{animation:gGira .9s ease-in-out}
+  .vivo .rub.gesto[data-c="hogar"] svg{animation-name:gBarre;transform-origin:85% 10%}
+  .vivo .rub.gesto[data-c="belleza"] svg,.vivo .rub.gesto[data-c="educacion"] svg{animation-name:gAbre}
+  .vivo .rub.gesto[data-c="salud"] svg{animation-name:gLate}
+  .vivo .rub.gesto[data-c="automotriz"] svg,.vivo .rub.gesto[data-c="transporte"] svg{animation-name:gRueda}
+  .vivo .rub.gesto[data-c="cocina"] svg,.vivo .rub.gesto[data-c="mandados"] svg{animation-name:gSalta}
+  .vivo .rub.gesto[data-c="reciclaje"] svg{animation-name:gVuelta}
+}
+@keyframes parN{from{opacity:0;transform:translateX(-14px)}}@keyframes parL{from{transform:scaleY(0)}}@keyframes parO{from{opacity:0;transform:translateY(10px) scale(.96)}}
+@keyframes rayo{0%,86%,100%{transform:none}90%{transform:scale(1.35) rotate(-8deg)}94%{transform:scale(.95)}}
+@keyframes gGira{25%{transform:rotate(-16deg)}60%{transform:rotate(18deg)}}@keyframes gBarre{20%,60%{transform:rotate(14deg)}40%,80%{transform:rotate(-12deg)}}
+@keyframes gAbre{20%,60%{transform:scaleY(.72)}40%,80%{transform:scaleY(1.06)}}@keyframes gLate{20%,60%{transform:scale(1.22)}40%{transform:scale(1)}}
+@keyframes gRueda{35%{transform:translateX(9px)}70%{transform:translateX(-5px)}}@keyframes gSalta{25%{transform:translateY(-7px)}50%{transform:none}70%{transform:translateY(-3px)}}@keyframes gVuelta{to{transform:rotate(360deg)}}

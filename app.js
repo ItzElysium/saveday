@@ -1516,23 +1516,42 @@ const FOTOS_VIDA = ['p-fuga', 'p-luz', 'p-mudanza', 'p-limpieza', 'p-comida', 'p
 const fotosVida = () => `<div aria-hidden="true">${FOTOS_VIDA.map((f, i) => `<img src="img/${f}.jpg" alt="" ${i ? 'loading="lazy"' : 'class="on" fetchpriority="high"'}>`).join('')}</div><button type="button" class="vida-p">Pausar</button>`;
 let vidaT;
 // Cambia la foto sola, da 3 vueltas y se detiene; se puede pausar y respeta "reducir movimiento"
-function vidaFotos(caja){
-  clearTimeout(vidaT); if (!caja) return; const F = [...caja.querySelectorAll('img')], pb = caja.querySelector('.vida-p');
+function vidaFotos(caja, pb, alCambiar){
+  clearTimeout(vidaT); if (!caja) return; const F = [...caja.querySelectorAll('img')]; pb ||= caja.querySelector('.vida-p');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pb.hidden = true; return; }
   let k = 0, pasos = 0, pausa = false;
   const sigue = () => { if (!caja.isConnected || pausa) return; if (document.hidden) { vidaT = setTimeout(sigue, 2000); return; }
-    k = (k + 1) % F.length; F.forEach((f, i) => { if (i === k || i === (k + 1) % F.length) f.loading = 'eager'; f.classList.toggle('on', i === k); });
+    k = (k + 1) % F.length; F.forEach((f, i) => { if (i === k || i === (k + 1) % F.length) f.loading = 'eager'; f.classList.toggle('on', i === k); }); if (alCambiar) alCambiar(k);
     if (++pasos >= F.length * 3) { pb.hidden = true; return; } vidaT = setTimeout(sigue, 3600); };
   F[1].loading = 'eager'; vidaT = setTimeout(sigue, 3000);
-  pb.onclick = () => { pausa = !pausa; pb.textContent = pausa ? 'Seguir' : 'Pausar'; clearTimeout(vidaT); if (!pausa) sigue(); };
+  pb.onclick = () => { pausa = !pausa; if (alCambiar) { pb.setAttribute('aria-label', pausa ? 'Seguir' : 'Pausar'); pb.classList.toggle('sigue', pausa); } else pb.textContent = pausa ? 'Seguir' : 'Pausar'; clearTimeout(vidaT); if (!pausa) sigue(); };
+}
+// Propuesta "Inicio vivo" (se ve con ?inicio=vivo): cada necesidad se conecta con alguien que puede resolverla. Mismo orden que FOTOS_VIDA
+const VIVO = /[?&]inicio=vivo/.test(location.search);
+const PARES = [['Se rompió el caño', 'Gasfitería'], ['Se fue la luz', 'Electricista'], ['Me mudo el sábado', 'Ayudantes de mudanza'], ['Mi casa está patas arriba', 'Limpieza del hogar'], ['Vienen doce a almorzar', 'Cocina a domicilio'], ['El pantalón me queda largo', 'Arreglos de ropa']];
+function parDe(k){
+  const [frase, sub] = PARES[k], yo = miLugar(), d = s => { const g = geoOf(s); return g ? kmEntre(yo, g) : 9999; };
+  const s = S.services.filter(x => x.active && subsDe(x).includes(sub)).sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || d(a) - d(b))[0];
+  return `<span class="par-n">${frase}</span><i class="par-l" aria-hidden="true"></i>${s ? `<button class="par-o" data-open="${s.id}"><span class="avr">${avatar(s)}</span><span><b>${esc(primerNombre(s))} puede ayudarte</b><small>${esc(sub)}, ${distTxt(s)}</small></span></button>` : `<span class="par-o"><b>${esc(sub)}</b></span>`}`;
+}
+// Los íconos de los rubros se mueven de a uno, dos vueltas
+let gestoT;
+function gestosRubros(){
+  clearTimeout(gestoT); const R = [...$$('.rub')]; if (!R.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const orden = R.map((_, i) => (i * 5) % R.length); let n = 0;
+  const paso = () => { if (!R[0].isConnected || n >= orden.length * 2) return; if (!document.hidden) { const b = R[orden[n++ % orden.length]]; b.classList.add('gesto'); setTimeout(() => b.classList.remove('gesto'), 1000); } gestoT = setTimeout(paso, 1300); };
+  gestoT = setTimeout(paso, 1200);
 }
 function cajaPedir(){
   return `<div class="caja-tx"><h1>Conectamos<br>necesidades con<br>oportunidades</h1>
+    ${VIVO ? `<div class="par"><div class="par-in" id="par">${parDe(0)}</div><button type="button" class="par-p" id="parp" aria-label="Pausar"></button></div>` : ''}
     <div class="modo">${UCF().TIPOS.length ? `<button id="cajaurg" class="urg">${I('bolt')} Es urgente</button>` : ''}<button id="cajacot">Cotizar</button></div></div>
     <div class="caja-foto">${fotosVida()}</div>`;
 }
 function bindCaja(){
-  const c = $('#caja'); if (!c) return; vidaFotos(c.querySelector('.caja-foto'));
+  const c = $('#caja'); if (!c) return; if (VIVO) { document.body.classList.add('vivo'); gestosRubros();
+    vidaFotos(c.querySelector('.caja-foto'), $('#parp'), k => { const p = $('#par'); if (!p) return; p.innerHTML = parDe(k); p.classList.remove('entra'); void p.offsetWidth; p.classList.add('entra'); bindCards(p); }); $('#par').classList.add('entra'); }
+  else vidaFotos(c.querySelector('.caja-foto'));
   { const u = $('#cajaurg'); if (u) u.onclick = () => go('urgente'); }
   $('#cajacot').onclick = () => publicarNecesidad();
 }
@@ -2960,10 +2979,14 @@ let sonCtx = null; const sonBuf = {}, sonUlt = {};
 const sonidoActivo = () => { try { return localStorage.getItem('saveday.sonido') !== 'no'; } catch (e) { return true; } };
 const SON_ESPERA = { error: 4000, mensaje: 1500, solicitud_nueva: 40000, notificacion: 1500, recordatorio: 5000, pago: 3000 }; // ms antes de repetir el mismo
 const SON_VOL = { mensaje: .8, solicitud_nueva: 1 };
-function sonDespierta(){ // el navegador solo deja sonar después del primer toque
+let sonLibre = false;
+function sonDespierta(){ // el navegador solo deja sonar después de un toque
   try { const A = window.AudioContext || window.webkitAudioContext; if (!A || !sonidoActivo()) return;
-    sonCtx ||= new A(); if (sonCtx.state !== 'running') sonCtx.resume().catch(() => {}); } catch (e) {} }
-['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, sonDespierta, { capture: true, passive: true }));
+    sonCtx ||= new A(); if (sonCtx.state !== 'running') { sonLibre = false; const p = sonCtx.resume(); if (p && p.catch) p.catch(() => {}); }
+    // iPhone: hay que reproducir algo (un silencio) dentro del mismo toque para que después suene solo
+    if (!sonLibre) { const s = sonCtx.createBufferSource(); s.buffer = sonCtx.createBuffer(1, 1, 22050); s.connect(sonCtx.destination); s.start(0); sonLibre = sonCtx.state === 'running'; } } catch (e) {} }
+// Safari no cuenta "pointerdown" como toque: recién vale al levantar el dedo (touchend, click)
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, sonDespierta, { capture: true, passive: true }));
 if (/SaveDayApp\//.test(navigator.userAgent)) sonDespierta(); // la app Android no exige el toque
 async function sonar(k, forzar){
   try {
@@ -2971,7 +2994,7 @@ async function sonar(k, forzar){
     if (!src || !sonidoActivo() || !sonCtx || document.hidden) return false;
     if (!forzar && ahora - (sonUlt[k] || 0) < (SON_ESPERA[k] || 0)) return false;
     sonUlt[k] = ahora;
-    if (!sonBuf[k]) { const b = atob(src), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); sonBuf[k] = await sonCtx.decodeAudioData(u.buffer); }
+    if (!sonBuf[k]) { const b = atob(src), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); sonBuf[k] = await new Promise((ok, mal) => { const p = sonCtx.decodeAudioData(u.buffer, ok, mal); if (p && p.catch) p.catch(mal); }); }
     if (sonCtx.state !== 'running') await Promise.race([sonCtx.resume(), new Promise(r => setTimeout(r, 300))]);
     if (sonCtx.state !== 'running') return false;
     const s = sonCtx.createBufferSource(), g = sonCtx.createGain(); g.gain.value = SON_VOL[k] || .7; s.buffer = sonBuf[k]; s.connect(g).connect(sonCtx.destination); s.start();
