@@ -947,7 +947,7 @@ function distTxt(s){ const g = geoOf(s); if (!g) return s.dist === 'Online' ? 'E
 function pedirUbicacion(after){
   if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
   navigator.geolocation.getCurrentPosition(p => { S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true; toast('Usando tu ubicación'); after && after(); },
-    () => toast('No pudimos obtener tu ubicación. Usamos Miraflores como referencia.'), { timeout: 8000 });
+    () => toast('No pudimos obtener tu ubicación. Usamos Miraflores como referencia.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 
 // ---------- Protección de datos de contacto en el chat ----------
@@ -1432,7 +1432,7 @@ function publicarNecesidad(pre = {}){
       e => { d.origen = antes === 'buscando' ? 'perfil' : antes;
         d.errUbi = e && e.code === 1 ? 'Tienes bloqueada la ubicación para SaveDay. Toca el candado junto a la dirección del navegador y permite "Ubicación".'
           : e && e.code === 2 ? 'Tu equipo no tiene la ubicación activada. Actívala en la configuración del celular o de Windows.' : 'La ubicación tardó demasiado. Intenta de nuevo o elige tu distrito.';
-        if (forzar) toast(d.errUbi); if ($('.wz') && paso === 3) dibujar(); }, { timeout: 12000, maximumAge: 300000 }); };
+        if (forzar) toast(d.errUbi); if ($('.wz') && paso === 3) dibujar(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); };
   dibujar(); if (d.origen !== 'gps') ubicar();
 }
 // Distrito más cercano a unas coordenadas (Lima, Callao y ciudades de regiones), hasta 40 km
@@ -2555,7 +2555,7 @@ function pedirCompartir(){
 }
 function posicionActual(){
   if (!navigator.geolocation || API.mode === 'demo') return Promise.resolve(null);
-  return new Promise(res => navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }));
+  return new Promise(res => navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }));
 }
 async function verMapaCita(b){
   openModal(`<div class="pad"><h2 style="margin-right:40px">${I('pin')} ${esc((b.other && b.other.name || '').split(' ')[0])} en camino</h2><div id="mapCita" class="map-cita" role="img" aria-label="Mapa del trayecto"></div><p class="note" id="mapTx">Cargando…</p></div>`);
@@ -2777,7 +2777,7 @@ VIEWS.urgente = async function(){
     { const ud = $('#udi'); if (ud) ud.onchange = e => { d.dist = e.target.value; d.lat = d.lng = null; dibujar(); }; }
     if ($('#ugps')) $('#ugps').onclick = () => { if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
       navigator.geolocation.getCurrentPosition(p => { const k = distritoCercano(p.coords.latitude, p.coords.longitude); S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true;
-        if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); const cerca = dirCercana(d.lat, d.lng); if (cerca) { usarDir(d, cerca); toast(`Estás en ${cerca.etiqueta}`); } else toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { timeout: 8000 }); };
+        if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); const cerca = dirCercana(d.lat, d.lng); if (cerca) { usarDir(d, cerca); toast(`Estás en ${cerca.etiqueta}`); } else toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); };
     const listo = () => { if ((d.txt || '').trim().length < 6 && !d.audio) { toast('Cuéntanos en una frase qué pasó'); $('#utx').focus(); return false; }
       if (!d.tipo) { toast('Elige qué tipo de urgencia es'); return false; } return true; };
     const un = $('#unorm'); if (un) un.onclick = run(async () => { if (!listo()) return; un.disabled = true;
@@ -2919,7 +2919,7 @@ function editarDireccion(x = {}, despues){
     $$('[data-det]').forEach(b => b.onclick = () => { lee(); v.etiqueta = b.dataset.det; pinta(); });
     $('#ddis').onchange = () => { lee(); v.lat = v.lng = null; pinta(); };
     $('#dgps').onclick = () => { lee(); if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
-      navigator.geolocation.getCurrentPosition(p => { v.lat = +p.coords.latitude.toFixed(6); v.lng = +p.coords.longitude.toFixed(6); const k = distritoCercano(v.lat, v.lng); if (k) v.dist = k; pinta(); }, () => toast('No pudimos obtener tu ubicación'), { timeout: 8000 }); };
+      navigator.geolocation.getCurrentPosition(p => { v.lat = +p.coords.latitude.toFixed(6); v.lng = +p.coords.longitude.toFixed(6); const k = distritoCercano(v.lat, v.lng); if (k) v.dist = k; pinta(); }, () => toast('No pudimos obtener tu ubicación'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); };
     $('#dno').onclick = () => close();
     $('#dsi').onclick = run(async () => { lee(); const id = await API.guardarDireccion({ id: x.id, etiqueta: v.etiqueta, ref: protegerDireccion(v.ref), dist: v.dist, lat: v.lat, lng: v.lng, pred: v.pred });
       close(); toast(`Guardada como ${v.etiqueta.trim()}`); despues && despues(id); }); };
