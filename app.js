@@ -2969,7 +2969,7 @@ VIEWS.portada = async function(){
     <div class="pt-nav"><span class="pt-logo">${logo}</span>${API.mode === 'demo' ? '<span class="pt-demo">Versión demo</span>' : ''}<button class="pt-link" data-pt="trabajar">Quiero trabajar</button><button class="pt-link" data-pt="entrar">Ingresar</button></div>
     <div class="pt-h">
       <h1>Conectamos<br>necesidades con<br>oportunidades</h1>
-      <p>Gente verificada cerca de ti, para ahora mismo o para cuando te acomode.</p>
+      <p>Gente verificada cerca de ti.</p>
       <div class="pt-acc"><button class="pt-btn roja" data-pt="urgente">${I('bolt')} Es urgente</button><button class="pt-btn" data-pt="pedir">Cotizar</button></div>
       <button class="pt-link pt-ver" data-pt="ver">Ver quién hay cerca</button>
     </div>
