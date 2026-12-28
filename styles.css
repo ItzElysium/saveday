@@ -1828,3 +1828,23 @@ input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
 /* ==== v45: negociar una urgencia ==== */
 .u-acc{display:flex;flex-wrap:wrap;gap:10px}.u-acc .btn{flex:1 1 180px}.u-neg{color:var(--muted)}.u-neg b{color:var(--fg)}
 .u-l .amt s{font-size:.5em;color:var(--muted);font-weight:600}
+
+/* v51: aviso con marca, foto y botones. Mismo diseño que el aviso del celular */
+#avisoCard{position:fixed;z-index:9000;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;margin-inline:auto;max-width:400px;pointer-events:none}
+@media (min-width:761px){#avisoCard{left:auto;right:20px;top:76px;width:380px}}
+.avc{pointer-events:auto;background:#17181B;color:#F9F5EF;border-radius:20px;padding:14px 16px 16px;box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);animation:avc .28s cubic-bezier(.2,.8,.3,1)}
+.avc.urg{box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 2px #FFD952}
+@keyframes avc{from{transform:translateY(-16px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.avc{animation:none}}
+.avc button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.avc button:focus-visible,.avc input:focus-visible{outline:2px solid #FFD952;outline-offset:2px}
+.avc-h{display:flex;align-items:center;gap:9px;font-size:13px;color:#C9C4B8}.avc-t{margin-left:auto}
+.avc-l{width:24px;height:24px;border-radius:7px;background:#FFD952;color:#131416;display:grid;place-items:center}.avc-l svg{width:15px;height:15px}
+.avc-x{width:32px;height:32px;margin:-6px -8px -6px 0;display:grid;place-items:center;border-radius:50%}.avc-x svg{width:15px;height:15px}
+.avc .avc-b{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 0 0}
+.avc-b>span:first-child{flex:1;min-width:0}.avc-b b{display:block;font-size:17px;line-height:1.25;font-weight:800}.avc-b small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4;color:#D8D3C7;margin-top:3px;overflow-wrap:anywhere}
+.avc-f{width:50px;height:50px;flex:none}.avc-f svg{width:100%;height:100%;display:block}
+.avc-a{display:flex;gap:10px;margin-top:12px}.avc-a button{flex:1;min-height:44px;border-radius:14px;font-weight:800;font-size:14px;box-shadow:inset 0 0 0 1px #6B6860}.avc-a .si{background:#FFD952;color:#131416;box-shadow:none}
+.avc-v{height:7px;border-radius:4px;background:#3A3B3F;margin-top:12px;overflow:hidden}.avc-v i{display:block;height:100%;background:#FFD952}.avc-p{display:flex;justify-content:space-between;font-size:12px;color:#C9C4B8;margin-top:4px}
+.avc-r{display:flex;gap:6px;margin-top:12px;background:#2A2B2F;border-radius:24px;padding:4px}.avc-r input{flex:1;min-width:0;border:0;background:none;color:#F9F5EF;font:inherit;font-size:16px;padding:0 14px;border-radius:20px}.avc-r input::placeholder{color:#A8A398}.avc-r button{width:48px;height:40px;border-radius:20px;background:#FFD952;color:#131416;display:grid;place-items:center}.avc-r button svg{width:18px;height:18px}
+.avc-e{display:flex;justify-content:space-between;margin-top:8px}.avc-e button{flex:1;height:46px;display:grid;place-items:center;color:#FFD952}.avc-e svg{width:28px;height:28px;fill:none;stroke:currentColor}.avc-e svg *{fill:none;stroke:currentColor;stroke-width:1.8}.avc-e .on svg *{fill:currentColor}

@@ -143,7 +143,7 @@ const bdg = ([i, t]) => `<span class="bdg">${I(i)}${esc(t)}</span>`;
 const score = s => (s.penalizado ? -400 : 0) + (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10 + (s.online ? 25 : 0) + (s.respMin && s.respMin <= 15 ? 15 : 0);
 
 // ---------------- Navegación ----------------
-async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); S.dirs = S.user && API.misDirecciones ? await API.misDirecciones().catch(() => []) : []; renderNav(); }
+async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); S.dirs = S.user && API.misDirecciones ? await API.misDirecciones().catch(() => []) : []; renderNav(); registrarPush(); }
 function renderNav(){
   const u = S.user;
   $('#tabs').innerHTML = [
@@ -1231,6 +1231,7 @@ async function abrirChatCon(s, texto){
 }
 let chatPoll;
 async function abrirChat(id, borrador){
+  S.chatAb = id;
   const c = await API.getChat(id); if (!c) return; S.unread = null; renderNav();   // al abrir el chat se marcan como leídos: actualiza el contador
   const soyProv = c.iAmProvider; const s = S.services.find(x => x.id === c.serviceId);
   openModal(`<div class="chat">
@@ -3055,4 +3056,105 @@ document.addEventListener('click', async e => { if (!e.target.closest('[data-son
 function ponerSonido(on){ try { localStorage.setItem('saveday.sonido', on ? 'si' : 'no'); } catch (e) {} if (on) { sonDespierta(); sonar('exito', true); } }
 setInterval(async () => { if (!S.user || document.hidden) return; const n = await contarNoLeidos(); if (n && JSON.stringify(n) !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } }, 30000);
 // ==== /v40 ====
+// ==== v51: avisos con marca, foto y botones (tarjeta en la web y aviso del celular en la app de Android) ====
+// La app nativa expone SaveDayNativo: token(), pedirPermiso(), avisoPendiente(), descartados() y mostrar().
+let pushListo = '';
+async function registrarPush(){
+  const N = window.SaveDayNativo; if (!N || !S.user) return;
+  const t = API.savePush && N.token();             // al llegar el token, la app nativa llama a saveDayToken()
+  if (t && pushListo !== S.user.id + t) { try { await API.savePush(t); pushListo = S.user.id + t; } catch (e) { return; } }
+  if ((t || !API.savePush) && !registrarPush.p) { registrarPush.p = true; N.pedirPermiso(); }
+  noPuedoNativo(); tocoAviso();
+}
+// "No puedo" tocado en el aviso del celular: aquí ya no se muestra esa alerta
+function noPuedoNativo(){ const N = window.SaveDayNativo; if (!N || !N.descartados) return; try { const v = urgVistos(); JSON.parse(N.descartados() || '[]').forEach(id => { if (id && !v.includes(id)) urgVisto(id); }); } catch (e) {} }
+async function abrirAviso(a){
+  close();
+  if (a.abre === 'urgente') { go('inicio'); return revisarUrgencias(); }
+  if (a.abre === 'chat' && a.chat) return abrirChat(a.chat);
+  if (a.abre === 'oferta' && a.need) { S.cotSeg = null; S.solAbierta = a.need; return go('cotizaciones'); }
+  if (a.abre === 'mapa' && a.cita) { S.cotSeg = 'citas'; S.citaAbierta = a.cita; go('cotizaciones'); const b = (await API.myBookings()).find(x => x.id === a.cita); return b && b.status === 'en_camino' ? verMapaCita(b) : null; }
+  if (['cita', 'mapa'].includes(a.abre) && (a.cita || !a.chat)) { S.cotSeg = 'citas'; S.citaAbierta = a.cita || null; return go('cotizaciones'); }
+  if (a.chat) return abrirChat(a.chat);
+  abrirNotis();
+}
+function tocoAviso(){
+  const N = window.SaveDayNativo; if (!N || !S.user) return; let a; try { a = JSON.parse(N.avisoPendiente() || 'null'); } catch (e) {} if (!a) return;
+  setTimeout(() => abrirAviso(a), 400);
+}
+window.saveDayToken = () => registrarPush();
+window.saveDayAviso = () => { noPuedoNativo(); tocoAviso(); };
+// Llegó un aviso con la app abierta: se actualiza al momento, sin esperar la siguiente revisión
+window.saveDayLlego = async () => { if (!S.user) return; noPuedoNativo(); revisarUrgencias(); revisarAvisos(); const n = await contarNoLeidos(); if (n) { S.unread = n; renderNav(); } };
+// En la demostración no hay servidor: responder o calificar desde el aviso se guarda aquí
+window.saveDayAccion = async o => { try { if (o.que === 'responder') await API.sendMessage(o.chat, o.valor); else if (o.que === 'calificar') await API.rateBooking(o.cita, { rating: +o.valor, tags: [], comment: '' }); } catch (e) { toast(e.message); } };
+
+// Convierte una notificación en lo que se muestra: tipo, título, texto, persona y a dónde lleva
+async function armarAviso(n){
+  const t = n.title || '', d = { id: n.id, etiqueta: n.id, tipo: 'general', canal: 'Aviso', titulo: t, cuerpo: n.text || '', chat: n.chatId || '', need: n.needId || '', cita: n.bookingId || '' };
+  if (d.need && /^Nueva solicitud/.test(t)) {
+    const p = (await API.providerNeeds().catch(() => [])).find(x => x.id === d.need); if (!p || p.status !== 'abierta') return null;
+    const s = (S.services || []).find(s => s.providerId === S.user.id && s.cat === p.cat), base = Math.round((s && (/hora/.test(s.unit || '') ? s.price * 2 : s.price)) || 60);
+    if (esUrgAhora(p)) return urgVistos().includes(p.id) ? null : { ...d, tipo: 'urgente', canal: 'Urgente', etiqueta: 'pedido-' + p.id, titulo: p.sub + (p.km == null ? ` en ${p.dist}` : p.km < 1 ? ' a menos de 1 km' : ` a ${p.km} km`), cuerpo: `“${(p.desc || 'Necesita ayuda ahora').slice(0, 90)}”. Recibes S/ ${Math.round(Math.round(base * (1 + (UCF().RECARGO || .2))) * (1 - (C.COMISION || .07)))}.` };
+    return { ...d, tipo: 'pedido', canal: 'Pedido nuevo', etiqueta: 'pedido-' + p.id, titulo: 'Te piden ' + p.sub, cuerpo: `${(p.desc || '').slice(0, 90)} · ${p.dist}` };
+  }
+  let b = null, quien = null; const citas = async () => (await API.myBookings().catch(() => []));
+  if (d.cita) b = (await citas()).find(x => x.id === d.cita);
+  else if (d.chat && ['cal', 'truck', 'pin', 'check', 'star'].includes(n.icon)) b = (await citas()).find(x => x.chatId === d.chat && !['cancelada', 'rechazada'].includes(x.status));
+  if (b) { d.cita = b.id; d.chat = d.chat || b.chatId || ''; quien = b.other; }
+  let ch = null; if (!quien && d.chat) { ch = (await API.listChats().catch(() => [])).find(x => x.id === d.chat); quien = ch && ch.other; }
+  const nom = quien ? (quien.name || '').split(' ')[0] : ''; if (nom) { d.nombre = nom; d.svg = avatarSVG({ seed: quien.seed, g: quien.g, age: quien.age, bg: '#FFE08A' }); }
+  if (/escribió|Nuevo mensaje|envió una foto/.test(t) && nom) return { ...d, tipo: 'chat', canal: 'Mensajes', etiqueta: 'chat-' + d.chat, titulo: nom, cuerpo: n.icon === 'img' ? '📷 Te envió una foto' : d.cuerpo };
+  if (n.icon === 'quote' && /^S\/ /.test(d.cuerpo) && nom) { const [monto, ...r] = d.cuerpo.split(' · '); return { ...d, tipo: 'oferta', canal: /nuevo precio/.test(t) ? 'Nuevo precio' : 'Cotización', etiqueta: 'oferta-' + d.chat, titulo: `${nom} te ofrece ${monto}`, cuerpo: r.join(' · ') || quien.sub || 'Toca para verla' }; }
+  if (!b) return d;
+  const dia = f => { const k = Math.round((new Date(f + 'T12:00') - new Date(diaISO(0) + 'T12:00')) / 864e5); return k === 0 ? 'Hoy' : k === 1 ? 'Mañana' : fechaLarga(f); };
+  if (n.icon === 'truck') { if (b.status !== 'en_camino') return null; const v = await API.trackBooking(b.id).catch(() => null) || {};
+    return { ...d, tipo: 'camino', canal: 'En camino', etiqueta: 'viaje-' + b.id, titulo: v.eta ? `${nom} llega en unos ${v.eta} min` : `${nom} va en camino`, cuerpo: v.km ? `Está a ${Math.max(.1, Math.round(v.km * (1 - (v.progress || 0)) * 10) / 10)} km` : 'Síguelo en el mapa', salio: n.ts ? new Date(n.ts).toTimeString().slice(0, 5) : '', avance: String(Math.min(95, Math.max(5, Math.round((v.progress || 0) * 100)))) }; }
+  if (n.icon === 'pin') return { ...d, tipo: 'cita', canal: 'Llegó', etiqueta: 'viaje-' + b.id, titulo: `${nom} ya llegó`, cuerpo: 'Está en tu domicilio.' };
+  if (/^Trabajo terminado/.test(t)) return b.rated ? null : { ...d, tipo: 'califica', canal: 'Terminado', etiqueta: 'viaje-' + b.id, titulo: `¿Cómo te fue con ${nom}?`, cuerpo: 'Califícalo desde aquí.' };
+  if (/confirmó tu cita|Cita confirmada/.test(t)) return { ...d, tipo: 'cita', canal: 'Cita', etiqueta: 'cita-' + b.id, titulo: `${nom} confirmó tu cita`, cuerpo: `${dia(b.date)} · ${b.slot}` };
+  if (/^Nueva (cita|reserva)/.test(t)) return { ...d, tipo: 'cita', canal: 'Cita', etiqueta: 'cita-' + b.id, titulo: `${nom} quiere una cita`, cuerpo: `${dia(b.date)} · ${b.slot}. Falta que confirmes.` };
+  return { ...d, tipo: n.icon === 'x' || n.icon === 'shield' ? 'general' : 'cita', canal: 'Cita' };
+}
+
+const DESTINO_AVISO = { urgente: 'urgente', pedido: 'oferta', oferta: 'oferta', chat: 'chat', camino: 'mapa', cita: 'cita', califica: 'cita', general: '' };
+let avisosVistos = null, avisoTm = 0;
+function tarjetaAviso(d){
+  let caja = $('#avisoCard'); if (!caja) { caja = document.createElement('div'); caja.id = 'avisoCard'; caja.setAttribute('role', 'status'); document.body.appendChild(caja); }
+  const abre = DESTINO_AVISO[d.tipo] || '', ir = a => { fin(); run(() => abrirAviso({ ...d, abre: a }))(); }, fin = () => { clearTimeout(avisoTm); caja.innerHTML = ''; };
+  const si = { urgente: 'Puedo ir', pedido: 'Ver pedido', oferta: 'Ver oferta', camino: 'Ver mapa', cita: 'Ver cita' }[d.tipo], no = d.tipo === 'urgente' ? 'No puedo' : d.tipo === 'oferta' ? 'Preguntar' : ['camino', 'cita'].includes(d.tipo) && d.chat ? 'Escribirle' : '';
+  caja.innerHTML = `<div class="avc ${d.tipo === 'urgente' ? 'urg' : ''}"><div class="avc-h"><span class="avc-l">${I('bolt')}</span><span>SaveDay · ${esc(d.canal)}</span><span class="avc-t">ahora</span><button class="avc-x" aria-label="Cerrar aviso">${I('x')}</button></div>
+    <button class="avc-b" data-avir><span><b>${esc(d.titulo)}</b><small>${esc(d.cuerpo)}</small></span>${d.svg && d.tipo !== 'califica' ? `<span class="avc-f">${d.svg}</span>` : ''}</button>
+    ${d.tipo === 'camino' && d.avance ? `<div class="avc-v"><i style="width:${+d.avance}%"></i></div><div class="avc-p"><span>${d.salio ? 'Salió ' + esc(d.salio) : ''}</span><span>Tu casa</span></div>` : ''}
+    ${d.tipo === 'chat' ? `<form class="avc-r"><input maxlength="1000" autocomplete="off" placeholder="Responder" aria-label="Responder a ${esc(d.titulo)}"><button aria-label="Enviar">${I('send')}</button></form>` : ''}
+    ${d.tipo === 'califica' ? `<div class="avc-e" role="group" aria-label="Estrellas">${[1, 2, 3, 4, 5].map(k => `<button data-ave="${k}" aria-pressed="false" aria-label="${k} ${k === 1 ? 'estrella' : 'estrellas'}">${I('star')}</button>`).join('')}</div><div class="avc-a" hidden><button class="si" data-avc>Enviar</button></div>` : ''}
+    ${si ? `<div class="avc-a"><button class="si" data-avsi>${si}</button>${no ? `<button data-avno>${no}</button>` : ''}</div>` : ''}</div>`;
+  const q = s => caja.querySelector(s), espera = ms => { clearTimeout(avisoTm); avisoTm = setTimeout(fin, ms); };
+  q('.avc-x').onclick = fin; q('[data-avir]').onclick = () => ir(abre); if (si) q('[data-avsi]').onclick = () => ir(abre);
+  if (no) q('[data-avno]').onclick = () => { if (d.tipo === 'urgente') { urgVisto(d.need); return fin(); } ir('chat'); };
+  const f = q('form'); if (f) f.onsubmit = e => { e.preventDefault(); const x = f.querySelector('input'), v = x.value.trim(); if (!v) return; const b = f.querySelector('button'); b.disabled = true; run(async () => { try { await API.sendMessage(d.chat, v); } catch (z) { b.disabled = false; throw z; } fin(); toast('Mensaje enviado'); })(); };
+  let r = 0; caja.querySelectorAll('[data-ave]').forEach(b => b.onclick = () => { r = +b.dataset.ave; espera(30000); caja.querySelectorAll('[data-ave]').forEach(y => { const on = +y.dataset.ave <= r; y.classList.toggle('on', on); y.setAttribute('aria-pressed', on); }); q('[data-avc]').textContent = `Enviar ${r} ${r === 1 ? 'estrella' : 'estrellas'}`; q('[data-avc]').parentNode.hidden = false; });
+  if (q('[data-avc]')) q('[data-avc]').onclick = run(async () => { await API.rateBooking(d.cita, { rating: r, tags: [], comment: '' }); fin(); toast('¡Gracias por calificar!'); if (S.view === 'cotizaciones') render(); });
+  caja.onmouseenter = caja.onfocusin = () => clearTimeout(avisoTm); caja.onmouseleave = () => espera(6000); caja.onfocusout = () => { if (!caja.querySelector('input')?.value) espera(9000); };
+  espera(d.tipo === 'califica' || d.tipo === 'urgente' ? 20000 : 9000);
+}
+// Revisa si hay avisos nuevos. Con SaveDay a la vista sale la tarjeta; minimizada, lo muestra el celular
+async function revisarAvisos(){
+  if (!S.user || revisarAvisos.v) return; const N = window.SaveDayNativo, nativo = document.hidden && N && N.mostrar && !API.savePush; if (document.hidden && !nativo) return;
+  revisarAvisos.v = true;
+  try {
+    const quien = S.user.id, L = await API.notifications(); if (!S.user || S.user.id !== quien) return;
+    if (!avisosVistos || avisosVistos.u !== quien) { avisosVistos = { u: quien, s: new Set(L.map(n => n.id)) }; return; }     // al entrar no se repiten los de antes
+    const nuevos = L.filter(n => !n.read && !avisosVistos.s.has(n.id)); L.forEach(n => avisosVistos.s.add(n.id));
+    for (const n of (nativo ? nuevos.reverse() : nuevos.slice(0, 1))) {
+      const d = await armarAviso(n); if (!d) continue;
+      if (nativo) { N.mostrar(JSON.stringify(d)); continue; }
+      if (document.hidden || $('.urg-alerta') || d.tipo === 'urgente' || (S.view === 'urgbusca' && d.tipo === 'oferta') || (d.chat && S.chatAb === d.chat && $('#msgs'))) continue;     // ya lo está viendo
+      if ($('#avisoCard input:focus') && $('#avisoCard input').value) continue;                         // no se corta lo que está escribiendo
+      tarjetaAviso(d);
+    }
+  } catch (e) {} finally { revisarAvisos.v = false; }
+}
+setInterval(revisarAvisos, API.savePush ? 12000 : 3000); setTimeout(revisarAvisos, 1500);
+// ==== /v51 ====
 })();
