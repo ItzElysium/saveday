@@ -700,7 +700,7 @@ function verifWizard(){
     <div class="steps">
       <div class="step" id="st1"><span class="n">1</span><div class="body"><h3>DNI</h3>
         <div class="row"><div class="field"><label for="vn">Nombre como figura en tu DNI</label><input id="vn" value="${esc(S.user.name)}"></div><div class="field"><label for="vd">N.º de DNI</label><input id="vd" inputmode="numeric" maxlength="8" placeholder="8 dígitos"></div></div>
-        <div class="upl"><span class="thumb" id="t-dni">Foto del DNI</span><input type="file" id="f-dni" accept="image/*" capture="environment" aria-label="Foto del DNI"></div>
+        <div class="upl"><span class="thumb" id="t-dni">Foto del DNI</span><label class="btn sm line adj">Elegir o tomar foto<input type="file" id="f-dni" accept="image/*" aria-label="Foto del DNI"></label></div>
         <div class="bio-checks" id="ocr-st"></div>
         <div class="row"><div class="field"><label for="vform">Tu formación (define el color de tus estrellas)</label><select id="vform"><option value="independiente">Independiente · amarillo</option><option value="tecnico">Técnico (instituto, SENATI, CETPRO) · verde</option><option value="profesional">Profesional (universidad) · morado</option><option value="estudiante">Estudiante · azul</option></select></div>
           <div class="field"><label for="vfdet">Carrera e institución (si estudias o terminaste)</label><input id="vfdet" maxlength="120" placeholder="Ej.: Enfermería · Instituto Carrión"></div></div>
@@ -708,7 +708,7 @@ function verifWizard(){
       <div class="step" id="st2"><span class="n">2</span><div class="body"><h3>Escaneo de rostro con prueba de vida</h3>
         <p class="note" style="margin:0">Te pediremos mirar al frente, parpadear y girar la cabeza. Así sabemos que eres una persona real y no una foto.</p>
         <div class="row" style="align-items:center"><button type="button" class="btn" id="scan" style="flex:0 1 auto">${I('face')} Escanear mi rostro</button>
-          <label class="note" style="flex:1 1 220px">¿Sin cámara? <span class="link" style="cursor:pointer" id="upsel">Sube una selfie</span> (pasará a revisión humana)<input type="file" id="f-selfie" accept="image/*" capture="user" hidden aria-label="Selfie"></label></div>
+          <label class="note" style="flex:1 1 220px">¿Sin cámara? <span class="link" style="cursor:pointer" id="upsel">Sube una selfie</span> (pasará a revisión humana)<input type="file" id="f-selfie" accept="image/*" hidden aria-label="Selfie"></label></div>
         <div id="bio-res"></div></div></div>
       <div class="step" id="st3"><span class="n">3</span><div class="body"><h3>Certificado Único Laboral (CUL)</h3>
         <details class="cul-ayuda"><summary>${I('doc')} ¿Cómo saco mi CUL?</summary><ol>
@@ -718,7 +718,7 @@ function verifWizard(){
           <li>Súbelo aquí antes de que cumpla ${C.CUL_VIGENCIA_DIAS} días. Si no puedes por internet, pídelo en un Centro de Empleo.</li></ol></details>
         <p class="note" style="margin:0">Reúne tus antecedentes policiales, penales y judiciales. Debe tener menos de ${C.CUL_VIGENCIA_DIAS} días. Sube el <b>PDF original</b>: una persona del equipo lo valida con el Ministerio de Trabajo.</p>
         <div class="row"><div class="field"><label for="vcn">N.º del certificado</label><input id="vcn"></div><div class="field"><label for="vcf">Fecha de emisión</label><input id="vcf" type="date" max="${maxDate}"></div></div>
-        <div class="upl"><span class="thumb" id="t-cul">PDF</span><input type="file" id="f-cul" accept="application/pdf,image/*" aria-label="Archivo del CUL"></div></div></div>
+        <div class="upl"><span class="thumb" id="t-cul">PDF</span><label class="btn sm line adj">Elegir archivo<input type="file" id="f-cul" accept="application/pdf,image/*" aria-label="Archivo del CUL"></label></div></div></div>
       <div class="step" id="st4"><span class="n">4</span><div class="body"><h3>Último paso</h3>
         <div class="field"><label for="vcol">Colegiatura (solo salud)</label><input id="vcol" placeholder="Ej. C.Ps.P. 34521"></div>
         <label class="check"><input type="checkbox" id="vok"> Autorizo a SaveDay a tratar mis datos personales y biométricos (foto del DNI y de mi rostro) para verificar mi identidad de forma automática, con revisión humana si lo pido (Ley N.º 29733).</label></div></div>
@@ -758,10 +758,10 @@ function verifWizard(){
       </div></div>`;
     mark('st2', true);
   }
-  $('#f-dni').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; data.dniFrontUrl = await readFile(f); $('#t-dni').innerHTML = `<img alt="DNI" src="${data.dniFrontUrl}">`; leerDNI(); });
+  $('#f-dni').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; data.dniFrontUrl = await fotoDoc(f); $('#t-dni').innerHTML = `<img alt="DNI" src="${data.dniFrontUrl}">`; leerDNI(); });
   $('#vd').oninput = () => { mark('st1', /^\d{8}$/.test($('#vd').value) && !!data.dniFrontUrl); if (data.ocr && data.ocr.dniLeido) { data.ocr.dniOk = data.ocr.dniLeido === $('#vd').value.trim(); evaluar(); } };
   $('#upsel').onclick = () => $('#f-selfie').click();
-  $('#f-selfie').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; data.selfieUrl = await readFile(f);
+  $('#f-selfie').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; data.selfieUrl = await fotoDoc(f);
     $('#bio-res').innerHTML = chk(null, 'Analizando tu selfie…');
     const r = await BIO.rostroDeFoto(data.selfieUrl).catch(() => null);
     data.vivo = { selfie: data.selfieUrl, embedding: r && r.embedding, real: r && r.real, live: null, desafios: false }; data.liveness = false; evaluar(); });
@@ -827,7 +827,7 @@ function serviceForm(hasVerif){
     <div class="field"><label for="pdi">Distrito</label><select id="pdi">${distOptions('Miraflores', false)}</select></div>
     <div class="field"><span class="lbl">Días disponibles</span><div class="daypick" id="dp">${DIAS.map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${days.has(i)}">${d}</button>`).join('')}</div></div>
     <div class="field"><span class="lbl">Horario</span>${rangoHoras('ph', hv, 'Horario libre')}</div>
-    <div class="field"><span class="lbl">Video de presentación (opcional, 15 s)</span><div class="upl"><span class="thumb">${I('play')}</span><input type="file" id="pv" accept="video/*" capture="user" aria-label="Video de presentación"></div></div>
+    <div class="field"><span class="lbl">Video de presentación (opcional, 15 s)</span><div class="upl"><span class="thumb">${I('play')}</span><label class="btn sm line adj">Elegir o grabar video<input type="file" id="pv" accept="video/*" aria-label="Video de presentación"></label></div></div>
     <div class="alert" id="rules">Está prohibido ofrecer servicios sexuales, íntimos o ilegales. En Salud solo pueden publicar profesionales colegiados. Revisamos cada anuncio.</div>
     <button class="btn big aji" type="submit">Guardar anuncio</button></form>`;
   const sync = () => { subs.clear(); $('#ps').innerHTML = catOf($('#pc').value).subs.map(x => `<button type="button" class="chip" data-psub="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('');
@@ -1347,6 +1347,8 @@ async function achicarFoto(file, max = 1280, q = .78){
   cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
   return cv.toDataURL('image/jpeg', q);   // se vuelve a dibujar: así también se borran los datos EXIF (ubicación GPS)
 }
+// Foto de un documento: legible pero liviana (las del iPhone pueden pasar de 10 MB)
+const fotoDoc = f => achicarFoto(f, 2000, .86).catch(() => { throw new Error('No pudimos abrir esa foto. Prueba con otra o toma una nueva.'); });
 function verFoto(u){
   const d = document.createElement('div'); d.className = 'lightbox'; d.innerHTML = `<img src="${esc(u)}" alt="Foto"><button class="iconbtn" aria-label="Cerrar">${I('x')}</button>`;
   d.onclick = () => d.remove(); document.body.appendChild(d);

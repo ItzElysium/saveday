@@ -1867,3 +1867,10 @@ input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
 .pagoa-n{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
 .pagoa-n b{display:block;font-size:20px;letter-spacing:.02em;user-select:all}.pagoa-n small{color:var(--muted);font-size:14px}
 .rvw .cmp .ph a{display:block;width:100%;height:100%}
+
+/* ==== v54: adjuntar desde el celular ==== */
+.adj{position:relative;overflow:hidden;cursor:pointer}.adj input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;cursor:pointer;font-size:16px}
+.adj:focus-within{outline:3px solid var(--aji);outline-offset:2px}
+.step .row{align-items:flex-end}
+/* el iPhone agranda la página si el campo tiene letra de menos de 16 px */
+@media (pointer:coarse){input,select,textarea,.horaexacta input,.rangoh .horaexacta input{font-size:16px}}
