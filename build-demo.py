@@ -3,8 +3,9 @@ import re, pathlib
 R = pathlib.Path(__file__).parent
 html = (R/'index.html').read_text()
 body = re.search(r'<!--HEADER-->(.*)<!--/HEADER-->', html, re.S).group(1)
-js = '\n'.join((R/f).read_text().replace('</script', '<\\/script') for f in ['config.js','avatars.js','bio.js','api-demo.js','app.js'])
-out = f'''<title>SaveDay</title>
+js = '\n'.join((R/f).read_text().replace('</script', '<\\/script') for f in ['config.js','avatars.js','bio.js','api-demo.js','sonidos.js','app.js'])
+out = f'''<meta charset="utf-8">
+<title>SaveDay</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap">

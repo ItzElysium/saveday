@@ -108,8 +108,8 @@ const avatar = p => avatarSVG({ seed: p.seed, g: p.g, age: p.age, bg: p.formacio
 const av = (p, cls = '') => `<span class="av ${cls}">${avatar(p)}</span>`;
 const daysTo = d => Math.ceil((new Date(d + 'T12:00') - Date.now()) / 864e5);
 const daysAgo = d => Math.floor((Date.now() - new Date(d + 'T12:00')) / 864e5);
-function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>el.hidden=true,3200); }
-const run = fn => async (...a) => { try { return await fn(...a) } catch (e) { console.error(e); toast(e.message || 'Algo salió mal. Intenta otra vez.') } };
+function toast(t, son){ if (son) sonar(son); const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>el.hidden=true,3200); }
+const run = fn => async (...a) => { try { return await fn(...a) } catch (e) { console.error(e); toast(e.message || 'Algo salió mal. Intenta otra vez.', 'error') } };
 const readFile = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
 
 // ---------------- Prestigio ----------------
@@ -293,7 +293,7 @@ function drawCta0(s, ct){
     if (!requireLogin(() => perfil(s), 'Inicia sesión para ver contactos')) return;
     if (!(S.wallet.credits > 0)) { close(); go('planes'); toast('Te quedaste sin contactos. Elige un plan.'); return; }
     const r = await API.unlock(s.providerId);
-    if (r === 'ok') { S.wallet = await API.wallet(); renderNav(); confetti(); toast('¡Contacto desbloqueado!'); drawCta(s, await API.getContact(s.providerId)); }
+    if (r === 'ok') { S.wallet = await API.wallet(); renderNav(); confetti(); toast('¡Contacto desbloqueado!', 'exito'); drawCta(s, await API.getContact(s.providerId)); }
     else if (r === 'sin_creditos') { close(); go('planes'); }
     else if (r === 'reputacion') toast(`Tu nota como cliente está bajo ${C.CLIENTE_NOTA_MIN}. Por ahora no puedes desbloquear contactos.`);
     else requireLogin(() => perfil(s));
@@ -414,7 +414,7 @@ function comprar(p, serviceId){
   $$('[data-m]').forEach(b => b.onclick = () => { actual = b.dataset.m; $$('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   draw();
 }
-async function pagoExitoso(){ clearInterval(payPoll); close(); S.wallet = await API.wallet(); renderNav(); confetti(); toast('¡Pago confirmado!'); if (['planes','cuenta'].includes(S.view)) render(); }
+async function pagoExitoso(){ clearInterval(payPoll); close(); S.wallet = await API.wallet(); renderNav(); confetti(); toast('¡Pago confirmado!', 'pago'); if (['planes','cuenta'].includes(S.view)) render(); }
 function pagoCodigo(p, serviceId){
   $('#paybox').innerHTML = `<ol class="paysteps"><li>Abre Yape y entra al menú.</li><li>Toca <b>Código de aprobación</b> y copia los 6 dígitos.</li><li>Escríbelos aquí: vence en 2 minutos.</li></ol>
     <div class="row"><div class="field"><label for="yc">Celular con Yape</label><input id="yc" inputmode="tel" maxlength="9" placeholder="9XX XXX XXX" autocomplete="tel"></div>
@@ -427,7 +427,7 @@ function pagoCodigo(p, serviceId){
     if (!/^\d{6}$/.test(cod)) return toast('El código de aprobación tiene 6 dígitos');
     const b = $('#ypay'); b.disabled = true; b.textContent = 'Cobrando…';
     try { await API.payYapeCode(p.id, { phone: cel, code: cod, serviceId }); await pagoExitoso(); }
-    catch (e) { b.disabled = false; b.textContent = `Pagar ${soles(p.precio)} con Yape`; toast(e.message); }
+    catch (e) { b.disabled = false; b.textContent = `Pagar ${soles(p.precio)} con Yape`; toast(e.message, 'error'); }
   });
 }
 function pagoQR(p, serviceId){
@@ -468,7 +468,7 @@ function drawQR(size = 84){ const c = $('#qr'); if (!c) return; const x = c.getC
   let seed = Math.random()*1e6; const r = () => (seed = (seed*9301+49297) % 233280) / 233280;
   for (let i=0;i<21;i++) for (let j=0;j<21;j++){ const f=(i<7&&j<7)||(i<7&&j>13)||(i>13&&j<7);
     if (f){ const a=i%14,b=j%14; if(a===0||a===6||b===0||b===6||(a>1&&a<5&&b>1&&b<5)) x.fillRect(j*u,i*u,u,u); } else if (r()>.52) x.fillRect(j*u,i*u,u,u); } }
-window.addEventListener('saveday:wallet', run(async () => { const before = S.wallet.saldo || 0; S.wallet = await API.wallet(); renderNav(); if ((S.wallet.saldo || 0) > before) { confetti(); toast(`Recarga confirmada: tu saldo es ${soles(S.wallet.saldo)}`); } if (['planes','cuenta'].includes(S.view)) render(); }));
+window.addEventListener('saveday:wallet', run(async () => { const before = S.wallet.saldo || 0; S.wallet = await API.wallet(); renderNav(); if ((S.wallet.saldo || 0) > before) { confetti(); toast(`Recarga confirmada: tu saldo es ${soles(S.wallet.saldo)}`, 'pago'); } if (['planes','cuenta'].includes(S.view)) render(); }));
 
 // ---------------- Cuenta ----------------
 VIEWS.cuenta = async function(){
@@ -545,7 +545,7 @@ function pantallaVerificar(email, soloEnlace){
       <div class="row" style="justify-content:space-between"><button class="link" id="vre">Reenviar ${soloEnlace ? 'enlace' : 'código'}</button>${API.mode === 'demo' ? '<button class="link" id="vbox">Ver el correo (demo)</button>' : ''}</div>
       <p class="note">¿No llega? Revisa spam o promociones. Mientras no confirmes puedes mirar, pero no pedir cotizaciones, cotizar ni agendar.</p>
       ${soloEnlace ? '' : '<button class="link" id="vluego">Hacerlo después</button>'}</div></div>`;
-  const ok = $('#vok'); if (ok) ok.onclick = run(async () => { await API.verifyEmail($('#vcod').value, email); await refreshUser(); confetti(); toast('¡Correo confirmado!'); loggedIn(); });
+  const ok = $('#vok'); if (ok) ok.onclick = run(async () => { await API.verifyEmail($('#vcod').value, email); await refreshUser(); confetti(); toast('¡Correo confirmado!', 'exito'); loggedIn(); });
   const c = $('#vcod'); if (c) { c.oninput = () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) ok.click(); }; c.focus(); }
   $('#vre').onclick = run(async () => { await API.resendVerification(email); toast('Te enviamos otro'); });
   const vb = $('#vbox'); if (vb) vb.onclick = () => misCorreos();
@@ -597,13 +597,14 @@ function accountFoot(){ const u = S.user, prov = u.role === 'proveedor' || (S.se
   return `<div class="ajustes">${acord('dir', 'Mis direcciones', (S.dirs||[]).map(x => esc(x.etiqueta)).slice(0, 3).join(', '), '<div id="misdirs"></div>')}
     ${acord('seg', 'Seguridad y cuenta', u.dni ? '' : '<em>Falta tu DNI</em>', '<div id="seguridad"></div>')}
     ${acord('rec', prov ? 'Presentación, premios e invitados' : 'Premios e invitados', '', '<div id="cuentaExtra"></div>')}
-    ${acord('ver', 'Colores y modo de pantalla', '', palPicker())}
+    ${acord('ver', 'Sonidos, colores y pantalla', '', sonPicker() + palPicker())}
     <button class="ps" id="irayuda"><b>Ayuda</b><small></small></button>
     <button class="ps" id="out"><b>Cerrar sesión</b><small></small></button>${API.mode==='demo'?'<button class="ps" id="rst"><b>Reiniciar datos demo</b><small></small></button>':''}</div>${legal()}`; }
 function bindFoot(){
   $$('[data-acc]').forEach(d => d.ontoggle = () => S.acc[d.open ? 'add' : 'delete'](d.dataset.acc)); $('#irayuda').onclick = () => soporte();
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $$('[data-pal]').forEach(b => b.onclick = () => { aplicarPaleta(b.dataset.pal); $$('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Paleta ' + b.textContent.trim()); });
+  $$('[data-son]').forEach(b => b.onclick = () => { ponerSonido(b.dataset.son === 'si'); $$('[data-son]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
   pintarCuentaExtra(); pintarDirecciones(); pintarSeguridad().then(pintarSeguridadExtra);
   const r = $('#rst'); if (r) r.onclick = run(async () => { await API.reset(); S.seen.clear(); await refreshUser(); go('inicio'); toast('Datos demo reiniciados'); });
@@ -802,7 +803,7 @@ function escanear(onDone){
       await BIO.getHuman();
       const res = await BIO.escaneoEnVivo(v, st => { const m = $('#cam-msg'); if (!m) return; m.textContent = st.texto; $$('#cam-steps span').forEach((x, k) => x.classList.toggle('on', k < st.i + (st.hecho ? 1 : 0))); }, ctl.signal);
       close(); onDone(res); toast('Prueba de vida completada');
-    } catch (e) { if (ctl.signal.aborted) return; const m = $('#cam-msg'); if (m) m.textContent = e.message || 'No se pudo usar la cámara'; else toast(e.message); stopCam(); }
+    } catch (e) { if (ctl.signal.aborted) return; const m = $('#cam-msg'); if (m) m.textContent = e.message || 'No se pudo usar la cámara'; else toast(e.message, 'error'); stopCam(); }
   })();
 }
 function serviceForm(hasVerif){
@@ -1097,7 +1098,7 @@ function trabajoImg(w){
 }
 
 // ---------- Navegación inferior: Inicio, Buscar, Mensajes, Guardados, Perfil ----------
-async function contarNoLeidos(){ try { return S.user ? await API.unreadCount() : 0; } catch (e) { return 0; } }
+async function contarNoLeidos(){ try { const n = S.user ? await API.unreadCount() : 0; sonarNuevos(n); return n; } catch (e) { return 0; } }
 
 
 // ---------- Búsqueda: sin tildes, por palabras y con sinónimos ----------
@@ -1304,7 +1305,7 @@ async function abrirChat(id, borrador){
       <form class="send" id="sendf"><label class="iconbtn attach" title="Adjuntar foto" aria-label="Adjuntar foto">${I('cam')}<input type="file" id="mfoto" accept="image/*" multiple hidden></label><input id="mtxt" autocomplete="off" placeholder="Escribe un mensaje…" aria-label="Mensaje" value="${esc(borrador||'')}"><button class="btn" aria-label="Enviar">${I('send')}</button></form>
       <span class="note" id="mwarn">${soyProv ? '' : 'Adjunta fotos del problema para recibir una cotización más exacta.'}</span></div></div>`);
   const pintar = async () => {
-    const cc = await API.getChat(id); const box = $('#msgs'); if (!box) return clearInterval(chatPoll);
+    const cc = await API.getChat(id); const box = $('#msgs'); if (!box) return clearInterval(chatPoll); sonarChat(id, cc.msgs);
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     box.innerHTML = cc.msgs.map(m => burbuja(m, cc)).join('') || '<div class="note" style="text-align:center;margin:20px">Saluda y cuenta qué necesitas.</div>';
     box.querySelectorAll('[data-accept]').forEach(b => b.onclick = run(async () => { await API.answerQuote(id, b.dataset.accept, true); const nd = cc.need || {}; if (s) reservar(s, { monto: +b.dataset.amount, chatId: id, cuando: nd.whenKey, fecha: nd.date, hora: nd.slot, dist: nd.dist }); }));
@@ -1315,7 +1316,7 @@ async function abrirChat(id, borrador){
     box.querySelectorAll('[data-crej]').forEach(b => b.onclick = run(async () => { await API.answerCounter(id, b.dataset.crej, false); pintar(); }));
     box.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => verFoto(b.dataset.zoom));
     box.querySelectorAll('[data-vercita]').forEach(b => b.onclick = () => { clearInterval(chatPoll); close(); S.cotSeg = 'citas'; S.citaAbierta = b.dataset.vercita; go('cotizaciones'); });
-    box.querySelectorAll('[data-bk]').forEach(b => b.onclick = run(async () => { if (!(await confirmarCita(b.dataset.bk, b.dataset.st))) return; toast(b.dataset.st === 'confirmada' ? 'Reserva confirmada' : 'Reserva actualizada'); pintar(); }));
+    box.querySelectorAll('[data-bk]').forEach(b => b.onclick = run(async () => { if (!(await confirmarCita(b.dataset.bk, b.dataset.st))) return; toast(b.dataset.st === 'confirmada' ? 'Reserva confirmada' : 'Reserva actualizada', b.dataset.st === 'confirmada' && 'exito'); pintar(); }));
     if (atBottom || !box.dataset.ok) { box.scrollTop = box.scrollHeight; box.dataset.ok = 1; }
     renderNav();
   };
@@ -1476,7 +1477,7 @@ function publicarNecesidad(pre = {}){
       const fechaN = d.when === 'hoy' ? diaISO(0) : d.when === 'manana' ? diaISO(1) : d.date || null;
       const id = await API.createNeed({ cat: d.cat, sub: d.sub, desc: protegerTexto(d.desc.trim()).texto, budget: amt ? 'S/ ' + amt : 'A convenir', budgetAmt: amt || null, when: cuando, date: fechaN, slot: d.slot, hora: d.hora, horaExacta: d.horaExacta || null,
         urgent: d.when === 'hoy', whenKey: d.when, dist: (distGuardado(d.dist), d.dist), lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
-      close(); trasPublicar(d); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
+      close(); trasPublicar(d); toast('¡Listo! Te avisamos cuando lleguen las cotizaciones.', 'exito'); S.solAbierta = id; (S.cotSeg = 'pedi', go('cotizaciones'));
     });
   };
   const guardar = () => { const t = $('#nd'); if (t) d.desc = t.value; const di = $('#ndi'); if (di && di.value !== d.dist) { d.dist = di.value; d.origen = 'manual'; d.lat = d.lng = null; } const fe = $('#nfe'); if (fe) d.date = fe.dataset.iso || '';
@@ -1685,7 +1686,7 @@ async function drawPedi(){
     $$('[data-elegir]').forEach(b => b.onclick = run(async () => {
       const s = svc(b.dataset.svc);
       if (!await confirmar(`¿Elegir a ${(s.name||'esta persona').split(' ')[0]} por ${soles(+b.dataset.amt)}? Avisaremos a los demás que ya elegiste.`, 'Elegir')) return;
-      await API.chooseQuote(sel.id, b.dataset.elegir, b.dataset.msg); toast('¡Elegido! Ahora elige la fecha.');
+      await API.chooseQuote(sel.id, b.dataset.elegir, b.dataset.msg); toast('¡Elegido! Ahora elige la fecha.', 'exito');
       if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.elegir, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist }); else pintar(); }));
     $$('[data-reserva]').forEach(b => b.onclick = () => { const s = svc(b.dataset.svc); if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.reserva, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist }); });
     { const c = $('#cerrarsol'); if (c) c.onclick = run(async () => { if (!await confirmar('¿Cerrar esta solicitud? Ya no recibirás cotizaciones.', 'Cerrar solicitud')) return; await API.closeNeed(sel.id); pintar(); }); }
@@ -1737,7 +1738,7 @@ async function drawMePiden(){
       $('#qok-' + n.id).onclick = run(async () => { const a = +$('#qa-' + n.id).value; if (!(a > 0)) return toast('Escribe un monto');
         const qh = ($('#qh-' + n.id) || {}).value; const det = protegerTexto([$('#qd-' + n.id).value.trim(), 'Puedo ir: ' + $('#qw-' + n.id).value.toLowerCase() + (qh ? ', llego a las ' + horaTxtMin(qh) : '')].filter(Boolean).join('. ')).texto;
         if ((S.wallet || {}).saldo < comision(a)) return faltaSaldo(`Para cotizar ${soles(a)} necesitas al menos ${soles(comision(a))} de saldo: es el 7% que se retiene si el cliente te elige.`);
-        await API.quoteNeed(n.id, { amount: a, detail: det }); toast('¡Cotización enviada! Te avisamos si te eligen.'); S.mpSub = 'enviadas'; S.cotSeg = 'enviadas'; await contarPanel(); pintar(); provPoll = setInterval(pintar, 4000); });
+        await API.quoteNeed(n.id, { amount: a, detail: det }); toast('¡Cotización enviada! Te avisamos si te eligen.', 'exito'); S.mpSub = 'enviadas'; S.cotSeg = 'enviadas'; await contarPanel(); pintar(); provPoll = setInterval(pintar, 4000); });
     });
   };
   await pintar(); clearInterval(provPoll); provPoll = setInterval(() => { if ($('#modal').innerHTML || document.querySelector('.qform.inline')) return; pintar(); }, 4000);
@@ -1836,7 +1837,7 @@ function reservar(s, opt = {}){
     if (!sel) return toast('Elige un día'); if (!slot) return toast('Elige la hora de llegada');
     const horas = porHora && !opt.monto ? +$('#hrs').value : 1;
     const b = await API.createBooking({ serviceId: s.id, date: sel, slot, hours: horas, desc: protegerTexto($('#bdesc').value.trim()).texto, total: opt.monto || s.price * horas, chatId: opt.chatId, dist: opt.dist });
-    close(); confetti(); toast('Cita enviada. Te avisamos cuando la confirme.'); S.cotSeg = 'citas'; S.citaAbierta = b.id; go('cotizaciones');
+    close(); confetti(); toast('Cita enviada. Te avisamos cuando la confirme.', 'exito'); S.cotSeg = 'citas'; S.citaAbierta = b.id; go('cotizaciones');
   });
 }
 
@@ -1847,7 +1848,7 @@ async function confirmarCita(id, st){
   try { await API.updateBooking(id, st); if (st === 'confirmada') { S.wallet = await API.wallet(); renderNav(); } return true; }
   catch (e) {
     if (/saldo/i.test(e.message)) { faltaSaldo(e.message); return false; }
-    toast(e.message); return false;
+    toast(e.message, 'error'); return false;
   }
 }
 
@@ -1967,7 +1968,7 @@ function bindCitas(bks, repintar){
   $$('[data-cact]').forEach(btn => btn.onclick = run(async () => {
     const a = btn.dataset.cact, id = btn.dataset.id, b = bks.find(x => x.id === id);
     if (a === 'chat') { clearInterval(citaPoll); return abrirChat(btn.dataset.chat); }
-    if (a === 'confirmar') { if (await confirmarCita(id, 'confirmada')) toast('Cita confirmada. Retuvimos el 7% de tu saldo.'); }
+    if (a === 'confirmar') { if (await confirmarCita(id, 'confirmada')) toast('Cita confirmada. Retuvimos el 7% de tu saldo.', 'exito'); }
     if (a === 'rechazar') { if (!await confirmar('¿No puedes atender esta cita? Le avisaremos al cliente.', 'No puedo')) return; await API.updateBooking(id, 'rechazada'); }
     if (a === 'camino') { const comp = await pedirCompartir(); await API.startTrip(id, comp ? await posicionActual() : null); if (comp) compartirUbicacion(id); toast(comp ? 'Vas en camino. El cliente ve tu ubicación hasta que llegues.' : 'Le avisamos que vas en camino (sin ubicación en vivo)'); }
     if (a === 'llegue') { const pos = await posicionActual(); await API.arrived(id, null, pos); pararUbicacion(); toast('Le avisamos que llegaste'); }
@@ -2108,7 +2109,7 @@ const leerJWT = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.
 async function alRecibirGoogle(resp){
   try { const p = leerJWT(resp.credential);
     if (API.signInGoogleIdToken) await API.signInGoogleIdToken(resp.credential, p); else await API.signInGoogleToken({ email: p.email, name: p.name, picture: p.picture });
-    await loggedIn(); } catch (e) { toast(e.message); }
+    await loggedIn(); } catch (e) { toast(e.message, 'error'); }
 }
 async function prepararGoogle(){
   try { await cargarGIS(); google.accounts.id.initialize({ client_id: C.GOOGLE_CLIENT_ID, callback: alRecibirGoogle, ux_mode: 'popup', auto_select: false, itp_support: true });
@@ -2116,7 +2117,7 @@ async function prepararGoogle(){
   } catch (e) { /* si Google no carga, queda el botón normal */ }
 }
 async function entrarConGoogle(){
-  if (C.GOOGLE_CLIENT_ID) { try { await cargarGIS(); google.accounts.id.initialize({ client_id: C.GOOGLE_CLIENT_ID, callback: alRecibirGoogle }); google.accounts.id.prompt(); return; } catch (e) { return toast(e.message); } }
+  if (C.GOOGLE_CLIENT_ID) { try { await cargarGIS(); google.accounts.id.initialize({ client_id: C.GOOGLE_CLIENT_ID, callback: alRecibirGoogle }); google.accounts.id.prompt(); return; } catch (e) { return toast(e.message, 'error'); } }
   if (API.mode === 'demo') { await API.signInGoogle(); toast('Demo: entraste con la cuenta de ejemplo. Con la clave de Google configurada usarás tu propia cuenta.'); return loggedIn(); }
   await API.signInGoogle();   // Supabase: redirige a Google
 }
@@ -2454,7 +2455,7 @@ function unete(){
 async function pintarRecompensas(){
   const box = $('#recBox'); if (!box || !API.rewards || !S.user) return;
   let r; try { r = await API.rewards(); } catch (e) { return; }
-  if (r.nuevo) { toast(`Ganaste S/ ${r.nuevo} en recompensas`); confetti(); }
+  if (r.nuevo) { toast(`Ganaste S/ ${r.nuevo} en recompensas`, 'pago'); confetti(); }
   const pct = r.total ? Math.round(r.ganado / r.total * 100) : 0;
   box.innerHTML = `<div class="panel recs"><div class="rec-h"><b>${I('gift')} Completa tu perfil y gana</b><span class="note">${soles(r.ganado)} de ${soles(r.total)}</span></div>
     <div class="cupobar"><i style="width:${pct}%"></i></div>
@@ -2852,7 +2853,7 @@ VIEWS.urgente = async function(){
       try { const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
         const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc: protegerTexto((d.txt || '').trim() || 'Nota de voz').texto, budget: 'A convenir', budgetAmt: null, when: 'Hoy, es urgente', whenKey: 'hoy', date: hoyIso, slot: 'Cualquier hora', hora: null,
           urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
-        trasPublicar(d); S.urg = null; toast('¡Publicada! Te avisamos cuando lleguen cotizaciones.'); S.cotSeg = 'pedi'; S.solAbierta = id; go('cotizaciones'); } catch (e) { un.disabled = false; throw e; } });
+        trasPublicar(d); S.urg = null; toast('¡Publicada! Te avisamos cuando lleguen cotizaciones.', 'exito'); S.cotSeg = 'pedi'; S.solAbierta = id; go('cotizaciones'); } catch (e) { un.disabled = false; throw e; } });
     const bg = $('#ugo'); if (bg) bg.onclick = run(async () => { if (!listo()) return; bg.disabled = true;
       try { const desc = protegerTexto((d.txt || '').trim() || 'Nota de voz').texto; const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
         const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc, budget: 'Urgente · a convenir', budgetAmt: null, when: 'Ahora (urgente)', whenKey: 'ahora', date: hoyIso, slot: 'Ahora', hora: null,
@@ -2891,7 +2892,7 @@ VIEWS.urgbusca = async function(){
       $$('[data-upreg]').forEach(b => b.onclick = () => { fin(); abrirChat(b.dataset.upreg); });
       $$('[data-uacep]').forEach(b => b.onclick = run(async () => { const q = qs[+b.dataset.uacep]; const s = svc(q.serviceId);
         if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar; puedes seguir su llegada en la cita.`, 'Sí, que venga'))) return;
-        aceptando = true; fin(); try { await API.urgAceptar(id, q); } catch (e) { aceptando = false; throw e; } S.urgId = null; toast('¡Listo! Ya le avisamos. Sigue su llegada en el chat.'); abrirChat(q.chatId); }));
+        aceptando = true; fin(); try { await API.urgAceptar(id, q); } catch (e) { aceptando = false; throw e; } S.urgId = null; toast('¡Listo! Ya le avisamos. Sigue su llegada en el chat.', 'exito'); abrirChat(q.chatId); }));
     }
     const ca = $('#ucan'); if (ca) ca.onclick = run(async () => { if (!(await confirmar('Dejaremos de buscar y avisaremos a quienes respondieron.', 'Sí, cancelar'))) return; fin(); await API.closeNeed(id); S.urgId = null; toast('Búsqueda cancelada'); go('inicio'); });
     const am = $('#uamp'); if (am) am.onclick = run(async () => { await API.urgAmpliar(id); toast(`Ampliamos la búsqueda a ${C.RADIO_MAX_KM} km`); firma = ''; await tick(); });
@@ -2939,13 +2940,13 @@ function alertaUrgente(n, s){
     el.querySelector('#uano').onclick = () => cerrar();
     el.querySelector('#uasi').onclick = run(async () => { const b = el.querySelector('#uasi'); b.disabled = true;
       try { await API.quoteNeed(n.id, { amount: monto, eta, detail: `Urgencia: llego en ${eta} min. ${n.sub}: voy con herramientas y repuestos básicos.` }); } catch (e) { b.disabled = false; throw e; }
-      cerrar(); toast(`Enviado. Si ${nom} te elige, te avisamos al instante.`); });
+      cerrar(); toast(`Enviado. Si ${nom} te elige, te avisamos al instante.`, 'exito'); });
     reloj(); };
   const cerrar = () => { clearInterval(tm); urgVisto(n.id); el.remove(); };
   const reloj = () => { const r = Math.max(0, seg - Math.floor((Date.now() - t0) / 1000)); const b = el.querySelector('#uas'); if (b) b.textContent = `${r} s`;
     const a = el.querySelector('#uarc'); if (a) a.setAttribute('stroke-dashoffset', String(Math.round(226 * (1 - r / seg)))); if (!r) { cerrar(); toast('Se acabó el tiempo para esa urgencia'); } };
   const tm = setInterval(reloj, 1000);
-  document.body.appendChild(el); pinta(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+  document.body.appendChild(el); pinta(); sonarUrgencia(el); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
   const f = el.querySelector('#uasi'); if (f) f.focus();
 }
 setInterval(revisarUrgencias, 8000); setTimeout(revisarUrgencias, 2500);
@@ -3093,4 +3094,51 @@ VIEWS.portada = async function(){
 // Reproductor de la nota de voz de una solicitud
 const notaVoz = u => u ? `<div class="nvoz">${I('mic')}<audio controls preload="none" src="${esc(u)}" aria-label="Nota de voz del cliente"></audio></div>` : '';
 // ==== /v34 ====
+
+// ==== v40: sonidos ====
+// Los archivos están en sonidos.js. Con la app cerrada o en segundo plano no suena nada.
+let sonCtx = null; const sonBuf = {}, sonUlt = {}; let sonFin = 0;
+const sonidoActivo = () => { try { return localStorage.getItem('saveday.sonido') !== 'no'; } catch (e) { return true; } };
+const SON_ESPERA = { error: 4000, mensaje: 1500, solicitud_nueva: 40000, notificacion: 1500, recordatorio: 5000, pago: 3000 }; // ms antes de repetir el mismo
+const SON_VOL = { toque: .5, mensaje: .8, solicitud_nueva: 1 };
+function sonDespierta(){ // el navegador solo deja sonar después del primer toque
+  try { const A = window.AudioContext || window.webkitAudioContext; if (!A || !sonidoActivo()) return;
+    sonCtx ||= new A(); if (sonCtx.state !== 'running') sonCtx.resume().catch(() => {}); } catch (e) {} }
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, sonDespierta, { capture: true, passive: true }));
+if (/SaveDayApp\//.test(navigator.userAgent)) sonDespierta(); // la app Android no exige el toque
+async function sonar(k, forzar){
+  try {
+    const src = (window.SONIDOS || {})[k], ahora = Date.now();
+    if (!src || !sonidoActivo() || !sonCtx || document.hidden) return false;
+    if (!forzar && (ahora - (sonUlt[k] || 0) < (SON_ESPERA[k] || 0) || (k === 'toque' && ahora < sonFin))) return false;
+    sonUlt[k] = ahora;
+    if (!sonBuf[k]) { const b = atob(src), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); sonBuf[k] = await sonCtx.decodeAudioData(u.buffer); }
+    if (sonCtx.state !== 'running') await Promise.race([sonCtx.resume(), new Promise(r => setTimeout(r, 300))]);
+    if (sonCtx.state !== 'running') return false;
+    const s = sonCtx.createBufferSource(), g = sonCtx.createGain(); g.gain.value = SON_VOL[k] || .7; s.buffer = sonBuf[k]; s.connect(g).connect(sonCtx.destination); s.start();
+    if (k !== 'toque') sonFin = Date.now() + sonBuf[k].duration * 1000;
+    return true;
+  } catch (e) { return false; }
+}
+// Compara los contadores con los de la vez anterior: si subieron, suena lo más importante.
+let sonPrev = null;
+const sonDe = t => /^(nueva solicitud|puedes cotizar)/i.test(t) ? 'solicitud_nueva' : /^(mañana|tienes )/i.test(t) ? 'recordatorio' : /^¡?ganaste|recarga|saldo|pago/i.test(t) ? 'pago' : /escribió|nuevo mensaje/i.test(t) ? 'mensaje' : 'notificacion';
+async function sonarNuevos(n){
+  if (!S.user || !n) { sonPrev = null; return; }
+  const a = sonPrev; sonPrev = { uid: S.user.id, msgs: n.msgs || 0, notis: n.notis || 0, piden: n.cotMePiden || 0 };
+  if (!a || a.uid !== S.user.id) return;
+  if (sonPrev.piden > a.piden) return sonar('solicitud_nueva');
+  if (sonPrev.notis > a.notis) { let t = ''; try { t = ((await API.notifications())[0] || {}).title || ''; } catch (e) {} return sonar(sonDe(t)); }
+  if (sonPrev.msgs > a.msgs) return sonar('mensaje');
+}
+// Chat abierto: suena cuando la otra persona escribe
+let sonChat = { id: null, n: 0 };
+function sonarChat(id, msgs){ const n = msgs.filter(m => !m.mine && m.kind !== 'system').length; if (sonChat.id === id && n > sonChat.n) sonar('mensaje'); sonChat = { id, n }; }
+// Urgencia: suena al llegar y otra vez a los 12 s si nadie respondió
+function sonarUrgencia(el){ sonar('solicitud_nueva', true); setTimeout(() => { if (el.isConnected) sonar('solicitud_nueva', true); }, 12000); }
+function sonPicker(){ const on = sonidoActivo(); return `<div class="field" style="margin-top:18px"><span class="lbl">Sonidos</span><div class="palpick">${[['si', 'Activados', on], ['no', 'Silenciados', !on]].map(([k, n, p]) => `<button type="button" data-son="${k}" aria-pressed="${p}">${n}</button>`).join('')}</div></div>`; }
+function ponerSonido(on){ try { localStorage.setItem('saveday.sonido', on ? 'si' : 'no'); } catch (e) {} if (on) { sonDespierta(); sonar('exito', true); } }
+$('#tabs').addEventListener('click', e => { if (e.target.closest('button')) sonar('toque'); }, true);
+setInterval(async () => { if (!S.user || document.hidden) return; const n = await contarNoLeidos(); if (n && JSON.stringify(n) !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } }, 30000);
+// ==== /v40 ====
 })();
