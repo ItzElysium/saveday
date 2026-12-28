@@ -3596,3 +3596,67 @@ begin
 end $$;
 revoke execute on function public.accion_aviso(text, uuid, text, text) from public;
 grant execute on function public.accion_aviso(text, uuid, text, text) to anon, authenticated;
+
+-- ==== v52: beta con datos reales (28 dic 2026) ====
+-- 1) El desbloqueo de contactos era del modelo de cobro antiguo y dejaba leer la fila completa de provider_private (DNI incluido).
+create or replace function public.has_unlocked(p_provider uuid) returns boolean language sql stable security definer set search_path = public as $$ select false $$;
+revoke execute on function public.unlock_contact(uuid) from public, anon, authenticated;
+
+-- 2) El DNI de la verificación tiene que ser el mismo del registro. Si la cuenta aún no tenía DNI, queda registrado aquí (único por persona).
+create or replace function public.dni_de_verificacion() returns trigger language plpgsql security definer set search_path = public, private as $$
+declare h text;
+begin
+  if new.dni is null then return new; end if;
+  if tg_op = 'UPDATE' and new.dni is not distinct from old.dni then return new; end if;
+  if trim(new.dni) !~ '^\d{8}$' then raise exception 'El DNI debe tener 8 dígitos'; end if;
+  select dni_hash into h from identidades where user_id = new.user_id;
+  if h is null then perform private.guardar_identidad(new.user_id, new.dni, '2026-12');
+  elsif h <> private.hash_dni(new.dni) then raise exception 'Ese DNI no es el que usaste al registrarte'; end if;
+  return new;
+end $$;
+revoke execute on function public.dni_de_verificacion() from public, anon, authenticated;
+drop trigger if exists t_dni_verificacion on public.provider_private;
+create trigger t_dni_verificacion before insert or update on public.provider_private for each row execute function public.dni_de_verificacion();
+
+-- 3) Quien ya está verificado publica sus anuncios nuevos sin volver a esperar (Salud sigue pasando por el equipo).
+create or replace function public.guard_service() returns trigger language plpgsql as $$
+begin
+  if current_setting('saveday.sys', true) = '1' then return new; end if;
+  if auth.uid() is not null and not public.is_admin() and coalesce(auth.role(),'') <> 'service_role' then
+    if tg_op = 'INSERT' then
+      new.is_active := new.category <> 'salud' and coalesce((select is_verified from public.profiles where id = new.provider_id), false);
+      new.featured_until := null; new.boosted_until := null; new.views := 0;
+    else new.is_active := old.is_active and (new.category <> 'salud' or old.category = 'salud'); new.featured_until := old.featured_until;
+         new.boosted_until := old.boosted_until; new.views := old.views; end if;
+  end if;
+  return new;
+end $$;
+
+-- 4) Pagos con Yape o Plin confirmados por una persona: un código de operación vale una sola vez, y se avisa a ambos lados.
+update public.plans set price = 4.90 where id = 'boost';
+update public.plans set price = 7.90 where id = 'destacado';
+create unique index if not exists compra_operacion_unica on public.plan_purchases (method, operation_code) where channel = 'manual' and status <> 'rechazado' and operation_code is not null;
+create or replace function public.avisos_v52() returns trigger language plpgsql security definer set search_path = public as $$
+declare p text;
+begin
+  if tg_table_name = 'plan_purchases' then
+    select name into p from plans where id = new.plan_id;
+    if tg_op = 'INSERT' then
+      if new.channel = 'manual' then
+        insert into notifications (user_id, icon, title, body) select id, 'key', 'Pago por confirmar', p || ' · S/ ' || new.amount || ' · ' || initcap(new.method::text) || ' op. ' || coalesce(new.operation_code, 's/n') from profiles where role = 'admin'; end if;
+    elsif new.status = 'pagado' and old.status is distinct from 'pagado' then
+      insert into notifications (user_id, icon, title, body) values (new.user_id, 'key', 'Pago confirmado', p || ' ya está en tu cuenta');
+    elsif new.status = 'rechazado' and old.status is distinct from 'rechazado' and new.channel = 'manual' then
+      insert into notifications (user_id, icon, title, body) values (new.user_id, 'x', 'No encontramos tu pago', 'Revisa el código de operación ' || coalesce(new.operation_code, '') || ' y vuelve a enviarlo');
+    end if;
+  elsif new.kind = 'dni' then
+    insert into notifications (user_id, icon, title, body) select a.id, 'idcard', 'Identidad por revisar', coalesce((select full_name from profiles where id = new.user_id), 'Una persona') || ' envió su DNI, selfie y CUL' from profiles a where a.role = 'admin';
+  end if;
+  return null;
+end $$;
+revoke execute on function public.avisos_v52() from public, anon, authenticated;
+drop trigger if exists t_avisos_pago on public.plan_purchases;
+create trigger t_avisos_pago after insert or update of status on public.plan_purchases for each row execute function public.avisos_v52();
+drop trigger if exists t_avisos_identidad on public.verifications;
+create trigger t_avisos_identidad after insert on public.verifications for each row execute function public.avisos_v52();
+-- ==== /v52 ====

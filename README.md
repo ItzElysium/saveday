@@ -4,7 +4,7 @@
 
 **Servicios a domicilio en Perú con personas verificadas.** El cliente pide cotizaciones, compara, negocia el precio y agenda; SaveDay cobra 7% al proveedor solo cuando el trabajo termina.
 
-- **Demo:** https://itzelysium.github.io/saveday/ (modo demo: los datos se guardan en tu navegador y los correos se ven en Perfil → Mis correos)
+- **Web (beta):** https://itzelysium.github.io/saveday/
 - **Android:** [Releases](https://github.com/ItzElysium/saveday/releases/tag/apk)
 - **Versión:** 44 · diciembre de 2026 (búsqueda urgente y direcciones guardadas)
 
@@ -31,15 +31,13 @@
 |---|---|
 | `index.html`, `styles.css`, `app.js` | Interfaz (aplicación web de una página) |
 | `config.js` | Claves públicas y parámetros (comisión, recargas, metas, horarios) |
-| `api-demo.js` | Modo demo: misma interfaz que la real, con datos en el navegador |
-| `api-supabase.js` | Conexión real a Supabase (se activa al poner las claves en `config.js`) |
+| `api-supabase.js` | Conexión a Supabase (claves públicas en `config.js`) |
 | `correos.js` | Plantillas de correo y del resumen PDF (las usan la app y la función de correo) |
 | `schema.sql` | Base de datos completa: tablas, seguridad por fila (RLS), funciones y triggers |
 | `enviar-correo.ts`, `confirmar-pago.ts`, `aviso-pago.ts`, `cobrar-yape.ts` | Funciones del servidor (Supabase Edge Functions) |
 | `correos-auth/` | Plantillas para los correos de Supabase Auth |
 | `verificador.py`, `verificador_cul.py` | Verificador de identidad y del CUL (Docker) |
 | `android-*.java`, `android-build.sh`, `android.yml` | App de Android y su compilación |
-| `saveday-demo.html` | Todo en un solo archivo (`python3 build-demo.py`) |
 
 ## Poner en producción
 

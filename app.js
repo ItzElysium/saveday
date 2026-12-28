@@ -1,6 +1,7 @@
 // SaveDay · interfaz v2. Usa window.API (demo o Supabase), window.avatarSVG y window.SAVEDAY_CONFIG.
 (function () {
 const C = window.SAVEDAY_CONFIG;
+if (!window.API) { document.getElementById('app').innerHTML = '<div class="empty" style="margin-top:48px">No pudimos conectar con SaveDay. Revisa tu internet y recarga la página.</div>'; return; }
 
 // ---------------- Íconos ----------------
 const P = {
@@ -185,7 +186,6 @@ function drawInicio(){
   const list = cerca.length ? cerca : [...all].sort((a,b) => km(a) - km(b));
   const online = all.filter(s => s.online).sort((a,b) => score(b) - score(a));
   const top = [...all].sort((a,b) => b.rating * Math.log10(b.n+1) - a.rating * Math.log10(a.n+1)).slice(0, 3);
-  const demo = S.user && API.urgDemo && all.some(s => s.providerId === S.user.id && UCF().TIPOS.some(t => t.cat === s.cat));
   $('#app').innerHTML = `
   <section class="caja" id="caja">${cajaPedir()}</section>
   <div id="pidebox"></div>
@@ -197,10 +197,8 @@ function drawInicio(){
   <div class="section-h"><h2>Cerca de ti</h2></div>
   <div class="gente">${list.slice(0, 6).map(filaServicio).join('')}</div>
   ${list.length > 6 ? `<button class="btn line ancho" id="vermas">Ver a todos</button>` : ''}
-  ${demo ? `<p class="note" style="margin-top:22px">Modo demo: <button class="link" id="urgdemo">simular una urgencia</button> para ver cómo le llega al técnico.</p>` : ''}
   ${legal()}`;
   bindCaja(); pintarCajaPedir();
-  { const ud = $('#urgdemo'); if (ud) ud.onclick = run(async () => { await API.urgDemo(); toast('Un cliente cercano pidió ayuda urgente…'); setTimeout(revisarUrgencias, 1200); }); }
   { const vm = $('#vermas'); if (vm) vm.onclick = () => { S.verTodos = true; S.ordB = 'cerca'; go('buscar'); }; }
   { const gw = $('#gowork'); if (gw) gw.onclick = () => go('trabajos'); }
   $$('.rub').forEach(b => b.onclick = () => { S.cat = b.dataset.c; S.sub = null; S.q = ''; S.modo = 'lista'; go('buscar'); });
@@ -415,7 +413,7 @@ function pagoCodigo(p, serviceId){
     <div class="row"><div class="field"><label for="yc">Celular con Yape</label><input id="yc" inputmode="tel" maxlength="9" placeholder="9XX XXX XXX" autocomplete="tel"></div>
       <div class="field"><label for="yo">Código de aprobación</label><input id="yo" inputmode="numeric" maxlength="6" placeholder="6 dígitos" autocomplete="one-time-code"></div></div>
     <button class="btn big" id="ypay" style="width:100%;margin-top:14px">Pagar ${soles(p.precio)} con Yape</button>
-    <p class="note" style="margin-top:8px">El pago se confirma al instante. Máximo S/ 2,000 por pago.${API.mode==='demo'?' Demo: cualquier código funciona menos 000000.':''}</p>`;
+    <p class="note" style="margin-top:8px">El pago se confirma al instante. Máximo S/ 2,000 por pago.</p>`;
   $('#ypay').onclick = run(async () => {
     const cel = $('#yc').value.replace(/\s/g,''), cod = $('#yo').value.trim();
     if (!/^9\d{8}$/.test(cel)) return toast('Escribe tu celular de 9 dígitos');
@@ -433,7 +431,7 @@ function pagoQR(p, serviceId){
     const fin = Date.now() + (C.PAGOS.QR_MINUTOS || 20) * 60e3;
     $('#paybox').innerHTML = `<div class="qrpay"><canvas id="qr" width="168" height="168"></canvas>
       <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="lbl">Paga exactamente</span><span class="amount">${soles(r.amount)}</span>
-        <span class="note">A ${esc(C.YAPE_TITULAR)} · ${esc(C.YAPE_NUMERO)}${API.mode==='demo'?' (demo)':''}</span>
+        <span class="note">A ${esc(C.YAPE_TITULAR)} · ${esc(C.YAPE_NUMERO)}</span>
         <span class="note">Los céntimos identifican tu compra: si pagas otro monto no se confirmará solo.</span></div></div>
       <div class="waiting"><span class="spin"></span><span id="qwait">Esperando tu pago…</span><span class="note" id="qtime" style="margin-left:auto"></span></div>`;
     drawQR(168);
@@ -447,17 +445,22 @@ function pagoQR(p, serviceId){
   });
 }
 function pagoManual(p, serviceId){
-  let method = 'yape';
+  let method = 'yape'; const num = String(C.YAPE_NUMERO).replace(/\D/g, '');
   $('#paybox').innerHTML = `<div class="seg"><button type="button" data-p="yape" aria-pressed="true">Yape</button><button type="button" data-p="plin" aria-pressed="false">Plin</button></div>
-    <div class="panel" style="flex-direction:row;align-items:center;margin-top:12px;background:var(--sunk);border:0"><canvas id="qr" width="84" height="84" style="width:84px;height:84px;border-radius:10px;background:#fff;flex:none"></canvas>
-      <div><b id="pnum">Yape a ${esc(C.YAPE_TITULAR)}</b><br><span class="note">${esc(C.YAPE_NUMERO)}${API.mode==='demo'?' (demo)':''} · paga y copia el código de operación. Lo revisa una persona.</span></div></div>
-    <div class="field" style="margin-top:12px"><label for="op">Código de operación</label><input id="op" inputmode="numeric" placeholder="Ej. 04821937" autocomplete="off"></div>
-    <button class="btn big" id="paid" style="width:100%;margin-top:14px">Ya pagué</button>`;
-  drawQR();
-  $$('[data-p]').forEach(b => b.onclick = () => { method = b.dataset.p; $$('[data-p]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#pnum').textContent = (method==='yape'?'Yape':'Plin') + ' a ' + C.YAPE_TITULAR; drawQR(); });
+    <div class="pagoa"><span class="note" id="pnum">Yapea exactamente</span><b class="s-big">${soles(p.precio)}</b>
+      <div class="pagoa-n"><span><b>${esc(C.YAPE_NUMERO)}</b><small>${esc(C.YAPE_TITULAR)}</small></span><button type="button" class="btn sm line" id="pcopy">Copiar número</button></div></div>
+    <div class="field" style="margin-top:12px"><label for="op">Código de operación</label><input id="op" inputmode="numeric" maxlength="12" placeholder="Ej. 04821937" autocomplete="off"><span class="note" id="pdonde">Sale en la constancia de Yape como "Nro. de operación".</span></div>
+    <button class="btn big" id="paid" style="width:100%;margin-top:14px">Ya pagué</button>
+    <p class="note" style="margin-top:8px">Una persona del equipo confirma tu pago y te llega un aviso.</p>`;
+  $('#pcopy').onclick = async () => { try { await navigator.clipboard.writeText(num); toast('Número copiado'); } catch (e) { toast('Mantén presionado el número para copiarlo'); } };
+  $$('[data-p]').forEach(b => b.onclick = () => { method = b.dataset.p; $$('[data-p]').forEach(x => x.setAttribute('aria-pressed', x === b)); const y = method === 'yape';
+    $('#pnum').textContent = y ? 'Yapea exactamente' : 'Plinea exactamente'; $('#pdonde').textContent = y ? 'Sale en la constancia de Yape como "Nro. de operación".' : 'Sale en la constancia de tu banco como código o número de operación.'; });
+  $('#op').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
   $('#paid').onclick = run(async () => { const op = $('#op').value.trim();
     if (!/^\d{6,12}$/.test(op)) { toast('El código de operación tiene entre 6 y 12 dígitos'); $('#op').focus(); return; }
-    await API.buyPlan(p.id, { method, op, serviceId }); close(); toast('Recibimos tu pago. Lo confirmamos en unos minutos.'); });
+    const b = $('#paid'); b.disabled = true;
+    try { await API.buyPlan(p.id, { method, op, serviceId }); } catch (e) { b.disabled = false; throw e; }
+    close(); toast('Recibimos tu código. Te avisamos cuando confirmemos el pago.'); });
 }
 function drawQR(size = 84){ const c = $('#qr'); if (!c) return; const x = c.getContext('2d'); const u = size / 21; x.fillStyle = '#fff'; x.fillRect(0,0,size,size); x.fillStyle = '#231A2B';
   let seed = Math.random()*1e6; const r = () => (seed = (seed*9301+49297) % 233280) / 233280;
@@ -494,12 +497,8 @@ function login(modo, rolIni){
       ${mode==='up' ? `<label class="check acep" id="acepbox"><input type="checkbox" id="acep"> <span>He leído y acepto los <button type="button" class="link" data-legal="terminos">términos y condiciones de uso</button> y la <button type="button" class="link" data-legal="privacidad">política de datos personales</button> (Ley 29733). Mi DNI se usa solo para verificar que soy una sola persona.</span></label><span class="note bad-t" id="acepmsg" role="alert"></span>
         <div id="captcha"></div>` : ''}
       <button class="btn big" type="submit">${mode==='in'?'Ingresar':'Crear cuenta'}</button>
-      <div class="or">o</div>
-      <div id="ggbox" class="ggbox"><button class="btn line gg" type="button" id="gg"><span class="glogo" aria-hidden="true"></span>Continuar con Google</button></div>
+      ${C.GOOGLE_ACTIVO ? '<div class="or">o</div><div id="ggbox" class="ggbox"><button class="btn line gg" type="button" id="gg"><span class="glogo" aria-hidden="true"></span>Continuar con Google</button></div>' : ''}
       ${mode==='up' ? `<div class="field"><label for="aref">Código de invitación (opcional)</label><input id="aref" maxlength="12" autocomplete="off" value="${esc(refGuardado()||'')}" placeholder="Ej. LUIS42"></div>` : ''}
-      ${API.mode==='demo' ? `<div class="field" style="margin-top:6px"><span class="lbl">Probar con cuentas demo</span>
-        <div class="quick"><button type="button" data-q="cliente">${av({seed:4411,g:'f',age:28})}Cliente</button><button type="button" data-q="proveedor">${av({seed:9087,g:'m',age:32})}Proveedor</button><button type="button" data-q="admin">${av({seed:77,g:'x',age:30})}Admin</button></div>
-        <span class="note">Clave de todas: saveday123.</span></div>` : ''}
     </form></div>`;
     let role = 'cliente';
     $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; if (mode === 'up' && !S.vioUnete) return unete(); draw(); });
@@ -513,19 +512,23 @@ function login(modo, rolIni){
     { const i = $('#ap'), f = $('#afz'); if (f) i.oninput = () => { const v = i.value; const n = (v.length >= 8) + /[a-z]/i.test(v) + /\d/.test(v) + (v.length >= 12 || /[^a-z0-9]/i.test(v)); f.dataset.n = n; f.querySelector('span').textContent = n >= 4 ? 'Contraseña fuerte' : n === 3 ? 'Bien. Más largo es más seguro' : '8 caracteres o más, con letras y números'; }; }
     { const d = $('#adni'); if (d) d.oninput = () => { d.value = d.value.replace(/\D/g, '').slice(0, 8); }; }
     if (mode === 'up') montarCaptcha();
-    $('#gg').onclick = run(async () => { if (mode === 'up' && !$('#acep').checked) return faltaAceptar(); await entrarConGoogle(); });
+    if ($('#gg')) $('#gg').onclick = run(async () => { if (mode === 'up' && !$('#acep').checked) return faltaAceptar(); await entrarConGoogle(); });
     { const ac = $('#acep'); if (ac) ac.onchange = () => { if (ac.checked) { $('#acepmsg').textContent = ''; $('#acepbox').classList.remove('falta'); } }; }
-    if (C.GOOGLE_CLIENT_ID) prepararGoogle();
-    $$('[data-q]').forEach(b => b.onclick = run(async () => { await API.quickLogin(b.dataset.q); await loggedIn(); }));
+    if (C.GOOGLE_ACTIVO && C.GOOGLE_CLIENT_ID) prepararGoogle();
     $('#af').onsubmit = run(async e => { e.preventDefault();
       if (mode === 'in') { await API.signIn({ email: $('#ae').value, password: $('#ap').value }); return loggedIn(); }
       if (!$('#acep').checked && $('#an').value.trim().split(/\s+/).length > 1 && /^\d{8}$/.test($('#adni').value.trim()) && edadDe(($('#anac') || {}).value) >= 18 && $('#ap').value.length >= 8 && /[a-z]/i.test($('#ap').value) && /\d/.test($('#ap').value) && /@/.test($('#ae').value)) return faltaAceptar();
       const rf = ($('#aref') || {}).value; if (rf) refGuardado(rf.trim());
       const r = await API.signUp({ name: $('#an').value.trim(), email: $('#ae').value, password: $('#ap').value, role, dni: $('#adni').value.trim(), nacimiento: ($('#anac') || {}).value || '', acepta: $('#acep').checked, captcha: S.captcha || null,
         tipo, ruc: tipo === 'empresa' ? ($('#aruc') || {}).value : null, razon: tipo === 'empresa' ? ($('#arazon') || {}).value : null });
-      await refreshUser(); if (S.user) return loggedIn(); toast('Cuenta creada. Ya puedes ingresar.'); login('in'); });
+      await refreshUser(); if (S.user) return loggedIn(); if (r && r.pendiente) return revisaCorreo(r.email); toast('Cuenta creada. Ya puedes ingresar.'); login('in'); });
   };
   draw();
+}
+function revisaCorreo(email){
+  $('#app').innerHTML = `<div class="auth"><h1 style="font-size:32px;margin-bottom:6px">Revisa tu correo</h1><p class="lead">Enviamos un enlace a <b>${esc(email)}</b>. Ábrelo para activar tu cuenta y luego ingresa.</p>
+    <div class="panel"><button class="btn big" id="rcin">Ya lo abrí, ingresar</button><button class="link" id="rcre">Enviar otra vez</button></div></div>`;
+  $('#rcin').onclick = () => login('in'); $('#rcre').onclick = run(async () => { await API.resendVerification(email); toast('Correo enviado'); });
 }
 // Cloudflare Turnstile (si hay TURNSTILE_SITE_KEY): frena registros automáticos
 function montarCaptcha(){ const k = C.TURNSTILE_SITE_KEY; const box = $('#captcha'); if (!k || !box) return; S.captcha = null;
@@ -578,7 +581,7 @@ function accountFoot(){ const u = S.user, prov = u.role === 'proveedor' || (S.se
     ${acord('rec', prov ? 'Presentación, premios e invitados' : 'Premios e invitados', '', '<div id="cuentaExtra"></div>')}
     ${acord('ver', 'Sonidos, colores y pantalla', '', sonPicker() + palPicker())}
     <button class="ps" id="irayuda"><b>Ayuda</b><small></small></button>
-    <button class="ps" id="out"><b>Cerrar sesión</b><small></small></button>${API.mode==='demo'?'<button class="ps" id="rst"><b>Reiniciar datos demo</b><small></small></button>':''}</div>${legal()}`; }
+    <button class="ps" id="out"><b>Cerrar sesión</b><small></small></button></div>${legal()}`; }
 function bindFoot(){
   $$('[data-acc]').forEach(d => d.ontoggle = () => S.acc[d.open ? 'add' : 'delete'](d.dataset.acc)); $('#irayuda').onclick = () => soporte();
   $$('[data-tema]').forEach(b => b.onclick = () => { aplicarTema(b.dataset.tema); $$('[data-tema]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -586,7 +589,6 @@ function bindFoot(){
   $$('[data-son]').forEach(b => b.onclick = () => { ponerSonido(b.dataset.son === 'si'); $$('[data-son]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('#out').onclick = run(async () => { await API.signOut(); await refreshUser(); go('inicio'); toast('Sesión cerrada'); });
   pintarCuentaExtra(); pintarDirecciones(); pintarSeguridad().then(pintarSeguridadExtra);
-  const r = $('#rst'); if (r) r.onclick = run(async () => { await API.reset(); S.seen.clear(); await refreshUser(); go('inicio'); toast('Datos demo reiniciados'); });
 }
 
 async function panelCliente(){
@@ -674,7 +676,7 @@ function verifStatus(v){
 }
 function verifWizard(){
   const data = { liveness: false }; const maxDate = new Date().toISOString().slice(0,10);
-  $('#vbox').innerHTML = `<div class="panel" style="margin-bottom:18px"><div><h2 style="font-size:22px">Verifica tu identidad</h2><p class="note" style="margin:4px 0 0">Automático en 2 minutos: leemos tu DNI, escaneamos tu rostro y los comparamos. Solo el equipo de revisión ve tus documentos.</p></div>
+  $('#vbox').innerHTML = `<div class="panel" style="margin-bottom:18px"><div><h2 style="font-size:22px">Verifica tu identidad</h2><p class="note" style="margin:4px 0 0">Toma unos 2 minutos: leemos tu DNI, escaneamos tu rostro y los comparamos. Solo el equipo de revisión ve tus documentos.</p></div>
     <div class="steps">
       <div class="step" id="st1"><span class="n">1</span><div class="body"><h3>DNI</h3>
         <div class="row"><div class="field"><label for="vn">Nombre como figura en tu DNI</label><input id="vn" value="${esc(S.user.name)}"></div><div class="field"><label for="vd">N.º de DNI</label><input id="vd" inputmode="numeric" maxlength="8" placeholder="8 dígitos"></div></div>
@@ -694,7 +696,7 @@ function verifWizard(){
           <li>Ingresa tu <b>DNI</b> y su <b>fecha de emisión</b> (está en tu DNI) y valida tu identidad.</li>
           <li>Descarga el <b>PDF</b> tal cual: trae tus antecedentes policiales, penales y judiciales, y un código QR.</li>
           <li>Súbelo aquí antes de que cumpla ${C.CUL_VIGENCIA_DIAS} días. Si no puedes por internet, pídelo en un Centro de Empleo.</li></ol></details>
-        <p class="note" style="margin:0">Reúne tus antecedentes policiales, penales y judiciales. Debe tener menos de ${C.CUL_VIGENCIA_DIAS} días. Sube el <b>PDF original</b>: verificamos solos su firma digital del Ministerio y su QR. Si lo editas o es una foto, lo revisa una persona.</p>
+        <p class="note" style="margin:0">Reúne tus antecedentes policiales, penales y judiciales. Debe tener menos de ${C.CUL_VIGENCIA_DIAS} días. Sube el <b>PDF original</b>: una persona del equipo lo valida con el Ministerio de Trabajo.</p>
         <div class="row"><div class="field"><label for="vcn">N.º del certificado</label><input id="vcn"></div><div class="field"><label for="vcf">Fecha de emisión</label><input id="vcf" type="date" max="${maxDate}"></div></div>
         <div class="upl"><span class="thumb" id="t-cul">PDF</span><input type="file" id="f-cul" accept="application/pdf,image/*" aria-label="Archivo del CUL"></div></div></div>
       <div class="step" id="st4"><span class="n">4</span><div class="body"><h3>Último paso</h3>
@@ -732,7 +734,7 @@ function verifWizard(){
         <span class="lbl">Parecido con tu DNI ${pct!=null?`· ${pct}%`:''}</span>
         <div class="meter"><i style="width:${pct||0}%;background:${(data.parecido||0) >= C.BIOMETRIA.PARECIDO_MIN ? 'var(--ok)' : 'var(--warn)'}"></i></div>
         <div class="bio-checks">${chk(!!data.vivo.desafios, data.vivo.desafios ? 'Prueba de vida completa' : 'Sin prueba de vida')}${data.vivo.real!=null?chk(data.vivo.real >= C.BIOMETRIA.ANTISPOOF_MIN, 'Persona real ' + Math.round(data.vivo.real*100) + '%'):''}</div>
-        <div class="alert ${tone}">${d.decision==='aprobado' ? '<b>Identidad verificada automáticamente.</b> Falta solo que revisemos tu CUL.' : d.decision==='rechazado' ? '<b>No coincide.</b> ' + esc(d.motivos.join('. ')) + '. Puedes intentar otra vez o pedir revisión humana.' : '<b>Pasará a revisión humana.</b> ' + esc(d.motivos.join('. ')) + '.'}</div>
+        <div class="alert ${tone}">${d.decision==='aprobado' ? '<b>Tu rostro coincide con tu DNI.</b> El equipo confirma tus documentos en menos de 24 horas.' : d.decision==='rechazado' ? '<b>No coincide.</b> ' + esc(d.motivos.join('. ')) + '. Puedes intentar otra vez o pedir revisión humana.' : '<b>Pasará a revisión humana.</b> ' + esc(d.motivos.join('. ')) + '.'}</div>
       </div></div>`;
     mark('st2', true);
   }
@@ -745,7 +747,7 @@ function verifWizard(){
     data.vivo = { selfie: data.selfieUrl, embedding: r && r.embedding, real: r && r.real, live: null, desafios: false }; data.liveness = false; evaluar(); });
   $('#scan').onclick = () => escanear(res => { data.vivo = res; data.selfieUrl = res.selfie; data.liveness = true; evaluar(); });
   $('#f-cul').onchange = run(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 8e6) return toast('El archivo pesa más de 8 MB'); data.culFileUrl = await readFile(f); $('#t-cul').textContent = f.name.slice(0,14); mark('st3', true);
-    if (f.type !== 'application/pdf') toast('Es una imagen: la revisará una persona. Con el PDF original es automático.'); });
+    if (f.type !== 'application/pdf') toast('Es una imagen. Si puedes, sube el PDF original.'); });
   $('#vsend').onclick = run(async () => {
     const dni = $('#vd').value.trim(), fecha = $('#vcf').value;
     if (!/^\d{8}$/.test(dni)) return toast('El DNI debe tener 8 dígitos');
@@ -758,7 +760,7 @@ function verifWizard(){
     const auto = data.auto || { decision: 'revision', motivos: ['Sin análisis automático'] };
     await API.submitVerification({ ...data, vivo: undefined, dniFace: undefined, name: $('#vn').value.trim(), dni, culNumero: $('#vcn').value.trim(), culFecha: fecha, whatsapp: '', colegiatura: $('#vcol').value.trim(), formacion: $('#vform').value, formacionDet: $('#vfdet').value.trim(),
       auto: { decision: auto.decision, motivos: auto.motivos, parecido: data.parecido ?? null, real: data.vivo ? data.vivo.real : null, live: data.vivo ? data.vivo.live : null, desafios: !!(data.vivo && data.vivo.desafios), ocrDni: data.ocr ? data.ocr.dniLeido : null, checkedBy: 'navegador' } });
-    toast(auto.decision === 'aprobado' ? 'Identidad verificada. Solo falta revisar tu CUL.' : 'Enviado. Una persona lo revisará en menos de 24 h.'); panelProveedor();
+    toast('Enviado. Una persona lo revisa en menos de 24 h.'); panelProveedor();
   });
 }
 let camStream = null;
@@ -828,11 +830,10 @@ async function panelRevision(){
   const [vs, ps0, st, nts, canc] = await Promise.all([API.pendingVerifications(), API.pendingPurchases(), API.stats(), API.paymentNotices(), API.cancelStats ? API.cancelStats().catch(() => []) : []]);
   const ps = ps0.filter(x => !x.channel || x.channel === 'manual');
   const NST = { cruzado: ['ok','Confirmó una compra'], sin_cruce: ['warn','Sin compra con ese monto'], duplicado: ['','Aviso repetido'] };
-  $('#app').innerHTML = `<div class="page" style="max-width:960px"><h1>Revisión</h1><p class="lead">Los pagos con Yape y las identidades se confirman solos. Aquí revisas lo que quedó pendiente.</p>
+  $('#app').innerHTML = `<div class="page" style="max-width:960px"><h1>Revisión</h1><p class="lead">Compara cada pago con tu Yape o Plin, y cada identidad con sus documentos, antes de aprobar.</p>
     <div class="kpis"><div class="kpi"><b>${soles(st.ingresos)}</b><span>Recargas cobradas</span></div><div class="kpi"><b>${st.ventas}</b><span>Recargas de saldo</span></div><div class="kpi"><b>${ps.length}</b><span>Pagos por confirmar</span></div><div class="kpi"><b>${st.pendientes}</b><span>Verificaciones pendientes</span></div></div>
-    <div class="section-h"><h2>Avisos de pago automáticos</h2><small>Leídos por la app SaveDay Cobros</small></div>
-    ${nts.length ? `<div class="list">${nts.map(n=>`<div class="row-item"><div class="info"><b>${soles(n.amount)}</b> · ${esc(n.payer || 'Sin nombre')}<br><span class="note">${esc(n.sourceName)} · ${esc(n.when)}${n.purchaseUser?` · ${esc(n.purchaseUser)} (${esc(n.plan)})`:''}</span></div><span class="pill ${NST[n.status][0]}">${NST[n.status][1]}</span></div>`).join('')}</div>`
-      : '<div class="empty" style="padding:18px">Aún no llegan avisos. Instala SaveDay Cobros en el celular que recibe los Yape.</div>'}
+    ${!C.PAGOS.METODOS.includes('qr') ? '' : '<div class="section-h"><h2>Avisos de pago automáticos</h2><small>Leídos por la app SaveDay Cobros</small></div>' + (nts.length ? `<div class="list">${nts.map(n=>`<div class="row-item"><div class="info"><b>${soles(n.amount)}</b> · ${esc(n.payer || 'Sin nombre')}<br><span class="note">${esc(n.sourceName)} · ${esc(n.when)}${n.purchaseUser?` · ${esc(n.purchaseUser)} (${esc(n.plan)})`:''}</span></div><span class="pill ${NST[n.status][0]}">${NST[n.status][1]}</span></div>`).join('')}</div>`
+      : '<div class="empty" style="padding:18px">Aún no llegan avisos. Instala SaveDay Cobros en el celular que recibe los Yape.</div>')}
     <div class="section-h"><h2>Pagos manuales por confirmar</h2></div>
     ${ps.length ? `<div class="list">${ps.map(x=>`<div class="row-item"><div class="info"><b>${esc(x.user)}</b> · ${esc(x.plan)}<br><span class="note">${x.method==='yape'?'Yape':'Plin'} · op. ${esc(x.op)} · ${soles(x.amount)}</span></div><div class="row" style="flex:0 1 auto"><button class="btn sm" data-pay="${x.id}">Confirmar</button><button class="btn sm ghost" data-nopay="${x.id}">Rechazar</button></div></div>`).join('')}</div>`
       : '<div class="empty" style="padding:18px">No hay pagos pendientes. Compara cada código con tu app de Yape antes de confirmar.</div>'}
@@ -856,7 +857,7 @@ async function panelRevision(){
 }
 function reviewCard(v){
   const dniImg = API.file(v.id,'dniFront'), selfie = API.file(v.id,'selfie');
-  const draw = (img, label) => img ? `<img alt="${label}" src="${img}">` : avatar(v);
+  const draw = (img, label) => img ? `<a href="${esc(img)}" target="_blank" rel="noopener"><img alt="${label}" src="${esc(img)}"></a>` : avatar(v);
   const age = v.cul && v.cul.fecha ? daysAgo(v.cul.fecha) : null; const culOk = age !== null && age <= C.CUL_VIGENCIA_DIAS;
   const a = v.auto || {}; const autoOk = a.decision === 'aprobado';
   const sc = a.parecido ?? v.score; const pct = sc != null ? Math.round(sc * 100) : null;
@@ -864,7 +865,7 @@ function reviewCard(v){
   return `<div class="panel rvw" data-v="${esc(v.id)}">
     <div style="display:flex;gap:12px;align-items:center">${av(v)}<div><b>${esc(v.name)}</b><br><span class="note">DNI ${esc(v.dni || '—')}${v.sub?' · '+esc(v.sub):''} · ${esc(v.created)}</span></div></div>
     <div class="alert ${tone}"><b>${autoOk ? 'DNI y rostro aprobados automáticamente' : a.decision === 'rechazado' ? 'El sistema sugiere rechazar' : 'Revisión humana de DNI y rostro'}</b>${a.checkedBy ? ` · por ${a.checkedBy === 'deepface' ? 'el servidor (DeepFace)' : 'el navegador'}` : ''}${(a.motivos||[]).length ? '<br>' + esc(a.motivos.join('. ')) : ''}</div>
-    <div class="cmp"><figure><span class="ph">${draw(dniImg,'DNI')}</span>Foto del DNI</figure><figure><span class="ph">${draw(selfie,'Selfie')}</span>Selfie</figure><figure><span class="ph" style="font-size:11px;padding:6px;text-align:center">CUL<br>${esc(v.cul?.numero || '')}</span>Certificado</figure></div>
+    <div class="cmp"><figure><span class="ph">${draw(dniImg,'DNI')}</span>Foto del DNI</figure><figure><span class="ph">${draw(selfie,'Selfie')}</span>Selfie</figure><figure><span class="ph" style="font-size:11px;padding:6px;text-align:center">CUL<br>${esc(v.cul?.numero || '')}</span>${API.file(v.id,'cul') ? `<a class="link" href="${esc(API.file(v.id,'cul'))}" target="_blank" rel="noopener">Abrir el CUL</a>` : 'Certificado'}</figure></div>
     <div class="field"><span class="lbl">Parecido selfie–DNI ${pct!=null?`· ${pct}%`:''}</span><div class="meter"><i style="width:${pct||0}%;background:${(sc||0) >= C.BIOMETRIA.PARECIDO_MIN?'var(--ok)':'var(--bad)'}"></i></div>
       <div class="bio-checks"><span class="bdg ${a.desafios?'okc':'badc'}">${I(a.desafios?'check':'x')}${a.desafios?'Prueba de vida con cámara':'Sin prueba de vida'}</span>${a.real!=null?`<span class="bdg ${a.real>=C.BIOMETRIA.ANTISPOOF_MIN?'okc':'badc'}">${I('face')}Persona real ${Math.round(a.real*100)}%</span>`:''}${a.ocrDni?`<span class="bdg ${a.ocrDni===v.dni?'okc':'badc'}">${I('idcard')}OCR leyó ${esc(a.ocrDni)}</span>`:''}</div></div>
     <div class="cul"><span>N.º CUL</span><span>${esc(v.cul?.numero)}</span><span>Emitido</span><span>${esc(v.cul?.fecha)} ${age!==null?`(hace ${age} días)`:''} ${culOk?'':'<b style="color:var(--bad)">· vencido</b>'}</span><span>Ant. policiales</span><span>${esc(v.cul?.policiales)}</span><span>Ant. penales</span><span>${esc(v.cul?.penales)}</span><span>Ant. judiciales</span><span>${esc(v.cul?.judiciales)}</span>${v.colegiatura?`<span>Colegiatura</span><span>${esc(v.colegiatura)}</span>`:''}</div>
@@ -2092,7 +2093,6 @@ async function prepararGoogle(){
 }
 async function entrarConGoogle(){
   if (C.GOOGLE_CLIENT_ID) { try { await cargarGIS(); google.accounts.id.initialize({ client_id: C.GOOGLE_CLIENT_ID, callback: alRecibirGoogle }); google.accounts.id.prompt(); return; } catch (e) { return toast(e.message, 'error'); } }
-  if (API.mode === 'demo') { await API.signInGoogle(); toast('Demo: entraste con la cuenta de ejemplo. Con la clave de Google configurada usarás tu propia cuenta.'); return loggedIn(); }
   await API.signInGoogle();   // Supabase: redirige a Google
 }
 
@@ -2966,7 +2966,7 @@ VIEWS.portada = async function(){
   const logo = $('#home').innerHTML;
   $('#app').innerHTML = `<div class="pt">
   <section class="pt-hero">
-    <div class="pt-nav"><span class="pt-logo">${logo}</span>${API.mode === 'demo' ? '<span class="pt-demo">Versión demo</span>' : ''}<button class="pt-link" data-pt="entrar">Ingresar</button></div>
+    <div class="pt-nav"><span class="pt-logo">${logo}</span><span class="pt-demo">Beta</span><button class="pt-link" data-pt="entrar">Ingresar</button></div>
     <div class="pt-h">
       <h1>Conectamos<br>necesidades con<br>oportunidades</h1>
       <p>Gente verificada cerca de ti.</p>
@@ -3005,7 +3005,7 @@ VIEWS.portada = async function(){
   </div></div></section>
 
   <footer class="pt-pie"><div class="pt-in"><div class="pt-cierre"><span class="pt-gran">${logo}</span><button class="pt-btn" data-pt="pedir">Pedir cotizaciones</button></div>
-    <div class="pt-legal"><span>Lima, Perú</span>${API.mode === 'demo' ? '<span>Versión demo con personas de ejemplo</span>' : ''}<button class="pt-link" data-legal="terminos">Términos</button><button class="pt-link" data-legal="privacidad">Datos personales</button><button class="pt-link" data-act="reclamo">Libro de Reclamaciones</button><a class="pt-link" href="https://unsplash.com/license" target="_blank" rel="noopener">Fotos: Unsplash</a></div></div></footer>
+    <div class="pt-legal"><span>Lima, Perú</span><button class="pt-link" data-legal="terminos">Términos</button><button class="pt-link" data-legal="privacidad">Datos personales</button><button class="pt-link" data-act="reclamo">Libro de Reclamaciones</button><a class="pt-link" href="https://unsplash.com/license" target="_blank" rel="noopener">Fotos: Unsplash</a></div></div></footer>
   </div>`;
   const irA = { urgente: () => go('urgente'), pedir: () => publicarNecesidad(), ver: () => go('inicio'), entrar: () => go('cuenta'), trabajar: () => { go('cuenta'); setTimeout(() => unete(), 0); } };
   $$('[data-pt]').forEach(b => b.onclick = () => irA[b.dataset.pt]());

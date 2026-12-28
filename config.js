@@ -1,8 +1,8 @@
 // Configuración de SaveDay.
 // Deja SUPABASE_URL vacío para usar el MODO DEMO (datos de ejemplo en el navegador).
 window.SAVEDAY_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://qqxttwwqogwhnfuehvfk.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_huMOz1zmKzAXvILhk9fPgw_7EYJmSco',   // clave pública: la protegen las reglas RLS
 
   // Mapa: déjalo vacío para usar OpenStreetMap (gratis, sin clave).
   // Para producción crea una clave gratis en https://cloud.maptiler.com (Account → API keys),
@@ -13,6 +13,7 @@ window.SAVEDAY_CONFIG = {
   // Orígenes autorizados: https://itzelysium.github.io  (y el dominio de SaveDay cuando lo tengan).
   // Con Supabase, activa también Google en Authentication › Providers con el mismo ID de cliente.
   TURNSTILE_SITE_KEY: '',   // Cloudflare Turnstile (gratis): frena registros automáticos. Vacío = sin captcha
+  GOOGLE_ACTIVO: false,     // pasa a true cuando Google esté activo en Supabase › Authentication › Providers
   GOOGLE_CLIENT_ID: '833925362362-uhapup6a7memu82spaur44tukr4gqb5m.apps.googleusercontent.com',
 
   // Planes para clientes: cantidad de contactos que pueden ver (deben coincidir con la tabla "plans")
@@ -44,13 +45,13 @@ window.SAVEDAY_CONFIG = {
   HORAS: ['7 – 9 am', '9 – 11 am', '11 am – 1 pm', '1 – 3 pm', '3 – 5 pm', '5 – 7 pm', '7 – 9 pm'],
 
   // Cuenta que recibe Yape/Plin (mientras no haya pasarela)
-  YAPE_NUMERO: '999 000 111',
-  YAPE_TITULAR: 'SaveDay Servicios',
+  YAPE_NUMERO: '947 094 966',
+  YAPE_TITULAR: 'Carmen Verastegui',
 
   // Cómo se paga: 'demo' simula; 'real' usa la pasarela (Yape con código) y los avisos de la app SaveDay Cobros (QR).
   // Métodos que se muestran al pagar, en orden
   PAGOS: {
-    METODOS: ['yape_codigo', 'qr'],   // agrega 'manual' para volver al código de operación revisado por un admin
+    METODOS: ['manual'],   // Yape o Plin con código de operación, lo confirma un admin. 'yape_codigo' necesita Culqi y 'qr' la app SaveDay Cobros
     QR_MINUTOS: 20                   // tiempo para pagar el monto exacto por QR
   },
 

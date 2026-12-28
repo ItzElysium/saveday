@@ -5,7 +5,7 @@
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
   const ok = ({ data, error }) => { if (error) throw new Error(traducir(error.message)); return data; };
   const age = y => y ? new Date().getFullYear() - y : 30;
-  const plan = id => C.PLANES.find(p => p.id === id) || C.IMPULSOS.find(p => p.id === id);
+  const plan = id => C.PLANES.find(p => p.id === id) || C.IMPULSOS.find(p => p.id === id) || (C.RECARGAS || []).find(p => p.id === id);
   function traducir(m) {
     if (/Invalid login/i.test(m)) return 'Correo o contraseña incorrectos';
     if (/already registered/i.test(m)) return 'Ya existe una cuenta con ese correo';
@@ -15,11 +15,14 @@
     if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
     if (/captcha/i.test(m)) return 'Completa la verificación de seguridad';
     if (/Password should|weak password/i.test(m)) return 'La contraseña debe tener 8 caracteres o más, con letras y números';
+    if (/compra_operacion_unica/i.test(m)) return 'Ese código de operación ya se usó. Revisa que sea el de este pago.';
+    if (/not authorized|sending confirmation|error sending/i.test(m)) return 'El registro abre muy pronto: aún no podemos enviar el correo de confirmación.';
+    if (/Bucket not found|exceeded the maximum/i.test(m)) return 'El archivo pesa demasiado. Prueba con otro más liviano.';
     if (/dni_hash|DNI ya/i.test(m)) return 'Ese DNI ya tiene una cuenta en SaveDay.';
     if (/Database error saving new user/i.test(m)) return 'No pudimos crear la cuenta. Revisa tu DNI o escríbenos.';
     return m;
   }
-  let cached = null;
+  let cached = null, docs = {};
   async function me() {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return (cached = null);
@@ -57,7 +60,7 @@
       if (!(await sb.rpc('dni_disponible', { p_dni: dni })).data) throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.');
       let ref = null; try { ref = localStorage.getItem('saveday.ref'); } catch (e) {}
       const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: volver(), captchaToken: captcha || undefined, data: { full_name: name, role, dni, nacimiento, ref, consentimiento: '2026-12', tipo: tipo || 'persona', ruc: ruc || null, razon: razon || null } } }));
-      cached = null; return d.session ? me() : { pendiente: false, email };
+      cached = null; return d.session ? me() : { pendiente: true, email };
     },
     async verifyEmail(code, email) { ok(await sb.auth.verifyOtp({ email: email || (cached || {}).email, token: String(code).trim(), type: 'signup' })); cached = null; return true; },
     async resendVerification(email) { ok(await sb.auth.resend({ type: 'signup', email: email || (cached || {}).email, options: { emailRedirectTo: volver() } })); },
@@ -148,14 +151,15 @@
 
     async myVerification() {
       const u = await me(); if (!u) return null;
-      const rows = ok(await sb.from('verifications').select('*').eq('user_id', u.id));
+      const rows = ok(await sb.from('verifications').select('*').eq('user_id', u.id).order('created_at'));
       if (!rows.length) return null;
+      const ult = Object.values(Object.fromEntries(rows.map(r => [r.kind, r]))); rows.length = 0; rows.push(...ult);   // solo cuenta el último envío de cada documento
       return { status: rows.some(r => r.status === 'rechazado') ? 'rechazado' : rows.every(r => r.status === 'aprobado') ? 'aprobado' : 'pendiente', notes: rows.map(r => r.notes).filter(Boolean).join(' · ') };
     },
     async submitVerification(d) {
       const u = await me();
-      const [dni, selfie, cul] = await Promise.all([upload('verificaciones', u.id, 'dni.jpg', d.dniFrontUrl), upload('verificaciones', u.id, 'selfie.jpg', d.selfieUrl), upload('verificaciones', u.id, 'cul.pdf', d.culFileUrl)]);
-      ok(await sb.from('provider_private').upsert({ user_id: u.id, dni: d.dni, whatsapp: d.whatsapp, email: u.email }));
+      ok(await sb.from('provider_private').upsert({ user_id: u.id, dni: d.dni, whatsapp: d.whatsapp, email: u.email }));   // primero el DNI: si no es el del registro, no se sube nada
+      const [dni, selfie, cul] = await Promise.all([upload('verificaciones', u.id, 'dni.jpg', d.dniFrontUrl), upload('verificaciones', u.id, 'selfie.jpg', d.selfieUrl), upload('verificaciones', u.id, /^data:application\/pdf/.test(d.culFileUrl) ? 'cul.pdf' : 'cul', d.culFileUrl)]);
       ok(await sb.from('profiles').update({ formacion: d.formacion || 'independiente', formacion_detalle: d.formacionDet || null }).eq('id', u.id));
       const a = d.auto || {};
       const autoCols = { auto_decision: a.decision || 'revision', checked_by: 'navegador' };
@@ -172,7 +176,7 @@
         fetch(url.replace(/\/$/, '') + '/verificar', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } }).catch(() => {});
       }
     },
-    file: () => null,
+    file: (id, k) => (docs[id] || {})[k] || null,   // enlaces firmados de 15 min, solo para el equipo
     async createService(s) {
       const u = await me();
       const video = s.videoUrl ? await upload('videos', u.id, 'presentacion.mp4', s.videoUrl) : null;
@@ -183,9 +187,13 @@
 
     async pendingVerifications() {
       const rows = ok(await sb.from('verifications').select('*, profile:profiles!verifications_user_id_fkey(full_name,gender,birth_year,avatar_seed)').eq('status', 'pendiente').order('created_at'));
-      const by = {};
+      const rutas = rows.map(r => r.file_path).filter(Boolean), ids = [...new Set(rows.map(r => r.user_id))];
+      const firm = rutas.length ? Object.fromEntries((ok(await sb.storage.from('verificaciones').createSignedUrls(rutas, 900)) || []).map(x => [x.path, x.signedUrl])) : {};
+      const priv = ids.length ? Object.fromEntries(ok(await sb.from('provider_private').select('user_id, dni').in('user_id', ids)).map(p => [p.user_id, p.dni])) : {};
+      const by = {}; docs = {};
       for (const r of rows) {
-        const v = by[r.user_id] ||= { id: r.user_id, userId: r.user_id, name: r.profile.full_name, g: r.profile.gender, age: age(r.profile.birth_year), seed: r.profile.avatar_seed, cul: {}, created: r.created_at.slice(0, 10) };
+        const v = by[r.user_id] ||= { id: r.user_id, userId: r.user_id, name: r.profile.full_name, g: r.profile.gender, age: age(r.profile.birth_year), seed: r.profile.avatar_seed, cul: {}, dni: priv[r.user_id] || null, created: r.created_at.slice(0, 10) };
+        { const k = { dni: 'dniFront', selfie: 'selfie', cul: 'cul' }[r.kind]; if (k && firm[r.file_path]) (docs[r.user_id] ||= {})[k] = firm[r.file_path]; }
         if (r.kind === 'selfie') { v.score = r.face_match_score; v.liveness = r.liveness_passed;
           v.auto = { decision: r.auto_decision, motivos: r.notes ? r.notes.split('. ') : [], parecido: r.face_match_score, real: r.antispoof_score, desafios: r.liveness_passed, checkedBy: r.checked_by, ocrDni: v.auto && v.auto.ocrDni }; }
         if (r.kind === 'dni') { v.auto = { ...(v.auto || {}), ocrDni: r.ocr_dni }; }
