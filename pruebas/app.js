@@ -2740,8 +2740,8 @@ VIEWS.urgente = async function(){
   if (!(S.services || []).length) S.services = await API.listServices();
   const C = UCF(); const d = S.urg ||= { txt: '', tipo: null, manual: false, fotos: [], audio: null, dist: null, lat: null, lng: null };
   S.dirs = await API.misDirecciones().catch(() => []);
-  if (!d.dist && !d.otra) { const p0 = S.dirs[0]; if (p0) usarDir(d, p0); else d.dist = S.locDist || distGuardado() || 'Miraflores'; }
-  if (!d.dist) d.dist = S.locDist || distGuardado() || 'Miraflores';
+  if (!d.dist && !d.otra) { const p0 = S.dirs[0]; if (p0) usarDir(d, p0); else d.dist = S.locDist || distGuardado() || (S.user && S.user.dist) || 'Miraflores'; }
+  if (!d.dist) d.dist = S.locDist || distGuardado() || (S.user && S.user.dist) || 'Miraflores';
   const dibujar = () => {
     const piloto = enZonaUrg(d.dist === 'Surco' ? 'Santiago de Surco' : d.dist);
     const t = d.tipo; const cnt = t ? (S.services || []).filter(s => s.active && s.online && s.cat === t.cat && s.providerId !== S.user.id).length : 0;
@@ -2778,16 +2778,16 @@ VIEWS.urgente = async function(){
     if ($('#ugps')) $('#ugps').onclick = () => { if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
       navigator.geolocation.getCurrentPosition(p => { const k = distritoCercano(p.coords.latitude, p.coords.longitude); S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true;
         if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); const cerca = dirCercana(d.lat, d.lng); if (cerca) { usarDir(d, cerca); toast(`Estás en ${cerca.etiqueta}`); } else toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); };
-    const listo = () => { if ((d.txt || '').trim().length < 6 && !d.audio) { toast('Cuéntanos en una frase qué pasó'); $('#utx').focus(); return false; }
+    const listo = () => { if (!d.tipo && (d.txt || '').trim().length < 6 && !d.audio) { toast('Elige qué pasó o cuéntalo en una frase'); $('#utx').focus(); return false; }
       if (!d.tipo) { toast('Elige qué tipo de urgencia es'); return false; } return true; };
     const un = $('#unorm'); if (un) un.onclick = run(async () => { if (!listo()) return; un.disabled = true;
       // Fuera de la zona piloto: se publica directo como solicitud urgente con lo que ya contó (sin repetir el asistente)
       try { const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
-        const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc: protegerTexto((d.txt || '').trim() || 'Nota de voz').texto, budget: 'A convenir', budgetAmt: null, when: 'Hoy, es urgente', whenKey: 'hoy', date: hoyIso, slot: 'Cualquier hora', hora: null,
+        const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc: protegerTexto((d.txt || '').trim() || (d.audio ? 'Nota de voz' : d.tipo.t)).texto, budget: 'A convenir', budgetAmt: null, when: 'Hoy, es urgente', whenKey: 'hoy', date: hoyIso, slot: 'Cualquier hora', hora: null,
           urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
         trasPublicar(d); S.urg = null; toast('¡Publicada! Te avisamos cuando lleguen cotizaciones.', 'exito'); S.cotSeg = 'pedi'; S.solAbierta = id; go('cotizaciones'); } catch (e) { un.disabled = false; throw e; } });
     const bg = $('#ugo'); if (bg) bg.onclick = run(async () => { if (!listo()) return; bg.disabled = true;
-      try { const desc = protegerTexto((d.txt || '').trim() || 'Nota de voz').texto; const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
+      try { const desc = protegerTexto((d.txt || '').trim() || (d.audio ? 'Nota de voz' : d.tipo.t)).texto; const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
         const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc, budget: 'Urgente · a convenir', budgetAmt: null, when: 'Ahora (urgente)', whenKey: 'ahora', date: hoyIso, slot: 'Ahora', hora: null,
           urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
         trasPublicar(d); S.urg = null; S.urgId = id; go('urgbusca'); } catch (e) { bg.disabled = false; throw e; } });
@@ -2825,7 +2825,7 @@ VIEWS.urgbusca = async function(){
       $$('[data-upreg]').forEach(b => b.onclick = () => abrirChat(b.dataset.upreg));   // la lista sigue actualizándose debajo
       $$('[data-uneg]').forEach(b => b.onclick = () => { const q = qs[+b.dataset.uneg]; propuestaPrecio({ chatId: q.chatId, actual: q.amount, soyProv: false, urgente: true, despues: ok => { if (ok) { firma = ''; tick(); } } }); });
       $$('[data-uacep]').forEach(b => b.onclick = run(async () => { const q = qs[+b.dataset.uacep]; const s = svc(q.serviceId);
-        if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar.${qs.length > 1 ? ' A los demás les avisamos que ya elegiste.' : ''}`, 'Sí, que venga'))) return;
+        if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar.${qs.length > 1 ? ' Las otras ofertas se cierran solas.' : ''}`, 'Sí, que venga'))) return;
         aceptando = true; fin(); try { await API.urgAceptar(id, { ...q, slot: slotAhora(q.eta) }); } catch (e) { aceptando = false; urgPoll = setInterval(tick, 2500); throw e; } S.urgId = null; S.unread = null;
         S.cotSeg = 'citas'; go('cotizaciones'); toast('¡Listo! Ya le avisamos y cancelamos a los demás.', 'exito'); abrirChat(q.chatId); }));
     }

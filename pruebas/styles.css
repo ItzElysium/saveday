@@ -1835,3 +1835,6 @@ input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
 .repro svg{width:16px;height:16px;vertical-align:-3px}
 /* v47: en celular la campana también se ve en las pantallas con franja (antes solo en Inicio) */
 @media (max-width:760px){body:has(#app .banda) header.top .wrap>#bellBtn{display:grid;position:absolute;z-index:9;right:16px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--banda);color:var(--banda-fg);border-color:currentColor}}
+
+/* v48: mientras se busca ayuda, la campana no tapa "Cancelar" */
+@media (max-width:760px){body:has(#app .buscando) header.top .wrap>#bellBtn{display:none}}

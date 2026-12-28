@@ -26,7 +26,7 @@
     if (cached && cached.id === user.id) return cached;
     const p = ok(await sb.rpc('mi_perfil').single());
     sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', user.id).then(() => {});
-    return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed,
+    return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed, dist: p.district || null,
       emailOk: !!user.email_confirmed_at, tipo: p.tipo_cuenta || 'persona', dni: p.dni_ult ? '•••••' + p.dni_ult : null, suspended: !!p.suspended, google: (user.app_metadata || {}).provider === 'google', photo: (user.user_metadata || {}).avatar_url || null });
   }
   sb.auth.onAuthStateChange(ev => { cached = null; window.dispatchEvent(new Event('saveday:auth')); if (ev === 'PASSWORD_RECOVERY') window.dispatchEvent(new Event('saveday:recovery'));
@@ -368,7 +368,7 @@
     },
     async myNeeds() {
       const u = await need();
-      const rows = ok(await sb.from('needs').select('*, solicitud_ubicacion(lat, lng, address), conversations(id, messages(kind))').eq('client_id', u.id).order('created_at', { ascending: false }));
+      const rows = ok(await sb.from('needs').select('*, solicitud_ubicacion(lat, lng, address), conversations!conversations_need_fk(id, messages(kind))').eq('client_id', u.id).order('created_at', { ascending: false }));
       const fotos = rows.flatMap(n => [n.photo_path, n.audio_path]).filter(Boolean);
       const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('solicitudes').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
       return rows.map(n => ({ ...verNeed(n, {}), slot: n.slot, date: n.need_date, hora: n.hora, addr: (n.solicitud_ubicacion || {}).address || null, budgetAmt: n.budget_amount, whenKey: n.when_key, chosenChat: n.chosen_conversation, foto: firm[n.photo_path] || null, audioUrl: firm[n.audio_path] || null,
