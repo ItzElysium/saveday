@@ -1829,6 +1829,18 @@ input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
 .u-acc{display:flex;flex-wrap:wrap;gap:10px}.u-acc .btn{flex:1 1 180px}.u-neg{color:var(--muted)}.u-neg b{color:var(--fg)}
 .u-l .amt s{font-size:.5em;color:var(--muted);font-weight:600}
 
+/* v47: propuesta de cambio de fecha en la cita */
+.repro{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--line);border-left:3px solid var(--aji);border-radius:12px}
+.repro .cact{margin:0;align-items:center}
+.repro svg{width:16px;height:16px;vertical-align:-3px}
+/* v47: en celular la campana también se ve en las pantallas con franja (antes solo en Inicio) */
+@media (max-width:760px){body:has(#app .banda) header.top .wrap>#bellBtn{display:grid;position:absolute;z-index:9;right:16px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--banda);color:var(--banda-fg);border-color:currentColor}}
+
+/* v48: mientras se busca ayuda, la campana no tapa "Cancelar" */
+@media (max-width:760px){body:has(#app .buscando) header.top .wrap>#bellBtn{display:none}}
+/* v49: el mensaje se ve por encima de la alerta de urgencia */
+#toast{z-index:10000}
+
 /* v51: aviso con marca, foto y botones. Mismo diseño que el aviso del celular */
 #avisoCard{position:fixed;z-index:9000;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;margin-inline:auto;max-width:400px;pointer-events:none}
 @media (min-width:761px){#avisoCard{left:auto;right:20px;top:76px;width:380px}}

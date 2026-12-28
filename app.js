@@ -947,7 +947,7 @@ function distTxt(s){ const g = geoOf(s); if (!g) return s.dist === 'Online' ? 'E
 function pedirUbicacion(after){
   if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
   navigator.geolocation.getCurrentPosition(p => { S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true; toast('Usando tu ubicación'); after && after(); },
-    () => toast('No pudimos obtener tu ubicación. Usamos Miraflores como referencia.'), { timeout: 8000 });
+    () => toast('No pudimos obtener tu ubicación. Usamos Miraflores como referencia.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 
 // ---------- Protección de datos de contacto en el chat ----------
@@ -1433,7 +1433,7 @@ function publicarNecesidad(pre = {}){
       e => { d.origen = antes === 'buscando' ? 'perfil' : antes;
         d.errUbi = e && e.code === 1 ? 'Tienes bloqueada la ubicación para SaveDay. Toca el candado junto a la dirección del navegador y permite "Ubicación".'
           : e && e.code === 2 ? 'Tu equipo no tiene la ubicación activada. Actívala en la configuración del celular o de Windows.' : 'La ubicación tardó demasiado. Intenta de nuevo o elige tu distrito.';
-        if (forzar) toast(d.errUbi); if ($('.wz') && paso === 3) dibujar(); }, { timeout: 12000, maximumAge: 300000 }); };
+        if (forzar) toast(d.errUbi); if ($('.wz') && paso === 3) dibujar(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); };
   dibujar(); if (d.origen !== 'gps') ubicar();
 }
 // Distrito más cercano a unas coordenadas (Lima, Callao y ciudades de regiones), hasta 40 km
@@ -1578,6 +1578,9 @@ async function drawPedi(){
     const needs = await API.myNeeds(); const sel = needs.find(n => n.id === S.solAbierta) || needs.find(n => n.status === 'abierta') || needs[0];
     const svc0 = id => S.services.find(x => x.id === id) || {};
     const qs = (sel ? await API.needQuotes(sel.id) : []).map(q => { const s = svc0(q.serviceId); return { ...q, puede: sel.hora == null ? null : puedeA(s, sel.hora, sel.date), online: !!s.online }; });
+    // Alguien que publicó después de abrir la app: se vuelve a cargar la lista para tener su nombre
+    if (qs.some(q => !svc0(q.serviceId).id) && Date.now() - (S.svcTs || 0) > 15e3) { S.svcTs = Date.now(); S.services = await API.listServices(); }
+    const cita = sel && sel.chosenChat ? (await API.myBookings().catch(() => [])).find(b => b.chatId === sel.chosenChat && !['cancelada', 'rechazada'].includes(b.status)) : null;
     if (sel && sel.status !== 'abierta' && sel.chosenChat) qs.splice(0, qs.length, ...qs.filter(q => q.chatId === sel.chosenChat));
     const orden = S.qOrden || 'rec'; const kmA = q => { const a = sel.lat != null ? [sel.lat, sel.lng] : GEO[sel.dist], b = geoOf(svc0(q.serviceId)); return a && b ? kmEntre(a, b) : 9999; };
     qs.sort((a, b) => orden === 'precio' ? a.amount - b.amount : orden === 'nota' ? ((svc0(b.serviceId).rating || 0) - (svc0(a.serviceId).rating || 0)) || (a.amount - b.amount) : orden === 'cerca' ? kmA(a) - kmA(b) : ((b.puede === true) - (a.puede === true)) || (b.online - a.online) || (a.amount - b.amount));
@@ -1601,7 +1604,7 @@ async function drawPedi(){
           ${on ? `<div class="q-det"><p>${esc(q.detail||'')}</p>
             ${q.puede === true ? `<p class="note">Puede a las ${esc(horaTxt(sel.hora))}.</p>` : q.puede === false ? `<p class="note">Su horario no incluye las ${esc(horaTxt(sel.hora))}. Confírmalo antes de elegir.</p>` : ''}
             ${q.counter && q.counter.status === 'pendiente' ? `<p class="note">Propusiste <b>${soles(q.counter.amount)}</b>. Esperando su respuesta.</p>` : q.counter && q.counter.status === 'rechazada' ? `<p class="note">No aceptó ${soles(q.counter.amount)}. Puedes proponer otro precio.</p>` : ''}
-            ${sel.status === 'abierta' ? `<button class="btn aji" data-elegir="${q.chatId}" data-eta="${q.eta || ''}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir a ${esc(primerNombre(s))}</button>` : elegida ? `<button class="btn aji" data-reserva="${q.chatId}" data-eta="${q.eta || ''}" data-amt="${q.amount}" data-svc="${s.id||''}">Reservar</button>` : ''}
+            ${sel.status === 'abierta' ? `<button class="btn aji" data-elegir="${q.chatId}" data-eta="${q.eta || ''}" data-msg="${q.msgId}" data-amt="${q.amount}" data-svc="${s.id||''}">Elegir a ${esc(primerNombre(s))}</button>` : elegida && cita ? `<button class="btn aji" data-vercita>Ver mi cita</button>` : elegida ? `<button class="btn aji" data-reserva="${q.chatId}" data-eta="${q.eta || ''}" data-amt="${q.amount}" data-svc="${s.id||''}">Reservar</button>` : ''}
             <div class="dos"><button class="btn line" data-qchat="${q.chatId}">Preguntar</button>${sel.status === 'abierta' && !(q.counter && q.counter.status === 'pendiente') ? `<button class="btn line" data-negociar="${q.chatId}" data-amt="${q.amount}">Proponer monto</button>` : ''}</div>
             <button class="link" data-open="${s.id||''}">Ver el perfil de ${esc(primerNombre(s))}</button></div>` : ''}</article>`; }).join('')}</div>`
         : sel.status === 'abierta' ? `<div class="empty esperando"><b>Avisamos a personas verificadas de ${esc(sel.sub.toLowerCase())} cerca de ${esc(sel.dist)}.</b><br>Te avisaremos con la campana cuando llegue la primera.</div>` : '<div class="empty">Este pedido no recibió cotizaciones.</div>'}
@@ -1627,6 +1630,7 @@ async function drawPedi(){
       if (!await confirmar(`¿Elegir a ${(s.name||'esta persona').split(' ')[0]} por ${soles(+b.dataset.amt)}? Avisaremos a los demás que ya elegiste.`, 'Elegir')) return;
       await API.chooseQuote(sel.id, b.dataset.elegir, b.dataset.msg); toast('¡Elegido! Ahora elige la fecha.', 'exito');
       if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.elegir, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist, urgente: esUrgente(sel), desc: sel.desc, eta: b.dataset.eta ? +b.dataset.eta : null }); else pintar(); }));
+    $$('[data-vercita]').forEach(b => b.onclick = () => { S.cotSeg = 'citas'; clearInterval(solPoll); render(); });
     $$('[data-reserva]').forEach(b => b.onclick = () => { const s = svc(b.dataset.svc); if (s.id) reservar(s, { monto: +b.dataset.amt, chatId: b.dataset.reserva, cuando: sel.whenKey, fecha: sel.date, hora: sel.slot, dist: sel.dist, urgente: esUrgente(sel), desc: sel.desc, eta: b.dataset.eta ? +b.dataset.eta : null }); });
     { const c = $('#cerrarsol'); if (c) c.onclick = run(async () => { if (!await confirmar('¿Cerrar esta solicitud? Ya no recibirás cotizaciones.', 'Cerrar solicitud')) return; await API.closeNeed(sel.id); pintar(); }); }
     bindCards();
@@ -1843,6 +1847,7 @@ async function drawCitas(){
     if (S.view !== 'cotizaciones' || S.cotSeg !== 'citas') return clearInterval(citaPoll);
     const bks = await API.myBookings(); const st = await API.userStats();
     const activas = bks.filter(b => ['pendiente','confirmada','en_camino','llego'].includes(b.status)), pasadas = bks.filter(b => !activas.includes(b));
+    S.panel = { ...(S.panel || {}), citas: activas.length, accion: bks.filter(b => (b.iAmProvider && b.status === 'pendiente') || (b.status === 'terminada' && !b.rated)).length };
     const tracks = {}; for (const b of activas.filter(x => ['en_camino','llego'].includes(x.status))) tracks[b.id] = await API.trackBooking(b.id);
     $('#app').innerHTML = `<div class="page">${cabCot(activas.length ? `Tienes ${activas.length === 1 ? 'una cita' : `${NUM[activas.length] || activas.length} citas`}` : 'Tus citas')}
       <div class="mis-stats"><span>${I('check')} <b>${st.hechos + st.contratados}</b> trabajos terminados</span>
@@ -1864,6 +1869,7 @@ function cardCita(b, tr){
   if (yo && b.status === 'confirmada') acc.push(`<button class="btn sm aji" data-cact="camino" data-id="${b.id}">${I('truck')} Voy en camino</button>`);
   if (yo && b.status === 'en_camino') acc.push(`<button class="btn sm aji" data-cact="llegue" data-id="${b.id}">${I('pin')} Ya llegué</button>`);
   if (['confirmada','en_camino','llego'].includes(b.status)) acc.push(`<button class="btn sm ${b.status==='llego'?'aji':'line'}" data-cact="terminar" data-id="${b.id}">${I('check')} Trabajo terminado</button>`);
+  if (API.proposeChange && !b.repro && !b.reclamo && ['pendiente','confirmada'].includes(b.status)) acc.push(`<button class="btn sm line" data-cact="repro" data-id="${b.id}">${I('cal')} Reprogramar</button>`);
   if (!fin) acc.push(`<button class="btn sm line" data-cact="chat" data-chat="${b.chatId}">${I('chat')} Chat</button>`, `<button class="btn sm ghost danger" data-cact="cancelar" data-id="${b.id}">Cancelar</button>`);
   if (b.status === 'terminada' && !b.rated) acc.push(`<button class="btn sm aji" data-cact="calificar" data-id="${b.id}">${I('star')} Calificar a ${nombre}</button>`);
   const puedeReclamar = !b.reclamo && (['confirmada','en_camino','llego'].includes(b.status) || (b.status === 'terminada' && Date.now() - (b.finTs || 0) < 72 * 36e5));
@@ -1874,6 +1880,8 @@ function cardCita(b, tr){
       <span class="pill ${(ESTADO_CITA[b.status]||[])[1]}">${(ESTADO_CITA[b.status]||[b.status])[0]}</span></header>
     <div class="cinfo"><span>${I('cal')} ${esc(fechaLarga(b.date))}</span><span>${I('clock')} ${esc(b.slot)}</span><span>${I('key')} ${soles(b.total)}</span>${b.dist?`<span>${I('pin')} ${esc(b.dist)}</span>`:''}</div>
     ${b.status !== 'cancelada' && b.status !== 'rechazada' ? `<ol class="pasos">${PASOS_CITA.map((p, k) => `<li class="${k < idx || b.status==='terminada' ? 'ok' : k === idx ? 'on' : ''}">${p[1]}</li>`).join('')}</ol>` : `<p class="note">${b.cancelReason ? `Motivo: ${esc(b.cancelReason)} · canceló ${b.cancelBy === 'proveedor' ? (yo ? 'tú' : 'quien ofrece el servicio') : (yo ? 'el cliente' : 'tú')}` : 'No se pudo atender.'}</p>`}
+    ${b.repro && ['pendiente','confirmada'].includes(b.status) ? `<div class="repro"><span>${I('cal')} ${b.repro.mine ? 'Propusiste' : `${nombre} propone`} <b>${esc(fechaLarga(b.repro.date))} · ${esc(b.repro.slot)}</b></span>
+      <div class="cact">${b.repro.mine ? `<span class="note">Esperando respuesta</span><button class="btn sm ghost" data-cact="reprono" data-id="${b.id}">Retirar</button>` : `<button class="btn sm aji" data-cact="reprosi" data-id="${b.id}">${I('check')} Aceptar cambio</button><button class="btn sm line" data-cact="reprono" data-id="${b.id}">Mantener la fecha</button>`}</div></div>` : ''}
     ${tr || b.status === 'llego' ? seguimiento(b, tr || {}) : ''}
     ${yo && b.fee ? `<div class="fee">${I('key')} Comisión 7%: <b>${soles(b.fee)}</b> · ${({retenida:'retenida de tu saldo', cobrada:'cobrada', devuelta:'devuelta a tu saldo', penalidad:'cobrada como penalidad'})[b.feeStatus] || ''}</div>` : yo && b.status === 'pendiente' ? `<div class="fee">${I('key')} Al confirmar se retiene el 7%: <b>${soles(comision(b.total))}</b></div>` : ''}
     ${b.auto ? '<p class="note">Se cerró sola: pasaron 2 días sin que nadie la cerrara.</p>' : ''}
@@ -1887,7 +1895,7 @@ const CLAIM_TXT = { no_vino: 'No vino', llego_tarde: 'Llegó muy tarde', trabajo
   seguridad: 'Me sentí inseguro o hubo acoso', cliente_ausente: 'El cliente no estaba', no_pago: 'No me pagó', cancelo_tarde: 'Canceló a último momento', trato: 'Mal trato', otro: 'Otro problema' };
 const CLAIM_SEV = { seguridad: 'urgente', dano: 'alta', no_pago: 'alta', pago_fuera: 'alta' };
 const SEV_TXT = { urgente: ['bad', 'Urgente · 2 h'], alta: ['warn', 'Alta · 24 h'], normal: ['', 'Normal · 48 h'] };
-const EST_HIST = { pendiente: 'Cita solicitada', confirmada: 'Cita confirmada', en_camino: 'Salió en camino', llego: 'Llegó al lugar', terminada: 'Trabajo terminado', cancelada: 'Cita cancelada', rechazada: 'No pudo atender', posicion: 'Ubicación actualizada' };
+const EST_HIST = { pendiente: 'Cita solicitada', confirmada: 'Cita confirmada', en_camino: 'Salió en camino', llego: 'Llegó al lugar', terminada: 'Trabajo terminado', cancelada: 'Cita cancelada', reprogramada: 'Cambió de fecha', rechazada: 'No pudo atender', posicion: 'Ubicación actualizada' };
 function abrirReclamo(b, despues){
   const M = b.iAmProvider ? ['cliente_ausente','no_pago','cancelo_tarde','seguridad','trato','otro'] : ['no_vino','llego_tarde','trabajo_incompleto','cobro_distinto','dano','pago_fuera','seguridad','trato','otro'];
   let mot = M[0]; const fotos = [];
@@ -1926,6 +1934,9 @@ function bindCitas(bks, repintar){
     if (a === 'mapa') { return verMapaCita(b); }
     if (a === 'terminar') { if (!await confirmar(b.iAmProvider ? `¿Terminaste el trabajo? Se cobrará la comisión retenida (${soles(b.fee || comision(b.total))}).` : '¿El trabajo ya terminó?', 'Sí, terminado')) return;
       pararUbicacion(); await API.finishBooking(id); S.wallet = await API.wallet(); renderNav(); confetti(); const nb = (await API.myBookings()).find(x => x.id === id); return calificarCita(nb || b, repintar); }
+    if (a === 'repro') return reprogramarCita(b, repintar);
+    if (a === 'reprosi') { await API.answerChange(id, true); toast('Listo, la cita cambió de fecha', 'exito'); }
+    if (a === 'reprono') { await API.answerChange(id, false); toast(b.repro && b.repro.mine ? 'Retiraste la propuesta' : 'La cita sigue en la misma fecha'); }
     if (a === 'cancelar') { pararUbicacion(); return cancelarCita(b, repintar); }
     if (a === 'reclamo') return abrirReclamo(b, repintar);
     if (a === 'calificar') return calificarCita(b, repintar);
@@ -1937,6 +1948,18 @@ function compartirUbicacion(id){
   geoWatch = navigator.geolocation.watchPosition(p => API.updateLocation(id, p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
 }
 function pararUbicacion(){ if (geoWatch != null && navigator.geolocation) navigator.geolocation.clearWatch(geoWatch); geoWatch = null; }
+// Reprogramar: propone otra fecha y hora; la cita no cambia hasta que la otra persona acepta
+function reprogramarCita(b, despues){
+  const hv = { libre: /^cualquier/i.test(b.slot), desde: '', hasta: '' }, LIBRE = 'Cualquier hora'; let f = b.date;
+  openModal(`<div class="pad"><h2>Reprogramar cita</h2><p class="note">Hoy está para el ${esc(fechaLarga(b.date))} · ${esc(b.slot)}. ${esc(b.other.name.split(' ')[0])} tiene que aceptar el cambio.</p>
+    <div class="field"><label for="rpf">Nueva fecha</label>${campoFecha('rpf', f)}</div>
+    <div class="field"><span class="lbl">Nueva hora</span>${rangoHoras('rph', hv, LIBRE)}</div>
+    <div class="wz-foot"><button class="btn line" id="rpno">Volver</button><button class="btn aji" id="rpsi">Proponer cambio</button></div></div>`);
+  bindCampoFecha('rpf', iso => { f = iso; }); bindRango('rph', hv);
+  $('#rpno').onclick = close;
+  $('#rpsi').onclick = run(async () => { const slot = rangoTxt(hv, LIBRE); if (!f) return toast('Elige la fecha'); if (!slot) return toast('Elige desde qué hora y hasta qué hora');
+    await API.proposeChange(b.id, f, slot); close(); toast('Propuesta enviada. Te avisamos cuando responda.', 'exito'); despues && despues(); });
+}
 function cancelarCita(b, despues){
   const M = b.iAmProvider ? ['No puedo en ese horario', 'Emergencia personal', 'El cliente no responde', 'El trabajo es distinto a lo acordado', 'Otro motivo']
                           : ['Ya no lo necesito', 'Encontré otra opción', 'No llegó a la hora', 'Cambio de fecha', 'Otro motivo'];
@@ -2538,7 +2561,7 @@ function pedirCompartir(){
 }
 function posicionActual(){
   if (!navigator.geolocation || API.mode === 'demo') return Promise.resolve(null);
-  return new Promise(res => navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }));
+  return new Promise(res => navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }));
 }
 async function verMapaCita(b){
   openModal(`<div class="pad"><h2 style="margin-right:40px">${I('pin')} ${esc((b.other && b.other.name || '').split(' ')[0])} en camino</h2><div id="mapCita" class="map-cita" role="img" aria-label="Mapa del trayecto"></div><p class="note" id="mapTx">Cargando…</p></div>`);
@@ -2723,8 +2746,8 @@ VIEWS.urgente = async function(){
   if (!(S.services || []).length) S.services = await API.listServices();
   const C = UCF(); const d = S.urg ||= { txt: '', tipo: null, manual: false, fotos: [], audio: null, dist: null, lat: null, lng: null };
   S.dirs = await API.misDirecciones().catch(() => []);
-  if (!d.dist && !d.otra) { const p0 = S.dirs[0]; if (p0) usarDir(d, p0); else d.dist = S.locDist || distGuardado() || 'Miraflores'; }
-  if (!d.dist) d.dist = S.locDist || distGuardado() || 'Miraflores';
+  if (!d.dist && !d.otra) { const p0 = S.dirs[0]; if (p0) usarDir(d, p0); else d.dist = S.locDist || distGuardado() || (S.user && S.user.dist) || 'Miraflores'; }
+  if (!d.dist) d.dist = S.locDist || distGuardado() || (S.user && S.user.dist) || 'Miraflores';
   const dibujar = () => {
     const piloto = enZonaUrg(d.dist === 'Surco' ? 'Santiago de Surco' : d.dist);
     const t = d.tipo; const cnt = t ? (S.services || []).filter(s => s.active && s.online && s.cat === t.cat && s.providerId !== S.user.id).length : 0;
@@ -2760,17 +2783,17 @@ VIEWS.urgente = async function(){
     { const ud = $('#udi'); if (ud) ud.onchange = e => { d.dist = e.target.value; d.lat = d.lng = null; dibujar(); }; }
     if ($('#ugps')) $('#ugps').onclick = () => { if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
       navigator.geolocation.getCurrentPosition(p => { const k = distritoCercano(p.coords.latitude, p.coords.longitude); S.loc = [p.coords.latitude, p.coords.longitude]; S.locReal = true;
-        if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); const cerca = dirCercana(d.lat, d.lng); if (cerca) { usarDir(d, cerca); toast(`Estás en ${cerca.etiqueta}`); } else toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { timeout: 8000 }); };
-    const listo = () => { if ((d.txt || '').trim().length < 6 && !d.audio) { toast('Cuéntanos en una frase qué pasó'); $('#utx').focus(); return false; }
+        if (k) { d.dist = k; d.lat = p.coords.latitude; d.lng = p.coords.longitude; S.locDist = k; distGuardado(k); const cerca = dirCercana(d.lat, d.lng); if (cerca) { usarDir(d, cerca); toast(`Estás en ${cerca.etiqueta}`); } else toast(`Usando tu ubicación: ${k}`); } dibujar(); }, () => toast('No pudimos obtener tu ubicación. Elige tu distrito.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); };
+    const listo = () => { if (!d.tipo && (d.txt || '').trim().length < 6 && !d.audio) { toast('Elige qué pasó o cuéntalo en una frase'); $('#utx').focus(); return false; }
       if (!d.tipo) { toast('Elige qué tipo de urgencia es'); return false; } return true; };
     const un = $('#unorm'); if (un) un.onclick = run(async () => { if (!listo()) return; un.disabled = true;
       // Fuera de la zona piloto: se publica directo como solicitud urgente con lo que ya contó (sin repetir el asistente)
       try { const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
-        const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc: protegerTexto((d.txt || '').trim() || 'Nota de voz').texto, budget: 'A convenir', budgetAmt: null, when: 'Hoy, es urgente', whenKey: 'hoy', date: hoyIso, slot: 'Cualquier hora', hora: null,
+        const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc: protegerTexto((d.txt || '').trim() || (d.audio ? 'Nota de voz' : d.tipo.t)).texto, budget: 'A convenir', budgetAmt: null, when: 'Hoy, es urgente', whenKey: 'hoy', date: hoyIso, slot: 'Cualquier hora', hora: null,
           urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
         trasPublicar(d); S.urg = null; toast('¡Publicada! Te avisamos cuando lleguen cotizaciones.', 'exito'); S.cotSeg = 'pedi'; S.solAbierta = id; go('cotizaciones'); } catch (e) { un.disabled = false; throw e; } });
     const bg = $('#ugo'); if (bg) bg.onclick = run(async () => { if (!listo()) return; bg.disabled = true;
-      try { const desc = protegerTexto((d.txt || '').trim() || 'Nota de voz').texto; const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
+      try { const desc = protegerTexto((d.txt || '').trim() || (d.audio ? 'Nota de voz' : d.tipo.t)).texto; const hoyIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
         const id = await API.createNeed({ cat: d.tipo.cat, sub: d.tipo.sub, desc, budget: 'Urgente · a convenir', budgetAmt: null, when: 'Ahora (urgente)', whenKey: 'ahora', date: hoyIso, slot: 'Ahora', hora: null,
           urgent: true, dist: d.dist, lat: d.lat, lng: d.lng, addr: protegerDireccion(d.addr) || null, photos: d.fotos, photo: d.fotos[0] || null, audio: d.audio });
         trasPublicar(d); S.urg = null; S.urgId = id; go('urgbusca'); } catch (e) { bg.disabled = false; throw e; } });
@@ -2808,7 +2831,7 @@ VIEWS.urgbusca = async function(){
       $$('[data-upreg]').forEach(b => b.onclick = () => abrirChat(b.dataset.upreg));   // la lista sigue actualizándose debajo
       $$('[data-uneg]').forEach(b => b.onclick = () => { const q = qs[+b.dataset.uneg]; propuestaPrecio({ chatId: q.chatId, actual: q.amount, soyProv: false, urgente: true, despues: ok => { if (ok) { firma = ''; tick(); } } }); });
       $$('[data-uacep]').forEach(b => b.onclick = run(async () => { const q = qs[+b.dataset.uacep]; const s = svc(q.serviceId);
-        if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar.${qs.length > 1 ? ' A los demás les avisamos que ya elegiste.' : ''}`, 'Sí, que venga'))) return;
+        if (aceptando || !(await confirmar(`${s.name.split(' ')[0]} va ahora por S/ ${q.amount}${q.eta ? ` y llega en unos ${q.eta} min` : ''}. Pagas al terminar.${qs.length > 1 ? ' Las otras ofertas se cierran solas.' : ''}`, 'Sí, que venga'))) return;
         aceptando = true; fin(); try { await API.urgAceptar(id, { ...q, slot: slotAhora(q.eta) }); } catch (e) { aceptando = false; urgPoll = setInterval(tick, 2500); throw e; } S.urgId = null; S.unread = null;
         S.cotSeg = 'citas'; go('cotizaciones'); toast('¡Listo! Ya le avisamos y cancelamos a los demás.', 'exito'); abrirChat(q.chatId); }));
     }
@@ -2833,7 +2856,7 @@ async function revisarUrgencias(){
   if (!mis.length) return;
   let L; try { L = await API.providerNeeds(); } catch (e) { return; }
   const vistos = urgVistos();
-  const n = L.find(n => esUrgAhora(n) && n.status === 'abierta' && !n.myQuote && !vistos.includes(n.id) && Date.now() - n.ts < (C.VIGENCIA_MIN || 20) * 60e3 && (n.km == null || n.km <= (n.radio || C.RADIO_MAX_KM || 15)) && mis.some(s => s.cat === n.cat));
+  const n = L.find(n => esUrgAhora(n) && n.status === 'abierta' && !n.myQuote && !vistos.includes(n.id) && Date.now() - n.ts < (C.VIGENCIA_MIN || 20) * 60e3 && (n.km == null || n.km <= (n.radio || C.RADIO_MAX_KM || 15)) && mis.some(s => s.cat === n.cat && (!n.sub || subsDe(s).includes(n.sub))));
   if (n) alertaUrgente(n, mis.find(s => s.cat === n.cat && subsDe(s).includes(n.sub)) || mis.find(s => s.cat === n.cat));
 }
 function alertaUrgente(n, s){
@@ -2861,9 +2884,11 @@ function alertaUrgente(n, s){
       cerrar(); toast(`Enviado. Si ${nom} te elige, te avisamos al instante.`, 'exito'); });
     reloj(); };
   const cerrar = () => { clearInterval(tm); urgVisto(n.id); el.remove(); };
+  // Si el cliente cancela o elige a otro, la alerta se cierra sola
+  const sigue = async () => { try { const L = await API.providerNeeds(); if (el.isConnected && !L.some(x => x.id === n.id && x.status === 'abierta')) { cerrar(); toast('Esa urgencia ya se cerró'); } } catch (e) {} };
   const reloj = () => { const r = Math.max(0, seg - Math.floor((Date.now() - t0) / 1000)); const b = el.querySelector('#uas'); if (b) b.textContent = `${r} s`;
     const a = el.querySelector('#uarc'); if (a) a.setAttribute('stroke-dashoffset', String(Math.round(226 * (1 - r / seg)))); if (!r) { cerrar(); toast('Se acabó el tiempo para esa urgencia'); } };
-  const tm = setInterval(reloj, 1000);
+  const tm = setInterval(() => { reloj(); if (el.isConnected && Math.round((Date.now() - t0) / 1000) % 5 === 0) sigue(); }, 1000);
   document.body.appendChild(el); pinta(); sonarUrgencia(el); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
   const f = el.querySelector('#uasi'); if (f) f.focus();
 }
@@ -2902,7 +2927,7 @@ function editarDireccion(x = {}, despues){
     $$('[data-det]').forEach(b => b.onclick = () => { lee(); v.etiqueta = b.dataset.det; pinta(); });
     $('#ddis').onchange = () => { lee(); v.lat = v.lng = null; pinta(); };
     $('#dgps').onclick = () => { lee(); if (!navigator.geolocation) return toast('Tu navegador no comparte ubicación');
-      navigator.geolocation.getCurrentPosition(p => { v.lat = +p.coords.latitude.toFixed(6); v.lng = +p.coords.longitude.toFixed(6); const k = distritoCercano(v.lat, v.lng); if (k) v.dist = k; pinta(); }, () => toast('No pudimos obtener tu ubicación'), { timeout: 8000 }); };
+      navigator.geolocation.getCurrentPosition(p => { v.lat = +p.coords.latitude.toFixed(6); v.lng = +p.coords.longitude.toFixed(6); const k = distritoCercano(v.lat, v.lng); if (k) v.dist = k; pinta(); }, () => toast('No pudimos obtener tu ubicación'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); };
     $('#dno').onclick = () => close();
     $('#dsi').onclick = run(async () => { lee(); const id = await API.guardarDireccion({ id: x.id, etiqueta: v.etiqueta, ref: protegerDireccion(v.ref), dist: v.dist, lat: v.lat, lng: v.lng, pred: v.pred });
       close(); toast(`Guardada como ${v.etiqueta.trim()}`); despues && despues(id); }); };
@@ -3056,6 +3081,7 @@ document.addEventListener('click', async e => { if (!e.target.closest('[data-son
 function ponerSonido(on){ try { localStorage.setItem('saveday.sonido', on ? 'si' : 'no'); } catch (e) {} if (on) { sonDespierta(); sonar('exito', true); } }
 setInterval(async () => { if (!S.user || document.hidden) return; const n = await contarNoLeidos(); if (n && JSON.stringify(n) !== JSON.stringify(S.unread || {})) { S.unread = n; renderNav(); } }, 30000);
 // ==== /v40 ====
+
 // ==== v51: avisos con marca, foto y botones (tarjeta en la web y aviso del celular en la app de Android) ====
 // La app nativa expone SaveDayNativo: token(), pedirPermiso(), avisoPendiente(), descartados() y mostrar().
 let pushListo = '';

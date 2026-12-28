@@ -209,7 +209,8 @@ language plpgsql security definer set search_path = public as $$
 begin
   insert into profiles (id, full_name, role)
   values (new.id, coalesce(new.raw_user_meta_data->>'full_name',''),
-          coalesce((new.raw_user_meta_data->>'role')::user_role, 'cliente'));
+          -- El rol lo manda el navegador: solo se acepta cliente o proveedor. 'admin' se da únicamente por SQL.
+          case when new.raw_user_meta_data->>'role' = 'proveedor' then 'proveedor'::user_role else 'cliente'::user_role end);
   insert into credit_wallets (user_id) values (new.id);
   return new;
 end $$;
@@ -785,7 +786,8 @@ create or replace function public.limite_cotizaciones() returns trigger language
 declare n public.needs; total int;
 begin
   if new.need_id is null then return new; end if;
-  select * into n from needs where id = new.need_id;
+  -- "for no key update": las cotizaciones simultáneas hacen fila, así el conteo de abajo no se pasa del máximo
+  select * into n from needs where id = new.need_id for no key update;
   if n.status <> 'abierta' then raise exception 'Esta solicitud ya está cerrada'; end if;
   select count(*) into total from conversations where need_id = new.need_id;
   if total >= n.max_quotes then raise exception 'Esta solicitud ya recibió el máximo de cotizaciones'; end if;
@@ -1935,13 +1937,13 @@ create table if not exists public.identidades (
   consentimiento text, created_at timestamptz not null default now()
 );
 alter table public.identidades enable row level security;                          -- sin políticas: solo funciones del sistema
-create or replace function private.hash_dni(p text) returns text language sql stable security definer set search_path = public, private as $$
+create or replace function private.hash_dni(p text) returns text language sql stable security definer set search_path = public, private, extensions as $$
   select encode(hmac(trim(p), (select valor from private.ajustes where clave = 'pimienta_dni'), 'sha256'), 'hex');
 $$;
 create or replace function public.dni_disponible(p_dni text) returns boolean language sql stable security definer set search_path = public, private as $$
   select trim(p_dni) ~ '^\d{8}$' and not exists (select 1 from identidades where dni_hash = private.hash_dni(p_dni));
 $$;
-create or replace function private.guardar_identidad(p_user uuid, p_dni text, p_cons text) returns void language plpgsql security definer set search_path = public, private as $$
+create or replace function private.guardar_identidad(p_user uuid, p_dni text, p_cons text) returns void language plpgsql security definer set search_path = public, private, extensions as $$
 begin
   if trim(coalesce(p_dni, '')) !~ '^\d{8}$' then raise exception 'El DNI debe tener 8 dígitos'; end if;
   if exists (select 1 from identidades where dni_hash = private.hash_dni(p_dni)) then
@@ -2225,7 +2227,7 @@ begin
   select jsonb_build_object(
     'usuarios', (select count(*) from profiles), 'nuevos7', (select count(*) from profiles where created_at > now() - interval '7 days'),
     'sinCorreo', (select count(*) from auth.users where email_confirmed_at is null), 'sinDni', (select count(*) from profiles p where not exists (select 1 from identidades i where i.user_id = p.id)),
-    'proveedores', (select count(distinct provider_id) from services), 'verifPend', (select count(*) from verifications where status = 'pendiente'),
+    'proveedores', (select count(distinct provider_id) from services), 'verifPend', (select count(distinct user_id) from verifications where status = 'pendiente'),
     'citasHoy', (select count(*) from bookings where date = current_date and status not in ('cancelada','rechazada')),
     'citasActivas', (select count(*) from bookings where status in ('pendiente','confirmada','en_camino','llego')),
     'solicitudes24', (select count(*) from needs where created_at > now() - interval '1 day'),
@@ -3089,3 +3091,508 @@ drop index if exists public.una_cita_por_franja;
 create unique index una_cita_por_franja on public.bookings (provider_id, date, slot) where status in ('pendiente','confirmada','en_camino','llego') and slot <> 'Cualquier hora';
 -- SaveDay ya no manda correos: los avisos quedan en la app (la recuperación de clave la hace Supabase Auth)
 create or replace function public.encolar_correo(p_user uuid, p_tipo text, p_datos jsonb) returns void language sql security definer set search_path = public as $$ select $$;
+
+-- ==================== v46: citas y saldo sin trampas ====================
+-- Sin sesión, auth.uid() es null y "null not in (...)" no bloquea: por eso se pregunta primero si es null.
+
+-- La app solo usa esta función para que el proveedor rechace una cita pendiente.
+-- Confirmar, terminar y cancelar van por sus propias funciones, que son las que mueven la comisión.
+create or replace function public.estado_reserva(p_id uuid, p_status text) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings;
+begin
+  select * into b from bookings where id = p_id for update;
+  if auth.uid() is null or b.provider_id is distinct from auth.uid() then raise exception 'No autorizado'; end if;
+  if p_status is distinct from 'rechazada' then raise exception 'Ese cambio no se hace por aquí'; end if;
+  if b.status <> 'pendiente' then raise exception 'La cita ya no está pendiente'; end if;
+  update bookings set status = 'rechazada' where id = p_id;
+  perform aviso_cita(b, 'La reserva no se pudo atender. Elige otra fecha.');
+  insert into notifications (user_id, icon, title, body, chat_id) values (b.client_id, 'cal', 'Reserva rechazada', b.date || ' · ' || b.slot, b.conversation_id);
+end $$;
+
+-- El cierre automático (p_auto) es solo del sistema (pg_cron) y del equipo al resolver reclamos
+create or replace function public.terminar_cita(p_id uuid, p_auto boolean default false) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings; hechos int; m public.metas; rf public.referidos; mismo_equipo boolean;
+begin
+  select * into b from bookings where id = p_id for update;
+  if b.id is null then raise exception 'La cita no existe'; end if;
+  if p_auto then
+    if coalesce(auth.role(), '') in ('anon', 'authenticated') and not public.is_admin() then raise exception 'No autorizado'; end if;
+  elsif p_auto is null or auth.uid() is null or auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status not in ('confirmada','en_camino','llego') then return; end if;
+  update bookings set status = 'terminada', finished_at = now(), auto_closed = p_auto, fee_status = case when fee_status = 'retenida' then 'cobrada' else fee_status end where id = p_id;
+  if b.fee_status = 'retenida' then
+    update wallets set retenido = greatest(0, retenido - b.fee) where user_id = b.provider_id;
+    insert into wallet_movements (user_id, monto, tipo, txt, booking_id) values (b.provider_id, 0, 'cobro', 'Comisión cobrada S/ ' || b.fee || ' · trabajo terminado', b.id);
+  end if;
+  hechos := trabajos_validos(b.provider_id);
+  for m in select * from metas where activa and tipo = 'trabajos_terminados' and cantidad <= hechos
+           and id not in (select meta_id from logros where user_id = b.provider_id) loop
+    insert into logros (user_id, meta_id) values (b.provider_id, m.id);
+    perform mover_saldo(b.provider_id, m.bono, 'bono', 'Bono por ' || m.cantidad || ' trabajos terminados', b.id);
+    insert into notifications (user_id, icon, title, body) values (b.provider_id, 'trophy', '¡Llegaste a ' || m.cantidad || ' trabajos terminados!', 'Te regalamos S/ ' || m.bono || ' de saldo');
+  end loop;
+  select * into rf from referidos where invitado_id = b.provider_id and pagado_at is null;
+  if rf.invitado_id is not null and hechos >= 1 then
+    select exists (select 1 from dispositivos a join dispositivos d on d.device_id = a.device_id where a.user_id = rf.invita_id and d.user_id = rf.invitado_id) into mismo_equipo;
+    if mismo_equipo or b.client_id = rf.invita_id then
+      insert into alertas_seguridad (tipo, user_id, detalle) values ('referido_sospechoso', rf.invita_id, 'Invitó a una cuenta de su mismo equipo o fue su cliente');
+    else
+      perform mover_saldo(rf.invita_id, rf.bono, 'bono', 'Bono por invitar a alguien que terminó su primer trabajo', b.id);
+      update referidos set pagado_at = now() where invitado_id = b.provider_id;
+    end if;
+  end if;
+  perform aviso_cita(b, case when p_auto then 'La cita se cerró sola como terminada (pasaron 2 días sin que nadie la cerrara).' else 'Trabajo terminado. ¡Califiquen la experiencia!' end);
+end $$;
+
+create or replace function public.cancelar_cita(p_id uuid, p_motivo text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare b public.bookings; quien text; horas numeric; nivel text := 'libre'; n int;
+begin
+  select * into b from bookings where id = p_id for update;
+  if auth.uid() is null or b.id is null or auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status in ('terminada','cancelada','rechazada') then raise exception 'La cita ya está cerrada'; end if;
+  if length(trim(coalesce(p_motivo, ''))) < 3 then raise exception 'Escribe el motivo de la cancelación'; end if;
+  quien := case when auth.uid() = b.provider_id then 'proveedor' else 'cliente' end;
+  horas := extract(epoch from ((b.date + inicio_franja(b.slot)) at time zone 'America/Lima') - now()) / 3600;
+  if b.status in ('confirmada','en_camino','llego') and horas < 24 then nivel := case when horas < 2 or b.status in ('en_camino','llego') then 'grave' else 'tardia' end; end if;
+  update bookings set status = 'cancelada', cancel_reason = ocultar_contacto(trim(p_motivo)), cancelled_by = quien, cancel_user = auth.uid(), cancel_tardia = nullif(nivel, 'libre'),
+    fee_status = case when fee_status = 'retenida' then case when nivel <> 'libre' and quien = 'proveedor' then 'penalidad' else 'devuelta' end else fee_status end where id = p_id;
+  if b.fee_status = 'retenida' then
+    update wallets set retenido = greatest(0, retenido - b.fee) where user_id = b.provider_id;
+    if nivel = 'libre' or quien = 'cliente' then perform mover_saldo(b.provider_id, b.fee, 'devolucion', 'Devolución de retención · cita cancelada', b.id);
+    else insert into wallet_movements (user_id, monto, tipo, txt, booking_id) values (b.provider_id, 0, 'cobro', 'Penalidad por cancelación tardía S/ ' || b.fee, b.id); end if;
+  end if;
+  perform set_config('saveday.sys', '1', true);
+  if nivel <> 'libre' and quien = 'proveedor' then update profiles set penalizado_hasta = now() + interval '7 days' where id = b.provider_id; end if;
+  if nivel <> 'libre' and quien = 'cliente' then
+    select count(*) into n from bookings where cancel_user = b.client_id and cancel_tardia is not null and created_at > now() - interval '90 days';
+    if n >= 3 then update profiles set sin_agendar_hasta = now() + interval '7 days' where id = b.client_id;
+      insert into notifications (user_id, icon, title, body) values (b.client_id, 'shield', 'No podrás agendar por 7 días', '3 cancelaciones tardías en 90 días'); end if;
+  end if;
+  perform set_config('saveday.sys', '', true);
+  perform aviso_cita(b, 'Cita cancelada por ' || case quien when 'proveedor' then 'quien ofrece el servicio' else 'el cliente' end || case when nivel <> 'libre' then ' (tardía)' else '' end || '. Motivo: ' || ocultar_contacto(trim(p_motivo)));
+  insert into notifications (user_id, icon, title, body, chat_id) values (case when quien = 'proveedor' then b.client_id else b.provider_id end, 'x', 'Cita cancelada', ocultar_contacto(trim(p_motivo)), b.conversation_id);
+  return jsonb_build_object('nivel', nivel, 'horas', round(horas, 1));
+end $$;
+
+create or replace function public.abrir_reclamo(p_booking uuid, p_motivo text, p_detalle text, p_fotos text[] default '{}') returns uuid language plpgsql security definer set search_path = public as $$
+declare b public.bookings; r uuid;
+begin
+  select * into b from bookings where id = p_booking;
+  if auth.uid() is null or b.id is null or auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status in ('cancelada','rechazada') then raise exception 'La cita está cancelada'; end if;
+  if b.status = 'terminada' and b.finished_at < now() - interval '72 hours' then raise exception 'Pasó el plazo para reclamar (72 horas)'; end if;
+  insert into reclamos (booking_id, abierto_por, motivo, detalle, evidencias) values (p_booking, auth.uid(), p_motivo, ocultar_contacto(p_detalle), coalesce(p_fotos[1:3], '{}')) returning id into r;
+  perform aviso_cita(b, 'Se abrió un reclamo sobre esta cita. El equipo de SaveDay lo revisará y la comisión queda congelada hasta resolverlo.');
+  return r;
+end $$;
+
+create or replace function public.resolver_reclamo(p_id uuid, p_favor text, p_nota text, p_monto numeric default null, p_sancion text default 'ninguna', p_sancion_a text default 'proveedor') returns void language plpgsql security definer set search_path = public as $$
+declare r public.reclamos; b public.bookings; nueva numeric; quien uuid; penal boolean;
+begin
+  if not public.is_admin() then raise exception 'Solo el equipo resuelve reclamos'; end if;
+  if length(trim(coalesce(p_nota, ''))) < 5 then raise exception 'Escribe una nota para las partes'; end if;
+  select * into r from reclamos where id = p_id; select * into b from bookings where id = r.booking_id for update;
+  if r.estado <> 'abierto' then raise exception 'Este reclamo ya se resolvió'; end if;
+  quien := case when p_sancion_a = 'cliente' then b.client_id else b.provider_id end;
+  update reclamos set estado = case p_favor when 'cliente' then 'a_favor_cliente' when 'parcial' then 'parcial' else 'a_favor_proveedor' end, resuelto_por = auth.uid(), resolucion = p_nota, resuelto_at = now(),
+    monto_ajustado = case when p_favor = 'parcial' then p_monto end, sancion = nullif(p_sancion, 'ninguna'), sancion_a = case when p_sancion <> 'ninguna' then quien end where id = p_id;
+  penal := r.motivo = 'no_vino';   -- no presentarse: la comisión no se devuelve, queda como penalidad
+  if p_favor = 'cliente' then
+    if b.fee_status in ('retenida','cobrada') then
+      update wallets set retenido = greatest(0, retenido - case when b.fee_status = 'retenida' then b.fee else 0 end) where user_id = b.provider_id;
+      if penal then insert into wallet_movements (user_id, monto, tipo, txt, booking_id) values (b.provider_id, 0, 'cobro', 'Penalidad por no presentarse S/ ' || b.fee, b.id);
+      else perform mover_saldo(b.provider_id, b.fee, 'devolucion', 'Devolución por reclamo resuelto', b.id); end if;
+    end if;
+    update bookings set status = 'cancelada', cancelled_by = 'proveedor', cancel_user = b.provider_id, cancel_reason = 'Reclamo: ' || p_nota,
+      fee_status = case when fee_status in ('retenida','cobrada') then case when penal then 'penalidad' else 'devuelta' end else fee_status end where id = b.id;
+  elsif p_favor = 'parcial' then
+    if p_monto is null or p_monto <= 0 or p_monto >= b.total then raise exception 'El monto ajustado debe ser menor al acordado'; end if;
+    nueva := round(p_monto * 0.07, 2);
+    if b.fee_status in ('retenida','cobrada') and b.fee > nueva then perform mover_saldo(b.provider_id, b.fee - nueva, 'devolucion', 'Ajuste de comisión por reclamo', b.id);
+      if b.fee_status = 'retenida' then update wallets set retenido = greatest(0, retenido - (b.fee - nueva)) where user_id = b.provider_id; end if; end if;
+    update bookings set total = p_monto, fee = nueva where id = b.id;
+    if b.status <> 'terminada' then perform terminar_cita(b.id, true); end if;
+  elsif b.status <> 'terminada' then perform terminar_cita(b.id, true);
+  end if;
+  if p_sancion = 'advertencia' then
+    perform set_config('saveday.sys', '1', true); update profiles set advertencias = advertencias + 1 where id = quien; perform set_config('saveday.sys', '', true);
+    insert into notifications (user_id, icon, title, body) values (quien, 'shield', 'Recibiste una advertencia', p_nota);
+  elsif p_sancion = 'suspension' then perform suspender_usuario(quien, true, 'Reclamo: ' || p_nota);
+  end if;
+end $$;
+
+-- Al agendar, el cliente solo propone: la comisión, el estado del pago y los cierres los pone el sistema
+create or replace function public.cita_limpia() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(auth.role(), '') not in ('anon', 'authenticated') then return new; end if;
+  if new.total is null or new.total <= 0 then raise exception 'Escribe el precio que acordaron'; end if;
+  if new.client_id = new.provider_id then raise exception 'No puedes agendar contigo'; end if;
+  new.fee := null; new.fee_status := null; new.cancel_reason := null; new.cancelled_by := null; new.cancel_user := null; new.cancel_tardia := null;
+  new.finished_at := null; new.auto_closed := false; new.trip_started_at := null; new.llegada_at := null;
+  new.lat := null; new.lng := null; new.pos_at := null; new.client_rated := false; new.provider_rated := false; new.created_at := now();
+  return new;
+end $$;
+drop trigger if exists t_cita_limpia on public.bookings;
+create trigger t_cita_limpia before insert on public.bookings for each row execute function public.cita_limpia();
+
+-- Funciones internas: nadie las llama desde el navegador
+revoke execute on function public.aviso_cita(public.bookings, text) from public, anon, authenticated;
+revoke execute on function public.datos_cita(public.bookings, boolean) from public, anon, authenticated;
+
+-- ==================== v47: reprogramar citas, avisos que faltaban y perfil privado ====================
+alter table public.bookings add column if not exists repro_fecha date;
+alter table public.bookings add column if not exists repro_slot text;
+alter table public.bookings add column if not exists repro_por uuid references public.profiles(id) on delete set null;
+alter table public.bookings add column if not exists repro_n int not null default 0;
+
+-- Una parte propone fecha y hora; no cambia nada hasta que la otra acepta. La comisión retenida sigue igual.
+create or replace function public.proponer_cambio(p_id uuid, p_fecha date, p_slot text) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings; otro uuid; quien text;
+begin
+  select * into b from bookings where id = p_id for update;
+  if auth.uid() is null or b.id is null or auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.status not in ('pendiente', 'confirmada') then raise exception 'Esta cita ya no se puede reprogramar'; end if;
+  if exists (select 1 from reclamos where booking_id = b.id and estado = 'abierto') then raise exception 'La cita tiene un reclamo abierto'; end if;
+  if b.repro_n >= 5 then raise exception 'Ya propusieron 5 cambios para esta cita'; end if;
+  p_slot := trim(coalesce(p_slot, ''));
+  if p_fecha is null or p_slot !~* '^(cualquier hora|[0-9: apm.–-]{3,40})$' or p_slot ~ '[0-9]{3,}' then raise exception 'Elige la fecha y la hora'; end if;
+  if p_fecha > current_date + 180 then raise exception 'Elige una fecha más cercana'; end if;
+  if p_fecha < (now() at time zone 'America/Lima')::date or (p_slot !~* '^cualquier' and (p_fecha + inicio_franja(p_slot)) at time zone 'America/Lima' <= now()) then raise exception 'Esa hora ya pasó'; end if;
+  if p_fecha = b.date and p_slot = b.slot then raise exception 'Es la misma fecha y hora'; end if;
+  if p_slot !~* '^cualquier' and exists (select 1 from bookings x where x.provider_id = b.provider_id and x.id <> b.id and x.date = p_fecha and x.slot = p_slot and x.status in ('pendiente','confirmada','en_camino','llego')) then raise exception 'Esa hora ya está ocupada'; end if;
+  update bookings set repro_fecha = p_fecha, repro_slot = p_slot, repro_por = auth.uid(), repro_n = repro_n + 1 where id = p_id;
+  otro := case when auth.uid() = b.client_id then b.provider_id else b.client_id end;
+  select split_part(full_name, ' ', 1) into quien from profiles where id = auth.uid();
+  perform aviso_cita(b, quien || ' propone cambiar la cita al ' || to_char(p_fecha, 'DD/MM') || ' · ' || p_slot || '. Respóndelo en Panel › Citas.');
+  insert into notifications (user_id, icon, title, body, chat_id) values (otro, 'cal', quien || ' propone otra fecha', to_char(p_fecha, 'DD/MM') || ' · ' || p_slot, b.conversation_id);
+end $$;
+
+-- La otra parte acepta o rechaza; quien propuso también puede retirar su propuesta (p_ok = false)
+create or replace function public.responder_cambio(p_id uuid, p_ok boolean) returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings; otro uuid;
+begin
+  select * into b from bookings where id = p_id for update;
+  if auth.uid() is null or b.id is null or auth.uid() not in (b.client_id, b.provider_id) then raise exception 'No autorizado'; end if;
+  if b.repro_fecha is null then raise exception 'No hay un cambio pendiente'; end if;
+  if b.status not in ('pendiente', 'confirmada') then raise exception 'Esta cita ya no se puede reprogramar'; end if;
+  otro := case when auth.uid() = b.client_id then b.provider_id else b.client_id end;
+  if coalesce(p_ok, false) then
+    if b.repro_por is not distinct from auth.uid() then raise exception 'La otra persona tiene que aceptar el cambio'; end if;
+    if b.repro_fecha < (now() at time zone 'America/Lima')::date or (b.repro_slot !~* '^cualquier' and (b.repro_fecha + inicio_franja(b.repro_slot)) at time zone 'America/Lima' <= now()) then raise exception 'Esa hora ya pasó. Propongan otra.'; end if;
+    begin
+      update bookings set date = b.repro_fecha, slot = b.repro_slot, repro_fecha = null, repro_slot = null, repro_por = null where id = p_id;
+    exception when unique_violation then raise exception 'Esa hora ya está ocupada'; end;
+    delete from recordatorios_enviados where clave like '%' || p_id::text || '%';   -- que el recordatorio salga para la fecha nueva
+    insert into cita_eventos (booking_id, estado, por, nota) values (p_id, 'reprogramada', auth.uid(), to_char(b.date, 'DD/MM') || ' · ' || b.slot || ' → ' || to_char(b.repro_fecha, 'DD/MM') || ' · ' || b.repro_slot);
+    perform aviso_cita(b, 'Cita reprogramada para el ' || to_char(b.repro_fecha, 'DD/MM') || ' · ' || b.repro_slot || '.');
+    insert into notifications (user_id, icon, title, body, chat_id) values (otro, 'cal', 'Aceptaron el cambio de fecha', to_char(b.repro_fecha, 'DD/MM') || ' · ' || b.repro_slot, b.conversation_id);
+  else
+    update bookings set repro_fecha = null, repro_slot = null, repro_por = null where id = p_id;
+    if b.repro_por is distinct from auth.uid() then
+      perform aviso_cita(b, 'No se aceptó el cambio. La cita sigue el ' || to_char(b.date, 'DD/MM') || ' · ' || b.slot || '.');
+      insert into notifications (user_id, icon, title, body, chat_id) values (otro, 'cal', 'No aceptaron el cambio de fecha', 'La cita sigue el ' || to_char(b.date, 'DD/MM') || ' · ' || b.slot, b.conversation_id);
+    else perform aviso_cita(b, 'Se retiró la propuesta de cambio de fecha.'); end if;
+  end if;
+end $$;
+revoke execute on function public.proponer_cambio(uuid, date, text) from public, anon;
+revoke execute on function public.responder_cambio(uuid, boolean) from public, anon;
+
+-- Avisos que faltaban: te eligieron, trabajo terminado, reclamos, reseñas y verificación
+create or replace function public.avisos_v47() returns trigger language plpgsql security definer set search_path = public as $$
+declare b public.bookings; r record;
+begin
+  if tg_table_name = 'needs' then
+    insert into notifications (user_id, icon, title, body, chat_id) select c.provider_id, 'check', '¡Te eligieron!', coalesce(new.subcategory, new.category) || ' · coordinen la fecha', c.id from conversations c where c.id = new.chosen_conversation;
+  elsif tg_table_name = 'bookings' then
+    insert into notifications (user_id, icon, title, body, chat_id)
+    select x, 'check', 'Trabajo terminado', 'Califica cómo te fue', new.conversation_id from unnest(array[new.client_id, new.provider_id]) x where new.auto_closed or x is distinct from auth.uid();
+  elsif tg_table_name = 'reviews' then
+    insert into notifications (user_id, icon, title, body) values (new.provider_id, 'star', 'Tienes una reseña nueva', new.rating || ' de 5 estrellas');
+  elsif tg_table_name = 'profiles' then
+    insert into notifications (user_id, icon, title, body) values (new.id, 'verified', 'Tu identidad fue verificada', 'Tu anuncio ya se puede ver');
+  elsif tg_table_name = 'verifications' then
+    if not exists (select 1 from notifications where user_id = new.user_id and title = 'Revisa tu verificación' and created_at > now() - interval '1 minute') then
+      insert into notifications (user_id, icon, title, body) values (new.user_id, 'shield', 'Revisa tu verificación', left(coalesce(new.notes, 'Hay un dato que no pudimos aprobar'), 80)); end if;
+  elsif tg_table_name = 'reclamos' then
+    select * into b from bookings where id = new.booking_id;
+    if tg_op = 'INSERT' then
+      insert into notifications (user_id, icon, title, body, chat_id) values (case when new.abierto_por = b.client_id then b.provider_id else b.client_id end, 'shield', 'Abrieron un reclamo sobre tu cita', 'El equipo lo revisará', b.conversation_id);
+      insert into notifications (user_id, icon, title, body) select id, 'shield', 'Reclamo nuevo', new.motivo || ' · prioridad ' || coalesce(new.prioridad, 'normal') from profiles where role = 'admin';
+    else
+      insert into notifications (user_id, icon, title, body, chat_id) select x, 'shield', 'Tu reclamo fue resuelto', case new.estado when 'a_favor_cliente' then 'A favor del cliente' when 'parcial' then 'Con un monto ajustado' else 'A favor de quien ofrece el servicio' end, b.conversation_id from unnest(array[b.client_id, b.provider_id]) x;
+    end if;
+  end if;
+  return null;
+end $$;
+drop trigger if exists t_aviso_elegido on public.needs;
+create trigger t_aviso_elegido after update of chosen_conversation on public.needs for each row when (new.chosen_conversation is not null and new.chosen_conversation is distinct from old.chosen_conversation) execute function public.avisos_v47();
+drop trigger if exists t_aviso_terminada on public.bookings;
+create trigger t_aviso_terminada after update of status on public.bookings for each row when (new.status = 'terminada' and old.status <> 'terminada') execute function public.avisos_v47();
+drop trigger if exists t_aviso_resena on public.reviews;
+create trigger t_aviso_resena after insert on public.reviews for each row execute function public.avisos_v47();
+drop trigger if exists t_aviso_verificado on public.profiles;
+create trigger t_aviso_verificado after update of is_verified on public.profiles for each row when (new.is_verified and not old.is_verified) execute function public.avisos_v47();
+drop trigger if exists t_aviso_observado on public.verifications;
+create trigger t_aviso_observado after update of status on public.verifications for each row when (new.status = 'rechazado' and old.status <> 'rechazado') execute function public.avisos_v47();
+drop trigger if exists t_aviso_reclamo on public.reclamos;
+create trigger t_aviso_reclamo after insert on public.reclamos for each row execute function public.avisos_v47();
+drop trigger if exists t_aviso_resuelto on public.reclamos;
+create trigger t_aviso_resuelto after update of estado on public.reclamos for each row when (old.estado = 'abierto' and new.estado <> 'abierto') execute function public.avisos_v47();
+
+-- Los campos de reprogramar tampoco los puede poner el cliente al agendar
+create or replace function public.cita_sin_repro() returns trigger language plpgsql set search_path = public as $$
+begin new.repro_fecha := null; new.repro_slot := null; new.repro_por := null; new.repro_n := 0; return new; end $$;
+drop trigger if exists t_cita_sin_repro on public.bookings;
+create trigger t_cita_sin_repro before insert on public.bookings for each row execute function public.cita_sin_repro();
+
+-- Perfil: la fecha de nacimiento, el final del DNI y el motivo de suspensión solo los ve su dueño
+create or replace function public.mi_perfil() returns setof public.profiles language sql stable security definer set search_path = public as $$ select * from profiles where id = auth.uid() $$;
+revoke execute on function public.mi_perfil() from public, anon;
+revoke select on public.profiles from anon, authenticated;
+do $$ begin
+  execute (select 'grant select (' || string_agg(quote_ident(column_name), ', ' order by ordinal_position) || ') on public.profiles to anon, authenticated'
+    from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name not in ('fecha_nacimiento', 'dni_ult', 'motivo_suspension'));
+end $$;
+
+-- ==================== v48: saldo mínimo para cotizar y calificaciones que cierran ====================
+-- Sin saldo para la comisión no se puede ofrecer: antes solo lo revisaba la app, y en las urgencias no
+create or replace function public.saldo_para_cotizar() returns trigger language plpgsql security definer set search_path = public as $$
+declare monto numeric; tengo numeric;
+begin
+  if new.kind <> 'quote' or coalesce(auth.role(), '') not in ('anon', 'authenticated') then return new; end if;
+  monto := nullif(new.data->>'amount', '')::numeric;
+  if monto is null or monto <= 0 then raise exception 'Escribe un precio válido'; end if;
+  select saldo into tengo from wallets where user_id = (select provider_id from conversations where id = new.conversation_id);
+  if coalesce(tengo, 0) < round(monto * 0.07, 2) then raise exception 'Te falta saldo para la comisión (S/ %). Recarga para poder ofrecer.', round(monto * 0.07, 2); end if;
+  return new;
+end $$;
+drop trigger if exists z_saldo_para_cotizar on public.messages;
+create trigger z_saldo_para_cotizar before insert on public.messages for each row execute function public.saldo_para_cotizar();
+
+-- Al calificar, la cita queda marcada (la app no tiene permiso para cambiar la cita directamente)
+create or replace function public.marca_calificada() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_table_name = 'reviews' then update bookings set client_rated = true where id = new.booking_id;
+  else update bookings set provider_rated = true where id = new.booking_id; end if;
+  return null;
+end $$;
+drop trigger if exists t_marca_cliente on public.reviews;
+create trigger t_marca_cliente after insert on public.reviews for each row execute function public.marca_calificada();
+drop trigger if exists t_marca_proveedor on public.client_reviews;
+create trigger t_marca_proveedor after insert on public.client_reviews for each row execute function public.marca_calificada();
+update public.bookings b set client_rated = true where not client_rated and exists (select 1 from public.reviews r where r.booking_id = b.id);
+update public.bookings b set provider_rated = true where not provider_rated and exists (select 1 from public.client_reviews r where r.booking_id = b.id);
+
+-- ==================== v49: quien respondió un pedido se entera cuando se cierra ====================
+create or replace function public.aviso_pedido_cerrado() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(new.vencida, false) then return null; end if;
+  insert into notifications (user_id, icon, title, body, chat_id)
+  select distinct on (c.provider_id) c.provider_id, 'x', case when new.chosen_conversation is null then 'El cliente canceló su pedido' else 'El cliente eligió otra propuesta' end, coalesce(new.subcategory, new.category), c.id
+  from conversations c where c.need_id = new.id and c.id is distinct from new.chosen_conversation and exists (select 1 from messages m where m.conversation_id = c.id and m.kind = 'quote');
+  return null;
+end $$;
+drop trigger if exists t_aviso_pedido_cerrado on public.needs;
+create trigger t_aviso_pedido_cerrado after update of status on public.needs for each row when (old.status = 'abierta' and new.status = 'cerrada') execute function public.aviso_pedido_cerrado();
+
+-- ==================== v50: avisos en el celular aunque la app esté cerrada (Firebase) ====================
+-- Cada aviso nuevo llama a la función enviar-push. Se configura en private.ajustes: push_url y push_secreto.
+-- La clave de Firebase vive solo en el secreto FIREBASE_CUENTA de la función.
+do $$ begin create extension if not exists pg_net; exception when others then raise notice 'Sin pg_net: no se enviarán avisos al celular'; end $$;
+create table if not exists public.push_tokens (
+  token text primary key check (length(token) between 20 and 4096),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  updated_at timestamptz not null default now());
+create index if not exists push_tokens_user on public.push_tokens (user_id);
+alter table public.push_tokens enable row level security;      -- sin políticas: solo las funciones de abajo
+revoke all on public.push_tokens from anon, authenticated;
+
+create or replace function public.guardar_push(p_token text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Inicia sesión'; end if;
+  insert into push_tokens (token, user_id) values (p_token, auth.uid()) on conflict (token) do update set user_id = excluded.user_id, updated_at = now();
+  delete from push_tokens where user_id = auth.uid() and token not in (select token from push_tokens where user_id = auth.uid() order by updated_at desc limit 10);
+end $$;
+create or replace function public.quitar_push(p_token text) returns void language sql security definer set search_path = public as $$
+  delete from push_tokens where token = p_token and user_id = auth.uid() $$;
+revoke execute on function public.guardar_push(text), public.quitar_push(text) from public, anon;
+grant execute on function public.guardar_push(text), public.quitar_push(text) to authenticated;
+
+-- Lo que necesita la función para enviar un aviso. Devuelve null si no hay a quién o no corresponde.
+create or replace function public.push_datos(p_id uuid, p_secreto text) returns jsonb language plpgsql stable security definer set search_path = public, private as $$
+declare a public.notifications; n public.needs; urg boolean := false; t jsonb;
+begin
+  if p_secreto is null or p_secreto is distinct from (select valor from private.ajustes where clave = 'push_secreto') then raise exception 'No autorizado'; end if;
+  select * into a from notifications where id = p_id;
+  if not found or a.read then return null; end if;
+  select jsonb_agg(token) into t from push_tokens where user_id = a.user_id;
+  if t is null then return null; end if;
+  if a.need_id is not null and a.title like 'Nueva solicitud%' then
+    select * into n from needs where id = a.need_id;
+    if n.status <> 'abierta' then return null; end if;
+    -- al celular solo llegan los pedidos de su especialidad; los demás del rubro quedan en la campana
+    if n.subcategory is not null and not exists (select 1 from services s where s.provider_id = a.user_id and s.is_active and (s.subcategory = n.subcategory or n.subcategory = any (s.subcategories))) then return null; end if;
+    urg := n.urgent and n.when_txt like 'Ahora%';
+    a.title := case when urg then '⚡ Urgente: ' else 'Te piden: ' end || coalesce(n.subcategory, n.category);
+    a.body := left(coalesce(nullif(trim(n.description), ''), 'Toca para verlo'), 90) || ' · ' || coalesce(n.district, '');
+  end if;
+  return jsonb_build_object('tokens', t, 'urgente', urg, 'titulo', a.title, 'cuerpo', coalesce(a.body, ''), 'chat', a.chat_id, 'need', a.need_id);
+end $$;
+create or replace function public.push_borrar(p_tokens text[], p_secreto text) returns void language plpgsql security definer set search_path = public, private as $$
+begin
+  if p_secreto is null or p_secreto is distinct from (select valor from private.ajustes where clave = 'push_secreto') then raise exception 'No autorizado'; end if;
+  delete from push_tokens where token = any (p_tokens);
+end $$;
+revoke execute on function public.push_datos(uuid, text), public.push_borrar(text[], text) from public, anon, authenticated;
+grant execute on function public.push_datos(uuid, text), public.push_borrar(text[], text) to service_role;
+
+create or replace function public.enviar_push() returns trigger language plpgsql security definer set search_path = public, private as $$
+declare u text; s text;
+begin
+  if not exists (select 1 from push_tokens where user_id = new.user_id) then return null; end if;
+  select valor into u from private.ajustes where clave = 'push_url'; select valor into s from private.ajustes where clave = 'push_secreto';
+  if u is null or s is null then return null; end if;
+  execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 8000)' using u, jsonb_build_object('id', new.id), jsonb_build_object('Content-Type', 'application/json', 'x-push-secreto', s);
+  return null;
+exception when others then return null;      -- un problema con los avisos nunca frena el pedido, el chat ni la cita
+end $$;
+revoke execute on function public.enviar_push() from public, anon, authenticated;
+drop trigger if exists t_enviar_push on public.notifications;
+create trigger t_enviar_push after insert on public.notifications for each row execute function public.enviar_push();
+
+-- ==================== v51: avisos con marca, foto, botones y respuesta directa ====================
+-- Fecha corta para los avisos: 2026-12-29 o 29/12 se leen "Hoy", "Mañana" o el día
+create or replace function public.dia_aviso(p_dia date) returns text language sql stable set search_path = public as $$
+  select case p_dia - (now() at time zone 'America/Lima')::date when 0 then 'Hoy' when 1 then 'Mañana'
+    else (array['domingo','lunes','martes','miércoles','jueves','viernes','sábado'])[extract(dow from p_dia)::int + 1] || ' ' || to_char(p_dia, 'DD/MM') end $$;
+
+-- Cuánto falta para llegar. Es un estimado: distancia en línea recta con 35 % más por las calles, a 20 km/h
+create or replace function public.viaje_estimado(p_booking uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare b public.bookings; u public.solicitud_ubicacion; s public.cita_ubicaciones; d double precision; total double precision;
+begin
+  select * into b from bookings where id = p_booking;
+  select su.* into u from solicitud_ubicacion su join conversations c on c.need_id = su.need_id where c.id = b.conversation_id;
+  if b.status <> 'en_camino' or u.lat is null then return null; end if;
+  select * into s from cita_ubicaciones where booking_id = b.id and evento = 'salida' order by created_at desc limit 1;
+  d := km(coalesce(b.lat, s.lat), coalesce(b.lng, s.lng), u.lat, u.lng);
+  if d is null then return null; end if;
+  total := greatest(coalesce(km(s.lat, s.lng, u.lat, u.lng), d), d, 0.05);
+  return jsonb_build_object('km', round(d::numeric, 1), 'min', greatest(1, ceil(d * 1.35 / 20 * 60))::int, 'avance', least(95, greatest(5, round((1 - d / total) * 100)))::int);
+end $$;
+revoke execute on function public.viaje_estimado(uuid) from public, anon, authenticated;
+
+drop function if exists public.push_datos(uuid, text);
+create or replace function public.push_datos(p_id uuid, p_secreto text, p_sigue boolean default false) returns jsonb language plpgsql stable security definer set search_path = public, private as $$
+declare a public.notifications; n public.needs; c public.conversations; b public.bookings; m public.messages; p public.profiles; s public.services; t jsonb; v jsonb; d jsonb; quien text; k double precision; base numeric;
+begin
+  if p_secreto is null or p_secreto is distinct from (select valor from private.ajustes where clave = 'push_secreto') then raise exception 'No autorizado'; end if;
+  select * into a from notifications where id = p_id;
+  if not found or (a.read and not p_sigue) then return null; end if;
+  select jsonb_agg(token) into t from push_tokens where user_id = a.user_id;
+  if t is null then return null; end if;
+  d := jsonb_build_object('tokens', t, 'tipo', 'general', 'canal', 'Aviso', 'titulo', a.title, 'cuerpo', coalesce(a.body, ''), 'chat', a.chat_id, 'need', a.need_id, 'etiqueta', a.id);
+
+  -- Pedido nuevo para un proveedor
+  if a.need_id is not null and a.title like 'Nueva solicitud%' then
+    select * into n from needs where id = a.need_id;
+    if n.status <> 'abierta' then return null; end if;
+    -- al celular solo llegan los pedidos de su especialidad; los demás del rubro quedan en la campana
+    select * into s from services x where x.provider_id = a.user_id and x.is_active and (n.subcategory is null or x.subcategory = n.subcategory or n.subcategory = any (x.subcategories)) order by (x.subcategory = n.subcategory) desc limit 1;
+    if not found then return null; end if;
+    if n.urgent and n.when_txt like 'Ahora%' then
+      select km(x.lat, x.lng, coalesce(n.lat, y.lat), coalesce(n.lng, y.lng)) into k from distritos x left join distritos y on y.nombre = n.district where x.nombre = s.district;
+      base := round(coalesce(nullif(case when s.unit::text like '%hora%' then s.price * 2 else s.price end, 0), 60));      -- lo mismo que sugiere la alerta de la app
+      return d || jsonb_build_object('tipo', 'urgente', 'canal', 'Urgente', 'etiqueta', 'pedido-' || n.id,
+        'titulo', coalesce(n.subcategory, n.category) || case when k is null then ' en ' || coalesce(n.district, 'tu zona') when k < 1 then ' a menos de 1 km' else ' a ' || round(k::numeric, 1) || ' km' end,
+        'cuerpo', '“' || left(coalesce(nullif(trim(n.description), ''), 'Necesita ayuda ahora'), 90) || '”. Recibes S/ ' || round(round(base * 1.2) * 0.93) || '.');
+    end if;
+    return d || jsonb_build_object('tipo', 'pedido', 'canal', 'Pedido nuevo', 'etiqueta', 'pedido-' || n.id, 'titulo', 'Te piden ' || coalesce(n.subcategory, n.category),
+      'cuerpo', left(coalesce(nullif(trim(n.description), ''), 'Toca para verlo'), 90) || ' · ' || coalesce(n.district, ''));
+  end if;
+  if a.chat_id is null then return d; end if;
+
+  -- Avisos de una conversación: se muestra a la otra persona
+  select * into c from conversations where id = a.chat_id;
+  select * into p from profiles where id = case when c.client_id = a.user_id then c.provider_id else c.client_id end;
+  quien := split_part(coalesce(p.full_name, ''), ' ', 1);
+  if quien <> '' then d := d || jsonb_build_object('nombre', quien, 'seed', p.avatar_seed, 'g', p.gender, 'edad', extract(year from now())::int - p.birth_year); end if;
+  select * into b from bookings where conversation_id = c.id and status not in ('cancelada', 'rechazada') order by created_at desc limit 1;
+  if a.icon = 'chat' then
+    select * into m from messages where conversation_id = c.id and kind = 'text' and sender_id = p.id and created_at <= a.created_at + interval '1 second' order by created_at desc limit 1;
+    return d || jsonb_build_object('tipo', 'chat', 'canal', 'Mensajes', 'etiqueta', 'chat-' || c.id, 'titulo', quien, 'cuerpo', left(coalesce(m.body, a.body, ''), 300));
+  elsif a.icon = 'img' then
+    return d || jsonb_build_object('tipo', 'chat', 'canal', 'Mensajes', 'etiqueta', 'chat-' || c.id, 'titulo', quien, 'cuerpo', '📷 Te envió una foto');
+  elsif a.icon = 'quote' and c.client_id = a.user_id and a.body like 'S/ %' then
+    select * into m from messages where conversation_id = c.id and kind = 'quote' order by created_at desc limit 1;
+    select * into n from needs where id = c.need_id;
+    return d || jsonb_build_object('tipo', 'oferta', 'canal', case when a.title like '%nuevo precio%' then 'Nuevo precio' else 'Cotización' end, 'etiqueta', 'oferta-' || c.id, 'need', c.need_id,
+      'titulo', quien || ' te ofrece ' || a.body, 'cuerpo', coalesce(nullif(left(m.data->>'detail', 110), ''), n.subcategory, 'Toca para verla'));
+  elsif a.icon = 'truck' and b.id is not null then
+    if b.status <> 'en_camino' then return null; end if;
+    v := viaje_estimado(b.id);
+    return d || jsonb_build_object('tipo', 'camino', 'canal', 'En camino', 'etiqueta', 'viaje-' || b.id, 'cita', b.id, 'sigue', p_sigue,
+      'salio', to_char(b.trip_started_at at time zone 'America/Lima', 'HH24:MI'), 'avance', coalesce(v->'avance', '5'),
+      'titulo', case when v is null then quien || ' va en camino' else quien || ' llega en unos ' || (v->>'min') || ' min' end,
+      'cuerpo', case when v is null then 'Síguelo en el mapa' else 'Está a ' || case when (v->>'km')::numeric < 0.3 then 'menos de 300 m' else (v->>'km') || ' km' end end);
+  elsif a.icon = 'pin' and b.id is not null then
+    return d || jsonb_build_object('tipo', 'cita', 'canal', 'Llegó', 'etiqueta', 'viaje-' || b.id, 'cita', b.id, 'titulo', quien || ' ya llegó', 'cuerpo', 'Está en tu domicilio.');
+  elsif a.title = 'Trabajo terminado' and b.id is not null and b.status = 'terminada' then
+    if c.client_id = a.user_id and not b.client_rated then return d || jsonb_build_object('tipo', 'califica', 'canal', 'Terminado', 'etiqueta', 'viaje-' || b.id, 'cita', b.id, 'titulo', '¿Cómo te fue con ' || quien || '?', 'cuerpo', 'Califícalo sin abrir la app.'); end if;
+    return d || jsonb_build_object('tipo', 'cita', 'canal', 'Terminado', 'etiqueta', 'viaje-' || b.id, 'cita', b.id, 'titulo', 'Trabajo terminado con ' || quien, 'cuerpo', 'Cuéntanos cómo te fue.');
+  elsif a.icon = 'cal' or a.icon = 'x' then
+    if b.id is not null and a.title = 'Cita confirmada' then d := d || jsonb_build_object('titulo', quien || ' confirmó tu cita', 'cuerpo', dia_aviso(b.date) || ' · ' || b.slot); end if;
+    if b.id is not null and a.title like 'Nueva cita de%' then d := d || jsonb_build_object('titulo', quien || ' quiere una cita', 'cuerpo', dia_aviso(b.date) || ' · ' || b.slot || '. Falta que confirmes.'); end if;
+    if a.title = 'Cita cancelada' then d := d || jsonb_build_object('titulo', quien || ' canceló la cita'); end if;
+    return d || jsonb_build_object('tipo', case when a.icon = 'x' then 'general' else 'cita' end, 'canal', 'Cita', 'etiqueta', 'cita-' || c.id, 'cita', b.id);
+  end if;
+  return d;
+end $$;
+revoke execute on function public.push_datos(uuid, text, boolean) from public, anon, authenticated;
+grant execute on function public.push_datos(uuid, text, boolean) to service_role;
+
+-- Mientras viene en camino, el mismo aviso se actualiza con los minutos que faltan (un punto por minuto)
+create or replace function public.actualizar_viaje() returns trigger language plpgsql security definer set search_path = public, private as $$
+declare u text; s text; i uuid;
+begin
+  select n.id into i from notifications n join bookings b on b.conversation_id = n.chat_id and b.client_id = n.user_id
+    where b.id = new.booking_id and n.icon = 'truck' and exists (select 1 from push_tokens t where t.user_id = n.user_id) order by n.created_at desc limit 1;
+  select valor into u from private.ajustes where clave = 'push_url'; select valor into s from private.ajustes where clave = 'push_secreto';
+  if i is null or u is null or s is null then return null; end if;
+  execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 8000)' using u, jsonb_build_object('id', i, 'sigue', true), jsonb_build_object('Content-Type', 'application/json', 'x-push-secreto', s);
+  return null;
+exception when others then return null;
+end $$;
+revoke execute on function public.actualizar_viaje() from public, anon, authenticated;
+drop trigger if exists t_actualizar_viaje on public.cita_ubicaciones;
+create trigger t_actualizar_viaje after insert on public.cita_ubicaciones for each row when (new.evento = 'posicion') execute function public.actualizar_viaje();
+
+-- Responder un mensaje o calificar desde el aviso, sin abrir la app. Vale el celular registrado (su token) con un aviso suyo de los últimos 7 días.
+-- Pasa por las mismas reglas que la app: oculta teléfonos, límite de mensajes, cuenta activa y una reseña por cita.
+create or replace function public.accion_aviso(p_token text, p_id uuid, p_accion text, p_valor text) returns text language plpgsql security definer set search_path = public as $$
+declare a public.notifications; c public.conversations; b public.bookings; e int;
+begin
+  select n.* into a from notifications n join push_tokens t on t.user_id = n.user_id where n.id = p_id and t.token = p_token and n.created_at > now() - interval '7 days';
+  if not found then raise exception 'Este aviso ya no está disponible'; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', a.user_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a.user_id::text, true);
+  if not coalesce(estoy_activo(), false) then raise exception 'Tu cuenta no está activa'; end if;
+  select * into c from conversations where id = a.chat_id and a.user_id in (client_id, provider_id);
+  if not found then raise exception 'Este aviso no tiene conversación'; end if;
+  if p_accion = 'responder' then
+    if a.icon not in ('chat', 'img') then raise exception 'Este aviso no se puede responder'; end if;
+    if length(trim(coalesce(p_valor, ''))) = 0 then raise exception 'Escribe un mensaje'; end if;
+    insert into messages (conversation_id, sender_id, kind, body) values (c.id, a.user_id, 'text', left(trim(p_valor), 1000));
+  elsif p_accion = 'calificar' then
+    if a.title <> 'Trabajo terminado' then raise exception 'Este aviso no se puede calificar'; end if;
+    if coalesce(p_valor, '') !~ '^[1-5]$' then raise exception 'Elige de 1 a 5 estrellas'; end if; e := p_valor::int;
+    select * into b from bookings where conversation_id = c.id and client_id = a.user_id and status = 'terminada' order by finished_at desc nulls last limit 1;
+    if not found then raise exception 'Esta cita aún no termina'; end if;
+    if b.client_rated then raise exception 'Ya calificaste esta cita'; end if;
+    insert into reviews (author_id, provider_id, booking_id, rating) values (a.user_id, b.provider_id, b.id, e);
+    update bookings set client_rated = true where id = b.id;
+  else raise exception 'Acción no válida'; end if;
+  update notifications set read = true where id = a.id;
+  return 'ok';
+end $$;
+revoke execute on function public.accion_aviso(text, uuid, text, text) from public;
+grant execute on function public.accion_aviso(text, uuid, text, text) to anon, authenticated;

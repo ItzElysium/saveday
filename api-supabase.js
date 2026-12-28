@@ -24,9 +24,9 @@
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return (cached = null);
     if (cached && cached.id === user.id) return cached;
-    const p = ok(await sb.from('profiles').select('*').eq('id', user.id).single());
+    const p = ok(await sb.rpc('mi_perfil').single());
     sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', user.id).then(() => {});
-    return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed,
+    return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed, dist: p.district || null,
       emailOk: !!user.email_confirmed_at, tipo: p.tipo_cuenta || 'persona', dni: p.dni_ult ? '•••••' + p.dni_ult : null, suspended: !!p.suspended, google: (user.app_metadata || {}).provider === 'google', photo: (user.user_metadata || {}).avatar_url || null });
   }
   sb.auth.onAuthStateChange(ev => { cached = null; window.dispatchEvent(new Event('saveday:auth')); if (ev === 'PASSWORD_RECOVERY') window.dispatchEvent(new Event('saveday:recovery'));
@@ -67,7 +67,8 @@
     async changePassword(actual, nueva) { const u = await me(); if (actual) ok(await sb.auth.signInWithPassword({ email: u.email, password: actual })); ok(await sb.auth.updateUser({ password: nueva })); },
     async registerDni(dni) { ok(await sb.rpc('registrar_dni', { p_dni: String(dni).trim() })); cached = null; return me(); },
     async signInGoogle() { ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } })) },
-    async signOut() { await sb.auth.signOut(); cached = null },
+    async signOut() { try { const t = window.SaveDayNativo && SaveDayNativo.token(); if (t) await sb.rpc('quitar_push', { p_token: t }); } catch (e) {} await sb.auth.signOut(); cached = null },
+    async savePush(token) { ok(await sb.rpc('guardar_push', { p_token: token })) },
 
     async listServices() {
       const [rows, stats] = await Promise.all([
@@ -241,7 +242,8 @@
   async function perfiles(ids) { ids = [...new Set(ids.filter(Boolean))]; if (!ids.length) return {}; return Object.fromEntries(ok(await sb.from('profiles').select(PCOLS).in('id', ids)).map(p => [p.id, p])); }
   async function subsDe(ids) { ids = [...new Set(ids.filter(Boolean))]; if (!ids.length) return {}; return Object.fromEntries(ok(await sb.from('services').select('id,subcategory').in('id', ids)).map(s => [s.id, s.subcategory])); }
   const need = async () => { const u = await me(); if (!u) throw new Error('Inicia sesión'); return u; };
-  const verBooking = b => ({ id: b.id, chatId: b.conversation_id, clientId: b.client_id, providerId: b.provider_id, serviceId: b.service_id, date: b.date, slot: b.slot, hours: b.hours, desc: b.description, total: +b.total, status: b.status });
+  const verBooking = b => ({ id: b.id, chatId: b.conversation_id, clientId: b.client_id, providerId: b.provider_id, serviceId: b.service_id, date: b.date, slot: b.slot, hours: b.hours, desc: b.description, total: +b.total, status: b.status,
+    repro: b.repro_fecha ? { date: b.repro_fecha, slot: b.repro_slot, mine: b.repro_por === (cached || {}).id } : null });
   const verNeed = (n, p) => ({ id: n.id, clientId: n.client_id, clientInfo: persona(p || { full_name: n.full_name, gender: n.gender, birth_year: n.birth_year, avatar_seed: n.avatar_seed }), cat: n.category, sub: n.subcategory, desc: n.description, budget: n.budget, when: n.when_txt, urgent: n.urgent, dist: n.district, ts: new Date(n.created_at).getTime(), status: n.status });
 
   Object.assign(window.API, {
@@ -255,7 +257,7 @@
       let cotMePiden = 0, cotPedi = 0;
       try { cotMePiden = (await this.providerNeeds()).filter(n => n.nueva && n.status === 'abierta').length; } catch (e) {}
       try { const p = ok(await sb.from('profiles').select('quotes_seen_at').eq('id', u.id).single());
-        const mias = ok(await sb.from('conversations').select('id').eq('client_id', u.id).not('need_id', 'is', null)).map(c => c.id);
+        const mias = ok(await sb.from('conversations').select('id, needs!conversations_need_fk!inner(status)').eq('client_id', u.id).eq('needs.status', 'abierta')).map(c => c.id);
         if (mias.length) { const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).in('conversation_id', mias).eq('kind', 'quote').gt('created_at', p.quotes_seen_at); cotPedi = count || 0; } } catch (e) {}
       return { msgs, notis: notis || 0, cotMePiden, cotPedi, cot: cotMePiden + cotPedi };
     },
@@ -367,7 +369,7 @@
     },
     async myNeeds() {
       const u = await need();
-      const rows = ok(await sb.from('needs').select('*, solicitud_ubicacion(lat, lng, address), conversations(id, messages(kind))').eq('client_id', u.id).order('created_at', { ascending: false }));
+      const rows = ok(await sb.from('needs').select('*, solicitud_ubicacion(lat, lng, address), conversations!conversations_need_fk(id, messages(kind))').eq('client_id', u.id).order('created_at', { ascending: false }));
       const fotos = rows.flatMap(n => [n.photo_path, n.audio_path]).filter(Boolean);
       const firm = fotos.length ? Object.fromEntries((ok(await sb.storage.from('solicitudes').createSignedUrls(fotos, 3600)) || []).map(x => [x.path, x.signedUrl])) : {};
       return rows.map(n => ({ ...verNeed(n, {}), slot: n.slot, date: n.need_date, hora: n.hora, addr: (n.solicitud_ubicacion || {}).address || null, budgetAmt: n.budget_amount, whenKey: n.when_key, chosenChat: n.chosen_conversation, foto: firm[n.photo_path] || null, audioUrl: firm[n.audio_path] || null,
@@ -578,6 +580,9 @@
     async startTrip(id, pos) { ok(await sb.rpc('viaje_cita', { p_id: id, p_paso: 'camino', p_lat: pos ? pos.lat : null, p_lng: pos ? pos.lng : null, p_acc: pos ? pos.acc : null })); },
     async arrived(id, _sinCodigo, pos) { ok(await sb.rpc('viaje_cita', { p_id: id, p_paso: 'llegue', p_lat: pos ? pos.lat : null, p_lng: pos ? pos.lng : null, p_acc: pos ? pos.acc : null })); },
     async updateLocation(id, lat, lng, acc) { await sb.rpc('ubicacion_cita', { p_id: id, p_lat: lat, p_lng: lng, p_acc: acc || null }); },
+    // Reprogramar: una parte propone y la otra acepta
+    async proposeChange(id, date, slot) { ok(await sb.rpc('proponer_cambio', { p_id: id, p_fecha: date, p_slot: slot })); },
+    async answerChange(id, yes) { ok(await sb.rpc('responder_cambio', { p_id: id, p_ok: !!yes })); },
     async trackBooking(id) { const b = ok(await sb.from('bookings').select('lat,lng,pos_at,status').eq('id', id).single());
       return { pos: b.status === 'en_camino' && b.lat != null ? [b.lat, b.lng] : null, progress: null, eta: null, km: null, posAt: b.pos_at ? Date.parse(b.pos_at) : null }; },
     async bookingLocations(id) { return (ok(await sb.from('cita_ubicaciones').select('*').eq('booking_id', id).order('created_at')) || []).map(r => ({ ...r, ts: Date.parse(r.created_at) })); }
