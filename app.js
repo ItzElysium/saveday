@@ -486,6 +486,7 @@ VIEWS.cuenta = async function(){
   if (S.user.role === 'proveedor') return panelProveedor();
   return panelCliente();
 };
+const EN_APP = /SaveDayApp\//.test(navigator.userAgent);   // Google no permite su ingreso dentro de la app de Android
 function login(modo, rolIni){
   let mode = modo || 'in';
   const draw = () => {
@@ -508,7 +509,7 @@ function login(modo, rolIni){
       ${mode==='up' ? `<label class="check acep" id="acepbox"><input type="checkbox" id="acep"> <span>He leído y acepto los <button type="button" class="link" data-legal="terminos">términos y condiciones de uso</button> y la <button type="button" class="link" data-legal="privacidad">política de datos personales</button> (Ley 29733). Mi DNI se usa solo para verificar que soy una sola persona.</span></label><span class="note bad-t" id="acepmsg" role="alert"></span>
         <div id="captcha"></div>` : ''}
       <button class="btn big" type="submit">${mode==='in'?'Ingresar':'Crear cuenta'}</button>
-      ${C.GOOGLE_ACTIVO ? '<div class="or">o</div><div id="ggbox" class="ggbox"><button class="btn line gg" type="button" id="gg"><span class="glogo" aria-hidden="true"></span>Continuar con Google</button></div>' : ''}
+      ${EN_APP && mode === 'in' ? '<p class="note">¿Te registraste con Google? Entra a la web de SaveDay, abre Perfil › Seguridad y cuenta, crea una contraseña y úsala aquí con tu mismo correo.</p>' : ''}${C.GOOGLE_ACTIVO && !EN_APP ? '<div class="or">o</div><div id="ggbox" class="ggbox"><button class="btn line gg" type="button" id="gg"><span class="glogo" aria-hidden="true"></span>Continuar con Google</button></div>' : ''}
       ${mode==='up' ? `<div class="field"><label for="aref">Código de invitación (opcional)</label><input id="aref" maxlength="12" autocomplete="off" value="${esc(refGuardado()||'')}" placeholder="Ej. LUIS42"></div>` : ''}
     </form></div>`;
     let role = 'cliente';
@@ -525,7 +526,7 @@ function login(modo, rolIni){
     if (mode === 'up') montarCaptcha();
     if ($('#gg')) $('#gg').onclick = run(async () => { if (mode === 'up' && !$('#acep').checked) return faltaAceptar(); await entrarConGoogle(); });
     { const ac = $('#acep'); if (ac) ac.onchange = () => { if (ac.checked) { $('#acepmsg').textContent = ''; $('#acepbox').classList.remove('falta'); } }; }
-    if (C.GOOGLE_ACTIVO && C.GOOGLE_CLIENT_ID) prepararGoogle();
+    if (C.GOOGLE_ACTIVO && !EN_APP && C.GOOGLE_CLIENT_ID) prepararGoogle();
     $('#af').onsubmit = run(async e => { e.preventDefault();
       if (mode === 'in') { await API.signIn({ email: $('#ae').value, password: $('#ap').value }); return loggedIn(); }
       if (!$('#acep').checked && $('#an').value.trim().split(/\s+/).length > 1 && /^\d{8}$/.test($('#adni').value.trim()) && edadDe(($('#anac') || {}).value) >= 18 && $('#ap').value.length >= 8 && /[a-z]/i.test($('#ap').value) && /\d/.test($('#ap').value) && /@/.test($('#ae').value)) return faltaAceptar();
@@ -2188,7 +2189,7 @@ async function pintarSeguridad(){
     <div class="seglist">
       <div class="segitem ok">${I('user')}<div><b>Usuario</b><span>${esc(u.email)}</span></div></div>
       <div class="segitem ${u.dni ? 'ok' : 'warn'}">${I('idcard')}<div><b>DNI</b><span>${u.dni ? esc(u.dni) + ' · registrado, una cuenta por persona' : 'Sin registrar: lo necesitas para ofrecer servicios y recibir bonos'}</span></div>${u.dni ? '' : '<button class="btn sm aji" id="sgd">Registrar</button>'}</div>
-      <div class="segitem">${I('key')}<div><b>Contraseña</b><span>${u.google ? 'Ingresas con Google' : 'Cámbiala si crees que alguien la conoce'}</span></div><button class="btn sm line" id="sgc">Cambiar</button></div>
+      <div class="segitem">${I('key')}<div><b>Contraseña</b><span>${u.google ? 'Crea una para entrar también desde la app de Android' : 'Cámbiala si crees que alguien la conoce'}</span></div><button class="btn sm line" id="sgc">${u.google ? 'Crear' : 'Cambiar'}</button></div>
       <div class="segitem">${I('chat')}<div><b>Ayuda y soporte</b><span>${tk.length ? `${tk.length} ${tk.length === 1 ? 'ticket' : 'tickets'}${abiertos ? ` · ${abiertos} abierto${abiertos > 1 ? 's' : ''}` : ''}` : 'Escríbenos si algo salió mal'}</span></div><button class="btn sm line" id="sgt">Abrir</button></div>
     </div>`;
   const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
@@ -2197,10 +2198,10 @@ async function pintarSeguridad(){
       <div class="field"><label for="ddn">DNI</label><input id="ddn" inputmode="numeric" maxlength="8"></div><button class="btn big aji" id="ddok">Guardar</button></div>`);
     $('#ddn').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
     $('#ddok').onclick = run(async () => { await API.registerDni($('#ddn').value); close(); await refreshUser(); toast('DNI registrado'); render(); }); });
-  on('sgc', () => { if (u.google && API.mode !== 'demo') return toast('Ingresas con Google: tu contraseña la maneja Google');
-    openModal(`<div class="pad"><h2>Cambiar contraseña</h2>${u.google ? '' : '<div class="field"><label for="ca1">Contraseña actual</label><input id="ca1" type="password" autocomplete="current-password"></div>'}
+  on('sgc', () => { 
+    openModal(`<div class="pad"><h2>${u.google ? 'Crea tu contraseña' : 'Cambiar contraseña'}</h2>${u.google ? '' : '<div class="field"><label for="ca1">Contraseña actual</label><input id="ca1" type="password" autocomplete="current-password"></div>'}
       <div class="field"><label for="ca2">Nueva contraseña</label><input id="ca2" type="password" autocomplete="new-password"><span class="note">8 caracteres o más, con letras y números.</span></div><button class="btn big aji" id="caok">Guardar</button></div>`);
-    $('#caok').onclick = run(async () => { await API.changePassword(($('#ca1') || {}).value || '', $('#ca2').value); close(); toast('Contraseña actualizada'); }); });
+    $('#caok').onclick = run(async () => { const nv = $('#ca2').value; if (nv.length < 8 || !/[a-z]/i.test(nv) || !/\d/.test(nv)) return toast('Usa 8 caracteres o más, con letras y números'); await API.changePassword(($('#ca1') || {}).value || '', $('#ca2').value); close(); toast('Contraseña actualizada'); }); });
 }
 // Resumen membretado de la cita: se abre el diálogo de impresión para guardarlo como PDF
 function imprimirDoc(html){
