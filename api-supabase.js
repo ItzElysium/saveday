@@ -57,7 +57,7 @@
       if (!acepta) throw new Error('Marca la opción "He leído y acepto los términos y condiciones de uso": lee y acepta los términos.');
       if (!/^\d{8}$/.test(String(dni || ''))) throw new Error('El DNI debe tener 8 dígitos');
       if (!(String(password).length >= 8 && /[a-z]/i.test(password) && /\d/.test(password))) throw new Error('La contraseña debe tener 8 caracteres o más, con letras y números');
-      if (!(await sb.rpc('dni_disponible', { p_dni: dni })).data) throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.');
+      if (!ok(await sb.rpc('dni_disponible', { p_dni: dni }))) throw new Error('Ese DNI ya tiene una cuenta en SaveDay. Si es tuyo, recupera el acceso o escríbenos.');
       let ref = null; try { ref = localStorage.getItem('saveday.ref'); } catch (e) {}
       const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: volver(), captchaToken: captcha || undefined, data: { full_name: name, role, dni, nacimiento, ref, consentimiento: '2026-12', tipo: tipo || 'persona', ruc: ruc || null, razon: razon || null } } }));
       cached = null; return d.session ? me() : { pendiente: true, email };
@@ -190,7 +190,7 @@
       const rows = ok(await sb.from('verifications').select('*, profile:profiles!verifications_user_id_fkey(full_name,gender,birth_year,avatar_seed)').eq('status', 'pendiente').order('created_at'));
       const rutas = rows.map(r => r.file_path).filter(Boolean), ids = [...new Set(rows.map(r => r.user_id))];
       const firm = rutas.length ? Object.fromEntries((ok(await sb.storage.from('verificaciones').createSignedUrls(rutas, 900)) || []).map(x => [x.path, x.signedUrl])) : {};
-      const priv = ids.length ? Object.fromEntries(ok(await sb.from('provider_private').select('user_id, dni').in('user_id', ids)).map(p => [p.user_id, p.dni])) : {};
+      const priv = ids.length ? Object.fromEntries(ok(await sb.rpc('admin_dni', { p_ids: ids })).map(p => [p.user_id, p.dni])) : {};
       const by = {}; docs = {};
       for (const r of rows) {
         const v = by[r.user_id] ||= { id: r.user_id, userId: r.user_id, name: r.profile.full_name, g: r.profile.gender, age: age(r.profile.birth_year), seed: r.profile.avatar_seed, cul: {}, dni: priv[r.user_id] || null, created: r.created_at.slice(0, 10) };
@@ -364,7 +364,7 @@
     },
     async cancelStats() {
       const rows = ok(await sb.from('user_stats').select('*').or('cancela_prov.gt.0,cancela_cli.gt.0').limit(200));
-      const strk = ok(await sb.from('profiles').select('id,full_name,contact_strikes').gt('contact_strikes', 0).limit(200));
+      const strk = (ok(await sb.rpc('admin_usuarios', { p_q: '' })) || []).filter(x => x.strikes > 0).map(x => ({ id: x.id, full_name: x.name, contact_strikes: x.strikes }));
       const ids = [...new Set([...rows.map(r => r.user_id), ...strk.map(x => x.id)])]; const ps = await perfiles(ids);
       return ids.map(id => { const r = rows.find(x => x.user_id === id) || {}, k = strk.find(x => x.id === id) || {};
         return { id, name: (ps[id] || {}).full_name || k.full_name || id, cancelaCli: r.cancela_cli || 0, cancelaProv: r.cancela_prov || 0, strikes: k.contact_strikes || 0 }; });
@@ -521,7 +521,10 @@
     async prefs() { const u = await me(); const p = (await sb.from('preferencias_aviso').select('*').eq('user_id', u.id).maybeSingle()).data; return p || { cotizaciones: true, citas: true, recordatorios: true, novedades: false }; },
     async setPrefs(p) { const u = await me(); ok(await sb.from('preferencias_aviso').upsert({ user_id: u.id, cotizaciones: !!p.cotizaciones, citas: !!p.citas, recordatorios: !!p.recordatorios, novedades: !!p.novedades })); },
     async exportMyData() { return ok(await sb.rpc('exportar_mis_datos')); },
-    async deleteAccount(conf) { ok(await sb.rpc('eliminar_mi_cuenta', { p_confirmacion: conf })); await sb.auth.signOut(); cached = null; },
+    async deleteAccount(conf) { const u = await me(); ok(await sb.rpc('eliminar_mi_cuenta', { p_confirmacion: conf }));
+      for (const b of ['verificaciones', 'empresas', 'presentacion', 'videos', 'solicitudes', 'trabajos', 'portadas', 'reclamos']) try {   // con la cuenta ya eliminada, la base permite borrar sus propios archivos
+        const { data } = await sb.storage.from(b).list(u.id, { limit: 1000 }); if (data && data.length) await sb.storage.from(b).remove(data.map(f => `${u.id}/${f.name}`)); } catch (e) {}
+      await sb.auth.signOut(); cached = null; },
     async myDevices() { return [{ id: 'este equipo', actual: true }]; },
     async signOutAll() { await sb.auth.signOut({ scope: 'global' }); cached = null; },
     async openClaim(bookingId, motivo, detalle, fotos) { const u = await me(); const paths = []; for (const f of (fotos || []).slice(0, 3)) paths.push(await upload('reclamos', u.id, 'evidencia.jpg', f));

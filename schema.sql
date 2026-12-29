@@ -3696,3 +3696,161 @@ begin
   return new;
 end $$;
 -- ==== /v53 ====
+
+-- ==== v57: cierre de brechas de seguridad (28 dic 2026) ====
+-- 1) Empresas: nadie se aprueba solo. Desde la app solo se envían documentos; el estado final lo pone revisar_empresa().
+create or replace function public.empresa_sin_trampa() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(auth.role(), '') not in ('anon', 'authenticated') or is_admin() then return new; end if;
+  if not ruc_valido(new.ruc) then raise exception 'RUC inválido'; end if;
+  if tg_op = 'INSERT' then new.estado := 'sin_documentos'; new.nota := null; new.revisado_por := null; new.revisado_at := null;
+  else
+    new.user_id := old.user_id; new.revisado_por := old.revisado_por; new.revisado_at := old.revisado_at;
+    if new.estado not in ('sin_documentos', 'pendiente') then new.estado := old.estado; end if;
+    if new.nota is not null then new.nota := old.nota; end if;
+  end if;
+  if split_part(coalesce(new.ficha_ruc_path, new.user_id::text), '/', 1) <> new.user_id::text or split_part(coalesce(new.vigencia_poder_path, new.user_id::text), '/', 1) <> new.user_id::text then raise exception 'Archivo no válido'; end if;
+  return new;
+end $$;
+drop trigger if exists t_empresa_sin_trampa on public.empresas;
+create trigger t_empresa_sin_trampa before insert or update on public.empresas for each row execute function public.empresa_sin_trampa();
+
+-- 2) Los pedidos, sus fotos y su audio solo los ve quien tiene un anuncio publicado (es decir, con identidad aprobada) en ese rubro.
+create or replace function public.atiendo_rubro(p_cat text) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from services where provider_id = auth.uid() and category = p_cat and is_active) and estoy_activo();
+$$;
+drop policy if exists "needs: abiertas para proveedores" on public.needs;
+create policy "needs: abiertas para proveedores" on public.needs for select to authenticated using (status = 'abierta' and atiendo_rubro(category));
+drop policy if exists "fotos: proveedores del rubro" on public.solicitud_fotos;
+create policy "fotos: proveedores del rubro" on public.solicitud_fotos for select to authenticated using (not oculta and exists (select 1 from needs n where n.id = solicitud_fotos.need_id and n.status = 'abierta' and atiendo_rubro(n.category)));
+do $$ declare d text; n text; begin
+  d := pg_get_functiondef('public.puede_ver_archivo_solicitud(text)'::regprocedure);
+  n := replace(d, 'exists (select 1 from services s where s.provider_id = auth.uid() and s.category = n.category)', 'atiendo_rubro(n.category)');
+  if n = d and d not like '%atiendo_rubro%' then raise exception 'no se encontró la regla en puede_ver_archivo_solicitud'; end if; execute n;
+  d := pg_get_functiondef('public.solicitudes_para_mi()'::regprocedure);
+  n := replace(d, 'exists (select 1 from services s where s.provider_id = auth.uid() and s.category = n.category)', '(mc.id is not null or atiendo_rubro(n.category))');
+  if n = d and d not like '%atiendo_rubro%' then raise exception 'no se encontró la regla en solicitudes_para_mi'; end if; execute n;
+end $$;
+
+-- 3) DNI: solo queda cifrado en identidades. En la verificación se compara y no se guarda en texto.
+create or replace function public.dni_de_verificacion() returns trigger language plpgsql security definer set search_path = public, private as $$
+declare h text;
+begin
+  if new.dni is null then return new; end if;
+  if trim(new.dni) !~ '^\d{8}$' then raise exception 'El DNI debe tener 8 dígitos'; end if;
+  select dni_hash into h from identidades where user_id = new.user_id;
+  if h is null then perform private.guardar_identidad(new.user_id, new.dni, '2026-12');
+  elsif h <> private.hash_dni(new.dni) then raise exception 'Ese DNI no es el que usaste al registrarte'; end if;
+  new.dni := null;
+  return new;
+end $$;
+update public.provider_private set dni = null where dni is not null;
+create or replace function public.ocr_sin_dni() returns trigger language plpgsql security definer set search_path = public, private as $$
+begin
+  if new.ocr_dni is null or new.ocr_dni in ('coincide', 'no coincide') then return new; end if;
+  new.ocr_dni := case when exists (select 1 from identidades where user_id = new.user_id and dni_hash = private.hash_dni(new.ocr_dni)) then 'coincide' else 'no coincide' end;
+  return new;
+end $$;
+drop trigger if exists t_ocr_sin_dni on public.verifications;
+create trigger t_ocr_sin_dni before insert or update on public.verifications for each row execute function public.ocr_sin_dni();
+update public.verifications set ocr_dni = ocr_dni where ocr_dni is not null;
+create or replace function public.admin_dni(p_ids uuid[]) returns table (user_id uuid, dni text) language plpgsql stable security definer set search_path = public, private, extensions as $$
+begin
+  if not is_admin() then raise exception 'Solo el equipo'; end if;
+  return query select i.user_id, pgp_sym_decrypt(i.dni_cifrado, (select valor from private.ajustes where clave = 'llave_dni')) from identidades i where i.user_id = any(p_ids[1:200]);
+end $$;
+
+-- Al eliminar la cuenta se borran también los datos de la verificación; los archivos los borra la app con la regla de abajo.
+create or replace function public.eliminar_mi_cuenta(p_confirmacion text) returns void language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'Inicia sesión'; end if;
+  if upper(trim(coalesce(p_confirmacion, ''))) <> 'ELIMINAR' then raise exception 'Escribe ELIMINAR para confirmar'; end if;
+  if exists (select 1 from bookings where u in (client_id, provider_id) and status in ('pendiente','confirmada','en_camino','llego')) then raise exception 'Tienes citas activas. Termínalas o cancélalas antes.'; end if;
+  perform encolar_correo(u, 'cuenta_eliminada', '{}');
+  update services set is_active = false where provider_id = u;
+  update needs set status = 'cerrada' where client_id = u and status = 'abierta';
+  delete from provider_private where user_id = u; delete from verifications where user_id = u; delete from presentaciones where user_id = u; delete from empresas where user_id = u;
+  delete from direcciones where user_id = u; delete from push_tokens where user_id = u;
+  delete from identidades where user_id = u; delete from dispositivos where user_id = u; delete from solicitud_ubicacion where need_id in (select id from needs where client_id = u);
+  perform set_config('saveday.sys', '1', true);
+  update profiles set full_name = 'Cuenta eliminada', eliminada_at = now(), suspended = true, is_verified = false, district = null, fecha_nacimiento = null, birth_year = null, dni_ult = null, bio = null, formacion_detalle = null where id = u;
+  perform set_config('saveday.sys', '', true);
+  delete from auth.identities where user_id = u;
+  update auth.users set email = 'eliminada+' || u || '@saveday.invalid', raw_user_meta_data = '{}' where id = u;
+  insert into auditoria (por, accion, usuario, motivo) values (u, 'eliminar_cuenta', u, 'Pedido de la persona (Ley 29733)');
+end $$;
+create or replace function public.cuenta_ya_eliminada() returns boolean language sql stable security definer set search_path = public as $$ select exists (select 1 from profiles where id = auth.uid() and eliminada_at is not null) $$;
+drop policy if exists "borrar mis archivos al eliminar mi cuenta" on storage.objects;
+create policy "borrar mis archivos al eliminar mi cuenta" on storage.objects for delete to authenticated using (
+  bucket_id in ('verificaciones', 'empresas', 'presentacion', 'videos', 'solicitudes', 'trabajos', 'portadas', 'reclamos') and (storage.foldername(name))[1] = auth.uid()::text and cuenta_ya_eliminada());
+
+-- 4) Chats y citas: las partes no se cambian, y solo se abren donde corresponde.
+revoke update on public.conversations from anon, authenticated;
+grant update (client_read_at, provider_read_at, urgent) on public.conversations to authenticated;
+revoke update on public.notifications from anon, authenticated;
+grant update (read) on public.notifications to authenticated;
+create or replace function public.chat_valido() returns trigger language plpgsql security definer set search_path = public as $$
+declare s public.services; n public.needs;
+begin
+  if coalesce(auth.role(), '') not in ('anon', 'authenticated') then return new; end if;
+  if not estoy_activo() then raise exception 'Tu cuenta no está activa'; end if;
+  if new.client_id = new.provider_id then raise exception 'No puedes escribirte a ti'; end if;
+  select * into s from services where id = new.service_id;
+  if s.id is null or s.provider_id <> new.provider_id or not s.is_active then raise exception 'Ese anuncio no está disponible'; end if;
+  if new.need_id is not null then select * into n from needs where id = new.need_id; if n.id is null or n.client_id <> new.client_id then raise exception 'Ese pedido no corresponde'; end if; end if;
+  if auth.uid() = new.provider_id and new.need_id is null then raise exception 'Solo puedes escribir a quien hizo un pedido'; end if;
+  if auth.uid() = new.provider_id and n.category <> s.category then raise exception 'Ese pedido no es de tu rubro'; end if;
+  return new;
+end $$;
+drop trigger if exists t_chat_valido on public.conversations;
+create trigger t_chat_valido before insert on public.conversations for each row execute function public.chat_valido();
+create or replace function public.cita_valida() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(auth.role(), '') not in ('anon', 'authenticated') then return new; end if;
+  if not exists (select 1 from services where id = new.service_id and provider_id = new.provider_id) then raise exception 'Ese anuncio no está disponible'; end if;
+  if new.conversation_id is not null and not exists (select 1 from conversations where id = new.conversation_id and client_id = new.client_id and provider_id = new.provider_id) then raise exception 'Ese chat no corresponde a la cita'; end if;
+  return new;
+end $$;
+drop trigger if exists t_cita_valida on public.bookings;
+create trigger t_cita_valida before insert on public.bookings for each row execute function public.cita_valida();
+
+-- 5) Perfiles: sin sesión solo se ve a quien publica un anuncio o firmó una reseña; el rol y las sanciones no los lee nadie desde la app.
+drop policy if exists "perfiles públicos" on public.profiles;
+drop policy if exists "perfiles: con sesión" on public.profiles;
+drop policy if exists "perfiles: visitas" on public.profiles;
+create policy "perfiles: con sesión" on public.profiles for select to authenticated using (true);
+create policy "perfiles: visitas" on public.profiles for select to anon using (exists (select 1 from services s where s.provider_id = profiles.id and s.is_active) or exists (select 1 from reviews r where r.author_id = profiles.id));
+drop policy if exists "reclamos: equipo" on public.reclamos;
+create policy "reclamos: equipo" on public.reclamos for select using (is_admin());
+revoke select on public.profiles from anon, authenticated;
+do $$ declare c text; begin
+  for c in select column_name from information_schema.columns where table_schema = 'public' and table_name = 'profiles' loop execute format('revoke select (%I) on public.profiles from anon, authenticated', c); end loop; end $$;
+grant select (id, full_name, gender, birth_year, avatar_seed, is_verified, last_seen, formacion, formacion_detalle, formacion_verificada, penalizado_hasta) on public.profiles to anon;
+grant select (id, full_name, gender, birth_year, district, bio, avatar_seed, is_verified, oro_aprobado, last_seen, created_at, formacion, formacion_detalle, formacion_verificada, penalizado_hasta, tipo_cuenta, needs_seen_at, quotes_seen_at, ref_code) on public.profiles to authenticated;
+
+-- 6) Consultar si un DNI ya tiene cuenta: máximo 15 por hora y conexión.
+create table if not exists private.consultas_dni (ip text not null, at timestamptz not null default now());
+create index if not exists consultas_dni_ip on private.consultas_dni (ip, at);
+create or replace function public.dni_disponible(p_dni text) returns boolean language plpgsql volatile security definer set search_path = public, private as $$
+declare h json := nullif(current_setting('request.headers', true), '')::json; v text;
+begin
+  v := md5(coalesce(h->>'cf-connecting-ip', split_part(h->>'x-forwarded-for', ',', 1), 'sin-ip') || (select valor from private.ajustes where clave = 'pimienta_dni'));
+  delete from private.consultas_dni where at < now() - interval '1 hour';
+  if (select count(*) from private.consultas_dni where ip = v) >= 15 then raise exception 'Demasiados intentos. Espera una hora y vuelve a probar.'; end if;
+  insert into private.consultas_dni (ip) values (v);
+  return trim(p_dni) ~ '^\d{8}$' and not exists (select 1 from identidades where dni_hash = private.hash_dni(p_dni));
+end $$;
+
+-- 7) Refuerzo: sin sesión solo se pueden llamar las funciones que la web pública necesita.
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure s, p.proname, p.prorettype = 'trigger'::regtype as trg from pg_proc p left join pg_depend d on d.objid = p.oid and d.deptype = 'e' where p.pronamespace = 'public'::regnamespace and p.prosecdef and d.objid is null loop
+    if f.trg then execute format('revoke execute on function %s from public, anon, authenticated', f.s);
+    elsif f.proname not in ('is_admin','has_unlocked','estoy_activo','soy_el_elegido','puede_ver_archivo_solicitud','bloqueados_entre','add_view','atiende_en','franjas_ocupadas','puede_a_la_hora','dni_disponible','registrar_libro','accion_aviso','atiendo_rubro','cuenta_ya_eliminada') then
+      if has_function_privilege('authenticated', f.s::oid, 'execute') then execute format('grant execute on function %s to authenticated', f.s); end if;
+      execute format('revoke execute on function %s from public, anon', f.s);
+    end if;
+  end loop; end $$;
+revoke update on public.profiles from anon, authenticated;
+grant update (last_seen, formacion, formacion_detalle, needs_seen_at, quotes_seen_at, district, full_name, bio, gender, avatar_seed) on public.profiles to authenticated;
+-- ==== /v57 ====
