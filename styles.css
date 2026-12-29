@@ -1881,3 +1881,9 @@ input[type=time],input[type=date]{min-width:0;max-width:100%;min-height:44px}
   body:has(#app .banda) header.top .wrap>#themeBtn{display:grid;position:absolute;z-index:9;right:16px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--banda);color:var(--banda-fg);border-color:currentColor}
   body:has(#app .buscando) header.top .wrap>#themeBtn{display:none}
   .b-perf .avr{margin-top:14px}}
+
+/* ==== v58: aviso de carga ==== */
+#carga{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:60;overflow:hidden;pointer-events:none}#carga[hidden]{display:none}
+#carga::after{content:"";position:absolute;inset:0;width:35%;background:var(--aji);animation:carga 1s ease-in-out infinite}
+@keyframes carga{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+@media (prefers-reduced-motion:reduce){#carga::after{animation:none;width:100%}}

@@ -23,17 +23,26 @@
     return m;
   }
   let cached = null, docs = {};
-  async function me() {
-    const { data: { user } } = await sb.auth.getUser();
+  // La sesión se lee del propio equipo y el perfil se recuerda; cada 4 minutos se refresca por detrás.
+  // No afecta los permisos: la base los revisa en cada consulta.
+  let yo = null, yoT = 0, uidVisto, limpiarCopias = () => {};
+  function me() {
+    if (cached) { if (Date.now() - yoT > 240e3) { yoT = Date.now(); traerYo().catch(() => {}); } return Promise.resolve(cached); }
+    return yo ||= traerYo().finally(() => { yo = null; });
+  }
+  async function traerYo() {
+    const { data: { session } } = await sb.auth.getSession(); const user = session && session.user;
     if (!user) return (cached = null);
-    if (cached && cached.id === user.id) return cached;
+    yoT = Date.now();
     const p = ok(await sb.rpc('mi_perfil').single());
     sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', user.id).then(() => {});
     return (cached = { id: user.id, email: user.email, name: p.full_name, role: p.role, g: p.gender, age: age(p.birth_year), seed: p.avatar_seed, dist: p.district || null,
       emailOk: !!user.email_confirmed_at, tipo: p.tipo_cuenta || 'persona', dni: p.dni_ult ? '•••••' + p.dni_ult : null, completo: !!(p.dni_ult && p.fecha_nacimiento), suspended: !!p.suspended, google: (user.app_metadata || {}).provider === 'google', photo: (user.user_metadata || {}).avatar_url || null });
   }
-  sb.auth.onAuthStateChange(ev => { cached = null; window.dispatchEvent(new Event('saveday:auth')); if (ev === 'PASSWORD_RECOVERY') window.dispatchEvent(new Event('saveday:recovery'));
-    if (ev === 'SIGNED_IN') sb.rpc('registrar_dispositivo', { p_device: dispositivo() }).then(() => {}, () => {}); });
+  sb.auth.onAuthStateChange((ev, ses) => { const id = (ses && ses.user && ses.user.id) || null, otro = id !== uidVisto, primera = uidVisto === undefined; uidVisto = id;   // Safari y Chrome repiten SIGNED_IN al volver a la pestaña
+    if (otro || ev === 'USER_UPDATED') { cached = null; yo = null; limpiarCopias(); if (!primera || ev !== 'INITIAL_SESSION') setTimeout(() => window.dispatchEvent(new Event('saveday:auth')), 0); }
+    if (ev === 'PASSWORD_RECOVERY') window.dispatchEvent(new Event('saveday:recovery'));
+    if (ev === 'SIGNED_IN' && otro) sb.rpc('registrar_dispositivo', { p_device: dispositivo() }).then(() => {}, () => {}); });
   const dispositivo = () => { try { let d = localStorage.getItem('saveday.dev'); if (!d) { d = 'd' + crypto.getRandomValues(new Uint32Array(2)).join('').slice(0, 12); localStorage.setItem('saveday.dev', d); } return d; } catch (e) { return 'sin-almacenamiento'; } };
   const volver = () => location.origin + location.pathname;
 
@@ -645,4 +654,36 @@
     async usarDireccion(id) { ok(await sb.rpc('usar_direccion', { p_id: id })); }
   });
   // ==== /v31 ====
+  // ==== v58: vistas rápidas ====
+  // Las lecturas iguales y simultáneas se piden una sola vez. Al cambiar de vista se muestra lo último que se vio (hasta 5 min)
+  // y se actualiza por detrás; cualquier acción que guarda algo borra las copias, así lo siguiente siempre viene de la base.
+  {
+    const LEE = new Set('listServices reviews wallet getContact myUnlocks favorites reviewProvider clientReputation whoUnlockedMe myVerification myServices pendingVerifications pendingPurchases paymentNotices stats unreadCount listChats myBookings userStats cancelStats myNeeds needQuotes providerNeeds claims bookingEvents myZones availability myBlocks myReferral achievements receipts categories openNeeds listWorks notifications myEmails myTickets allTickets adminOverview adminUsers adminAlerts allEmails audit myCompany companies myReviews prefs myDevices adminMetrics myPresentation presentationOf allPresentations libroMios libroTodos misDirecciones'.split(' '));
+    const NO_GUARDA = new Set('getUser file addView savePush getChat purchaseStatus getSafety trackBooking busySlots ticket urgStatus exportMyData cancelPolicy rewards markNeedsSeen markQuotesSeen updateLocation bookingLocations resendVerification requestPasswordReset'.split(' '));
+    const ram = new Map(), copia = v => v === undefined || v === null || typeof v !== 'object' ? v : window.structuredClone ? structuredClone(v) : JSON.parse(JSON.stringify(v));
+    const huella = v => JSON.stringify(v, (k, x) => typeof x === 'string' ? x.replace(/token=[^&"]+/, '') : x);   // los enlaces firmados cambian siempre
+    let gen = 0, rapidas = 0, revisiones = [];
+    limpiarCopias = () => { gen++; ram.clear(); };
+    const olvida = n => { for (const k of ram.keys()) if (k.startsWith(n + '|')) ram.delete(k); };
+    for (const n of Object.keys(API)) {
+      const f = API[n]; if (typeof f !== 'function' || NO_GUARDA.has(n)) continue;
+      if (!LEE.has(n)) { API[n] = async function (...a) { try { return await f.apply(API, a); } finally { limpiarCopias(); } }; continue; }
+      API[n] = async function (...a) {
+        const k = n + '|' + JSON.stringify(a), h = ram.get(k), hay = h && 'v' in h, edad = hay ? Date.now() - h.t : 0;
+        const pedir = () => { const g = gen, e = { ...(h || {}) };
+          e.p = f.apply(API, a).then(v => { if (g === gen) ram.set(k, { v, t: Date.now() }); return v; }, er => { if (ram.get(k) === e) { if (hay) ram.set(k, { v: h.v, t: h.t }); else ram.delete(k); } throw er; });
+          ram.set(k, e); return e.p; };
+        if (hay && rapidas && edad < 300e3) { if (!h.p && edad > 1500) { const antes = huella(h.v); revisiones.push(pedir().then(v => huella(v) !== antes, () => false)); } else if (h.p) { const antes = huella(h.v); revisiones.push(h.p.then(v => huella(v) !== antes, () => false)); } return copia(h.v); }
+        if (h && h.p) return copia(await h.p);
+        if (hay && edad < 1500) return copia(h.v);
+        return copia(await pedir());
+      };
+    }
+    { const f = API.getChat; API.getChat = async function (...a) { const r = await f.apply(API, a); olvida('unreadCount'); return r; }; }
+    for (const n of ['markNeedsSeen', 'markQuotesSeen']) { const f = API[n]; API[n] = async function (...a) { const r = await f.apply(API, a); olvida('unreadCount'); return r; }; }
+    // app.js: const fin = API.vistaRapida(); …pinta la vista…; if (await fin()) vuelve a pintar porque algo cambió
+    API.vistaRapida = () => { rapidas++; let ya = false; return () => { if (!ya) { ya = true; rapidas--; } const R = revisiones; revisiones = []; return Promise.all(R).then(x => x.some(Boolean)); }; };
+    API.adelantar = async prov => { await Promise.all(['listChats', 'myBookings', 'myNeeds', 'notifications', ...(prov ? ['providerNeeds', 'myVerification', 'userStats'] : [])].map(n => API[n]().catch(() => {}))); };
+  }
+  // ==== /v58 ====
 })();

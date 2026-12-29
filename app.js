@@ -144,7 +144,9 @@ const bdg = ([i, t]) => `<span class="bdg">${I(i)}${esc(t)}</span>`;
 const score = s => (s.penalizado ? -400 : 0) + (s.boosted ? 1000 : 0) + (s.featured ? 500 : 0) + LORDER[nivel(s)] * 50 + s.rating * Math.log10(s.n + 1) * 10 + (s.online ? 25 : 0) + (s.respMin && s.respMin <= 15 ? 15 : 0);
 
 // ---------------- Navegación ----------------
-async function refreshUser(){ S.user = await API.getUser(); S.wallet = await API.wallet(); S.favs = await API.favorites(); S.dirs = S.user && API.misDirecciones ? await API.misDirecciones().catch(() => []) : []; renderNav(); registrarPush(); }
+let adelantado = null;
+async function refreshUser(){ S.user = await API.getUser(); [S.wallet, S.favs, S.dirs] = await Promise.all([API.wallet(), API.favorites(), S.user && API.misDirecciones ? API.misDirecciones().catch(() => []) : []]); renderNav(); registrarPush();
+  if (S.user && S.user.completo !== false && adelantado !== S.user.id) { adelantado = S.user.id; const prov = S.user.role === 'proveedor'; setTimeout(() => { if (S.user && API.adelantar) API.adelantar(prov); }, 900); } if (!S.user) adelantado = null; }
 function renderNav(){
   const u = S.user;
   $('#tabs').innerHTML = [
@@ -163,7 +165,16 @@ function go(v){ S.view = v; renderNav(); render(); window.scrollTo(0, 0); }
 function requireLogin(next, msg){ if (S.user) return true; S.after = next; close(); go('cuenta'); toast(msg || 'Inicia sesión para continuar'); return false; }
 const VIEWS = {};
 let rotTimer;
-async function render(){ clearInterval(rotTimer); if (S.user && S.user.completo === false) { document.body.classList.remove('en-portada'); return completarDatos(); } document.body.classList.toggle('en-portada', S.view === 'portada'); await VIEWS[S.view](); }
+// Pinta la vista con lo último que se vio, la actualiza si algo cambió y muestra una barra si demora. Si la persona ya tocó algo, no se vuelve a pintar.
+let nRender = 0, renderListo = 0, vistaTocada = false;
+['pointerdown', 'input', 'keydown', 'change'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#app')) vistaTocada = true; }, { capture: true, passive: true }));
+function barraCarga(on){ let b = $('#carga'); if (!b) { b = document.createElement('div'); b.id = 'carga'; b.setAttribute('role', 'progressbar'); b.setAttribute('aria-label', 'Cargando'); document.body.appendChild(b); } b.hidden = !on; }
+async function render(){ clearInterval(rotTimer); if (S.user && S.user.completo === false) { document.body.classList.remove('en-portada'); return completarDatos(); }
+  const n = ++nRender, v = S.view, fin = API.vistaRapida ? API.vistaRapida() : null; vistaTocada = false; document.body.classList.toggle('en-portada', v === 'portada');
+  const tm = setTimeout(() => { if (n === nRender) barraCarga(true); }, 150); let cambio = null;
+  try { await VIEWS[v](); } finally { cambio = fin && fin(); clearTimeout(tm); if (n === nRender) { barraCarga(false); renderListo = n; } }
+  if (n !== nRender) { if (renderListo === nRender && S.view !== v && !vistaTocada) await VIEWS[S.view](); return; }   // una vista lenta terminó después de cambiar a otra
+  if (cambio && await cambio && n === nRender && S.view === v && !vistaTocada && !$('#modal').innerHTML) { const y = scrollY; await VIEWS[v](); if (n === nRender) scrollTo(0, y); } }
 
 // ---------------- Inicio ----------------
 
