@@ -3204,6 +3204,7 @@ async function revisarAvisos(){
     const quien = S.user.id, L = await API.notifications(); if (!S.user || S.user.id !== quien) return;
     if (!avisosVistos || avisosVistos.u !== quien) { avisosVistos = { u: quien, s: new Set(L.map(n => n.id)) }; return; }     // al entrar no se repiten los de antes
     const nuevos = L.filter(n => !n.read && !avisosVistos.s.has(n.id)); L.forEach(n => avisosVistos.s.add(n.id));
+    if (nuevos.length) contarNoLeidos().then(n => { if (n) { S.unread = n; renderNav(); } });     // suena junto con la tarjeta, no en la siguiente cuenta
     for (const n of (nativo ? nuevos.reverse() : nuevos.slice(0, 1))) {
       const d = await armarAviso(n); if (!d) continue;
       if (nativo) { N.mostrar(JSON.stringify(d)); continue; }
